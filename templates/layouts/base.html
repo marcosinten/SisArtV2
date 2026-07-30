@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sisart — Detalles que duran para siempre{% endblock %}</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Base Styles -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v={% now 'U' %}">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v={% now 'U' %}">
+    
+    <script>
+        window.SISART_CONFIG = {
+            whatsappNumber: "{{ whatsapp_number }}",
+            csrfToken: "{{ csrf_token }}"
+        };
+    </script>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}authenticated{% endif %}">
+
+    {% if not user.is_authenticated %}
+        {% include 'partials/navbar.html' %}
+    {% endif %}
+
+    <div class="page-wrap">
+        {% block sidebar_layout %}
+            <div class="{% if user.is_authenticated %}page-with-sidebar{% endif %}">
+                {% if user.is_authenticated %}
+                    {% include 'partials/sidebar.html' %}
+                {% endif %}
+                <div class="{% if user.is_authenticated %}main-container{% endif %}">
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+        {% endblock %}
+    </div>
+
+    <footer>
+        <div style="font-family: var(--serif); font-size: 1.5rem; color: #fff; font-style: italic; margin-bottom: 20px;">Sisart</div>
+        <p>&copy; {% now "Y" %} — Detalles que duran para siempre</p>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+
+    <script src="{% static 'js/base.js' %}?v={% now 'U' %}"></script>
+
+</body>
+</html>

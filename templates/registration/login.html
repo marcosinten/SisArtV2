@@ -1,0 +1,144 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acceder · Estudio Floral</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/login.css' %}?v={% now 'U' %}">
+</head>
+<body>
+
+<div class="shell" id="shell">
+  <a href="/" class="close-btn" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></a>
+  
+  <svg class="bg-layer" viewBox="0 0 960 620" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="rg1b" cx="70%" cy="38%" r="55%">
+        <stop offset="0%" stop-color="#c97b7b" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#a85555" stop-opacity="0"/>
+      </radialGradient>
+      <clipPath id="dark-side">
+        <path d="M 510 0 C 400 100, 400 200, 510 300 C 620 400, 620 500, 510 620 L 960 620 L 960 0 Z" />
+      </clipPath>
+    </defs>
+    
+    <!-- Left Background -->
+    <rect width="960" height="620" fill="#ffffff"/> <!-- Blanco para el form -->
+    
+    <!-- Right Background Curve Group Animado -->
+    <g class="right-svg-panel">
+      <!-- Fondo oscuro y su curva -->
+      <path d="M 510 0 C 400 100, 400 200, 510 300 C 620 400, 620 500, 510 620 L 960 620 L 960 0 Z" fill="#a85555"/>
+      <path d="M 510 0 C 400 100, 400 200, 510 300 C 620 400, 620 500, 510 620 L 960 620 L 960 0 Z" fill="#c97b7b" fill-opacity="0.15"/>
+      <rect x="430" width="530" height="620" fill="url(#rg1b)" clip-path="url(#dark-side)" />
+      
+      <!-- Decorative Circles aligned on the right side -->
+      <circle cx="700" cy="310" r="200" fill="none" stroke="rgba(210,155,155,0.06)" stroke-width="1" clip-path="url(#dark-side)"/>
+      <circle cx="700" cy="310" r="150" fill="none" stroke="rgba(210,155,155,0.05)" stroke-width="1" clip-path="url(#dark-side)"/>
+      <circle cx="700" cy="310" r="95"  fill="none" stroke="rgba(210,155,155,0.04)" stroke-width="1" clip-path="url(#dark-side)"/>
+    </g>
+  </svg>
+
+  <div class="content-layer">
+    <div class="left-content">
+      <div class="form-wrapper">
+        <div class="mob-header-wrap" style="display: none;">
+          <div class="flower-wrap">
+            <div class="flower-stage" id="mobFlowerStage"></div>
+          </div>
+          <div class="mob-header-title-box">
+            <h2 class="card-title">Bienven<em>ido</em></h2>
+            <p class="card-sub">Accede a tu cuenta</p>
+          </div>
+        </div>
+        <div class="desk-header-box">
+          <h2 class="card-title">Bienven<em>ido</em></h2>
+          <p class="card-sub">Accede a tu cuenta</p>
+        </div>
+
+        <form method="post" id="loginForm">
+          {% csrf_token %}
+          
+          <div class="fg">
+            <label>
+              <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 8l10 7 10-7"/></svg>
+              Usuario o Correo
+            </label>
+            <div class="iw">
+              <input type="text" name="username" id="emailInput" placeholder="tu@correo.com" autocomplete="username" required>
+              <svg class="fi" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 8l10 7 10-7"/></svg>
+            </div>
+          </div>
+
+          <div class="fg">
+            <label>
+              <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+              Contraseña
+            </label>
+            <div class="iw">
+              <input type="password" name="password" id="passInput" placeholder="••••••••" autocomplete="current-password" required>
+              <button type="button" class="tp togglePassBtn" tabindex="-1">
+                <svg class="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="#a85555" stroke-width="1.6"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="opts">
+            <label class="rem">
+              <input type="checkbox" name="remember">
+              <span class="chk"></span>
+              <span class="rem-t">Recuérdame</span>
+            </label>
+            <a href="{% url 'accounts:password_reset' %}" class="fgt" style="text-decoration: none;">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <div id="formErrors">
+            <div class="err" id="loginError">
+              Ocurrió un error. Verifica tus credenciales.
+            </div>
+          </div>
+
+          <button type="submit" class="btn-login" id="loginBtn">Iniciar sesión</button>
+          <p class="reg">¿No tienes cuenta? <a href="{% url 'accounts:signup' %}">Regístrate</a></p>
+        </form>
+      </div>
+    </div>
+
+    <div class="right-content">
+      <div class="flower-wrap">
+        <div class="flower-stage" id="flowerStage"></div>
+        <div class="bloom-glow" id="bloomGlow"></div>
+      </div>
+      <p class="r-title">Detalles que <em>duran para siempre</em></p>
+      <p class="r-sub">Bienvenido de vuelta, accede a tu perfil para darle<br>seguimiento a tus pedidos y visualizar tus personalizaciones.</p>
+      <div class="info-boxes">
+        <div class="info-box">
+          <div class="info-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="info-text">
+            <h4>Seguimiento en tiempo real</h4>
+            <p>Estado actualizado de tus pedidos</p>
+          </div>
+        </div>
+        
+        <div class="info-box">
+          <div class="info-icon">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <div class="info-text">
+            <h4>Tus diseños guardados</h4>
+            <p>Historial completo de personalizaciones</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'accounts/js/flower-frames.js' %}"></script>
+<script src="{% static 'js/login.js' %}?v={% now 'U' %}"></script>
+</body>
+</html>

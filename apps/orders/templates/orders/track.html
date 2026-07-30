@@ -1,0 +1,180 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+
+{% block title %}Seguimiento de Pedido | Sisart{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/track.css' %}?v={% now 'U' %}">
+{% endblock %}
+{% block content %}
+<div class="track-wrap">
+<div class="ticket-card">
+    <div class="t-brand">Sisart</div>
+
+    {% if is_staff %}
+    <!-- Florist / Staff View -->
+    <div class="staff-panel">
+        <div class="staff-h">📍 FICHA DE PRODUCCIÓN</div>
+        
+        {% if order.item_name %}
+        <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid #eee; margin-bottom: 25px; display: flex; align-items: center; gap: 15px;">
+            {% if order.item_image %}
+                <img src="{{ order.item_image.url }}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover;">
+            {% else %}
+                <div style="width: 60px; height: 60px; border-radius: 8px; background: #eee; display: flex; align-items: center; justify-content: center;">📦</div>
+            {% endif %}
+            <div>
+                <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; display: block; margin-bottom: 4px;">{{ order.get_item_type_display|default:order.item_type|default:"Producto" }}</span>
+                <strong style="font-size: 15px; color: var(--text);">{{ order.item_name }}</strong>
+            </div>
+        </div>
+        {% else %}
+        <div class="recipe-grid">
+            {% for item in recipe %}
+            <div class="recipe-item">
+                <img src="/media/{{ item.flower__image }}" class="recipe-img">
+                <div class="recipe-info">
+                    <span class="recipe-qty">{{ item.total }}x</span> {{ item.flower__name }}
+                </div>
+            </div>
+            {% empty %}
+            <div style="font-size:13px; color:#888; grid-column: span 2;">No hay detalles de flores.</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="customer-contact">
+            <div class="contact-h">Cliente</div>
+            <div class="contact-val">
+                {{ order.guest_name|default:order.user.get_full_name }}
+                {% if order.guest_phone and order.guest_phone != "N/A" %}
+                <a href="https://wa.me/{{ order.guest_phone|cut:' ' }}" class="wa-btn" target="_blank">Chat WA</a>
+                {% endif %}
+                {% if order.guest_email and not "@atelier.com" in order.guest_email and not "@sisart.com" in order.guest_email %}
+                <div style="font-size: 11px; color: #888; margin-top: 4px;">{{ order.guest_email }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="status-manager">
+            <div class="contact-h">Cambiar Estado</div>
+            <select id="statusSelect" class="status-select">
+                {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if order.status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button onclick="updateStatus()" class="btn-update">ACTUALIZAR ESTADO</button>
+        </div>
+    </div>
+    
+    <script>
+    async function updateStatus() {
+        const status = document.getElementById('statusSelect').value;
+        const formData = new FormData();
+        formData.append('status', status);
+        formData.append('csrfmiddlewaretoken', window.SISART_CONFIG.csrfToken);
+
+        try {
+            const res = await fetch("{% url 'orders:update_status' order.id %}", {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                alert('Estado actualizado correctamente.');
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch(e) {
+            alert('Error de conexión');
+        }
+    }
+    </script>
+    {% endif %}
+
+    {% if not order %}
+        <div class="search-form-wrap">
+            <h1 class="t-title">Seguimiento de Pedido</h1>
+            <p class="t-subtitle">Ingresa tu código de seguimiento (token) para ver el estado de tu ramo.</p>
+            
+            <form method="POST" action="{% url 'orders:track_search' %}" style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
+                {% csrf_token %}
+                <input type="text" name="token" placeholder="Ej: A72XQ..." required 
+                       style="padding: 14px; border-radius: 8px; border: 1.5px solid var(--blush); font-family: inherit; font-size: 1rem; text-align: center; text-transform: uppercase;">
+                
+                {% if error %}
+                    <p style="color: #991b1b; font-size: 0.85rem; background: #fee2e2; padding: 10px; border-radius: 6px; display: flex; align-items: center; gap: 8px; justify-content: center;">
+                        <i data-lucide="alert-circle" style="width: 16px; height: 16px;"></i>
+                        {{ error }}
+                    </p>
+                {% endif %}
+
+                <button type="submit" class="btn-back" style="width: 100%; border: none; cursor: pointer;">
+                    Buscar Pedido
+                </button>
+            </form>
+        </div>
+    {% else %}
+        <h1 class="t-title">Pedido #{{ order.id }}</h1>
+        <p class="t-subtitle">
+            Hola <strong>{% if order.user %}{{ order.user.first_name }}{% else %}{{ order.guest_name|default:"Invitado" }}{% endif %}</strong>, 
+            {% if order.item_name %}
+                gracias por tu pedido de <strong>{{ order.item_name }}</strong>.
+            {% else %}
+                gracias por tu diseño.
+            {% endif %}
+        </p>
+
+        <div class="t-image-container">
+            {% if order.item_image %}
+                <img src="{{ order.item_image.url }}" alt="{{ order.item_name }}" class="t-image">
+            {% elif order.bouquet_image %}
+                <img src="{{ order.bouquet_image.url }}" alt="Diseño del Ramo" class="t-image">
+            {% elif order.item_name %}
+                <span style="color:#aaa; font-size:13px; font-style:italic;">Sin imagen disponible</span>
+            {% else %}
+                <span style="color:#aaa; font-size:13px; font-style:italic;">Generando visualización...</span>
+            {% endif %}
+        </div>
+
+        {% if order.item_description %}
+        <div style="background: #fdfdfd; border: 1px solid #eee; padding: 20px; border-radius: 8px; margin-bottom: 20px; text-align: left; font-size: 0.9rem; line-height: 1.6; color: #555; white-space: pre-wrap;">{{ order.item_description }}</div>
+        {% endif %}
+
+        <div class="t-info">
+            <div class="t-row">
+                <span>Estado:</span>
+                <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+            </div>
+            <div class="t-row">
+                <span>Fecha:</span>
+                <strong>{{ order.created_at|date:"d M Y" }}</strong>
+            </div>
+            <div class="t-row">
+                <span>Total a Pagar:</span>
+                <strong class="t-total">${{ order.final_amount|floatformat:2 }}</strong>
+            </div>
+        </div>
+        
+        <p style="font-size: 12px; color: #888; margin-bottom: 25px; line-height:1.5;">
+            Guarda este enlace seguro para consultar el estado de tu pedido en cualquier momento.<br>
+            <span style="display:inline-block; margin-top:8px; padding:6px 12px; background:#f5f5f5; border-radius:4px; font-family:monospace; color:#555;">Token: {{ order.tracking_token }}</span>
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <a href="{% url 'orders:track_search' %}" class="btn btn-outline" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+    <i data-lucide="search" style="width: 18px;"></i> Rastrear otro pedido
+</a>
+            <a href="/bouquet/design/" class="btn-back">Volver al Diseñador</a>
+        </div>
+    {% endif %}
+    
+    {% if not is_staff %}
+    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="florist-login-link">Acceso Floristas →</a>
+    {% else %}
+    <a href="{% url 'accounts:logout' %}" class="florist-login-link">Cerrar Sesión Staff</a>
+    {% endif %}
+</div>
+</div>
+{% endblock %}

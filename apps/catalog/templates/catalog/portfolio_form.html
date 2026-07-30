@@ -1,0 +1,49 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Editar{% else %}Nueva{% endif %} Imagen de Portafolio — Sisart{% endblock %}
+
+{% block dash_content %}
+<header class="mb-5" style="margin-bottom: 40px;">
+    <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">{% if object %}Editar: {{ object.title|default:"Imagen de Portafolio" }}{% else %}Nueva Imagen para Portafolio{% endif %}</h1>
+    <p style="color: var(--muted);">Sube la foto del trabajo realizado. Se mostrará en el carrusel de la página de inicio.</p>
+</header>
+
+<div style="max-width: 600px; margin: 0 auto; background: white; padding: 32px; border-radius: 16px; border: 1px solid var(--blush); box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        {% for field in form %}
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 2px; color: var(--text);">{{ field.label }}</label>
+                {% if field.name == 'title' %}
+                    <input type="text" name="{{ field.name }}" id="id_{{ field.name }}" maxlength="100" placeholder="Dejar vacío para nombre automático" value="{{ field.value|default:'' }}">
+                {% elif field.name == 'order' %}
+                    <input type="number" name="{{ field.name }}" id="id_{{ field.name }}" placeholder="Orden automático" value="{{ field.value|default:'0' }}">
+                {% elif field.name == 'is_active' %}
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        {{ field }} <span style="font-size: 0.9rem; color: var(--muted);">Visible en la página de inicio</span>
+                    </div>
+                {% else %}
+                    {{ field }}
+                {% endif %}
+                {% if field.errors %}
+                    <div style="color: #ef4444; font-size: 0.8rem; margin-top: 4px;">{{ field.errors }}</div>
+                {% endif %}
+                {% if field.help_text and field.name != 'title' %}
+                    <div style="color: var(--muted); font-size: 0.8rem; margin-top: 4px;">{{ field.help_text }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div style="margin-top: 32px; display: flex; gap: 16px;">
+            <button type="submit" style="background: var(--rose); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer;">
+                Guardar Cambios
+            </button>
+            <a href="{% url 'catalog:portfolio_list' %}" style="text-decoration: none; color: var(--muted); padding: 12px; font-weight: 500;">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<link rel="stylesheet" href="{% static 'css/portfolio_form.css' %}?v={% now 'U' %}">
+{% endblock %}

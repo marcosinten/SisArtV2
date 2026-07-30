@@ -1,0 +1,116 @@
+{% extends 'layouts/dashboard_base.html' %}
+
+{% block title %}Configurar Descuento — Sisart{% endblock %}
+
+{% block dash_content %}
+<header class="mb-5" style="margin-bottom: 40px;">
+    <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">{% if object %}Editar{% else %}Nuevo{% endif %} Descuento</h1>
+    <p style="color: var(--muted);">Configura las reglas de aplicación del descuento. Usa los selectores para definir fechas precisas.</p>
+</header>
+
+<div style="max-width: 600px; margin: 0 auto; background: white; padding: 32px; border-radius: 16px; border: 1px solid var(--blush); box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+    <form method="post">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+            <div style="background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <!-- Info Box for Explanation -->
+        <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
+            <p style="font-size: 0.85rem; color: #1e40af; margin: 0; line-height: 1.5;">
+                <strong>Nota Importante:</strong> Elige solo una forma de descuento.
+                <br>• Usa <strong>Porcentaje</strong> para rebajas (ej: 10%).
+                <br>• Usa <strong>Monto Fijo</strong> para rebajas exactas (ej: $5.00).
+                <br><em>No se pueden usar ambos al mismo tiempo para evitar errores de cálculo.</em>
+            </p>
+        </div>
+        
+        {% for field in form %}
+            <div id="div_{{ field.name }}" style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text);">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <div style="color: #ef4444; font-size: 0.8rem; margin-top: 4px;">{{ field.errors }}</div>
+                {% endif %}
+                {% if field.help_text %}
+                    <div style="color: var(--muted); font-size: 0.75rem; margin-top: 4px;">{{ field.help_text }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div style="margin-top: 32px; display: flex; gap: 16px;">
+            <button type="submit" style="background: var(--rose); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer;">
+                Guardar Descuento
+            </button>
+            <a href="{% url 'discounts:discount_list' %}" style="text-decoration: none; color: var(--muted); padding: 12px; font-weight: 500;">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const methodSelect = document.querySelector('select[name="discount_method"]');
+        const divPercentage = document.getElementById('div_percentage');
+        const divFixed = document.getElementById('div_fixed_amount');
+        const inputPercentage = document.querySelector('input[name="percentage"]');
+        const inputFixed = document.querySelector('input[name="fixed_amount"]');
+
+        const typeSelect = document.querySelector('select[name="type"]');
+        const divTier = document.getElementById('div_tier_target');
+        const divFlower = document.getElementById('div_flower_target');
+        const divBouquet = document.getElementById('div_bouquet_target');
+        const divPromotion = document.getElementById('div_promotion_target');
+        const divService = document.getElementById('div_service_target');
+
+        function toggleInputs() {
+            if (methodSelect.value === 'percentage') {
+                divPercentage.style.display = 'block';
+                divFixed.style.display = 'none';
+                inputFixed.value = 0;
+            } else {
+                divPercentage.style.display = 'none';
+                divFixed.style.display = 'block';
+                inputPercentage.value = 0;
+            }
+        }
+
+        function toggleTargets() {
+            const type = typeSelect.value;
+            divTier.style.display = (type === 'category') ? 'block' : 'none';
+            divFlower.style.display = (type === 'product') ? 'block' : 'none';
+            divBouquet.style.display = (type === 'bouquet') ? 'block' : 'none';
+            divPromotion.style.display = (type === 'promotion') ? 'block' : 'none';
+            divService.style.display = (type === 'service') ? 'block' : 'none';
+        }
+
+        // Initial state for edit
+        if (parseFloat(inputFixed.value) > 0 && parseInt(inputPercentage.value) === 0) {
+            methodSelect.value = 'fixed';
+        }
+
+        methodSelect.addEventListener('change', toggleInputs);
+        typeSelect.addEventListener('change', toggleTargets);
+
+        toggleInputs();
+        toggleTargets();
+    });
+</script>
+
+<style>
+    input[type="text"], input[type="number"], input[type="datetime-local"], select {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--blush);
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 0.95rem;
+    }
+    input[type="checkbox"] {
+        width: auto;
+        margin-right: 8px;
+    }
+</style>
+{% endblock %}

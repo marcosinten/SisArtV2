@@ -1,0 +1,334 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+{% load discount_tags %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'bouquet/css/designer.css' %}?v={% now 'U' %}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
+
+<script>
+    var FLOWERS = [
+        {% for flower in flowers %}
+        {% get_discount_info flower as disc %}
+        { 
+            id: {{ flower.id }}, 
+            name: "{{ flower.name|escapejs }}", 
+            type: "{{ flower.tier }}", 
+            p: {{ disc.final_price|stringformat:".2f" }}, 
+            img: "{% if flower.image %}{{ flower.image.url }}{% else %}{% static 'seed/' %}{{ flower.name|slugify }}_frente.png{% endif %}", 
+            thumb: "{% if flower.thumbnail %}{{ flower.thumbnail.url }}{% elif flower.image %}{{ flower.image.url }}{% else %}{% static 'seed/' %}{{ flower.name|slugify }}_up.png{% endif %}" 
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+    
+    var SIZE_PRESETS = {
+        {% for size in sizes %}
+        "{{ size.code }}": { l: {{ size.max_large }}, m: {{ size.max_medium }}, s: {{ size.max_small }} }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    };
+    
+    var CSRF_TOKEN = "{{ csrf_token }}";
+    var IS_AUTHENTICATED = "{{ user.is_authenticated|yesno:'true,false' }}" === "true";
+    var WA_NUMBER = "{{ whatsapp_number }}";
+</script>
+
+<script>
+// Preload all flower images and wrap texture immediately
+(function(){
+    // Preload envoltura
+    var env = new Image(); env.src = 'https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png';
+    // Preload all flower full images and thumbnails
+    if (typeof FLOWERS !== 'undefined') {
+        FLOWERS.forEach(function(f) {
+            if (f.img)   { var i = new Image(); i.src = f.img; }
+            if (f.thumb) { var t = new Image(); t.src = f.thumb; }
+        });
+    }
+})();
+</script>
+
+
+{% comment %} CSS ya cargado arriba — no duplicar {% endcomment %}
+
+<style>
+  .mob-tab-bar { display: none; }
+  @media (max-width: 768px) {
+      .mob-tab-bar { display: flex !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="sizeScreen">
+  <div class="sz-brand" style="font-family: var(--serif); font-style: italic; color: var(--rose);">Sisart</div>
+  <h2 class="sz-title">Selecciona el tamaño de tu ramo</h2>
+  <p class="sz-subtitle">Elige una composición para comenzar a diseñar</p>
+
+  <div class="sz-grid">
+    {% for size in sizes %}
+    <div class="sz-card" id="sz-{{ size.code }}" onclick="selectSize('{{ size.code }}')">
+      <div class="sz-icon">💐</div>
+      <div class="sz-name">{{ size.name }}</div>
+      <div class="sz-desc">Una composición equilibrada para tus momentos especiales.</div>
+      <div class="sz-pills">
+        {% if size.code == 'personalizado' %}
+        <div style="font-size: 0.65rem; color: #a05c5c; margin-bottom: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Mínimo uno de:</div>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap;">
+            <span class="sz-pill" style="background: #fff5f5; border-color: #ffcccc; color: #a05c5c; margin: 0;">1 Grandes</span>
+            <span style="font-size: 0.8rem; color: #cca0a0; font-weight: bold;">/</span>
+            <span class="sz-pill" style="background: #fff5f5; border-color: #ffcccc; color: #a05c5c; margin: 0;">2 Medianas</span>
+            <span style="font-size: 0.8rem; color: #cca0a0; font-weight: bold;">/</span>
+            <span class="sz-pill" style="background: #fff5f5; border-color: #ffcccc; color: #a05c5c; margin: 0;">3 Pequeñas</span>
+        </div>
+        {% else %}
+        <span class="sz-pill">{{ size.max_large }} grandes</span>
+        <span class="sz-pill">{{ size.max_medium }} medianas</span>
+        <span class="sz-pill">{{ size.max_small }} pequeñas</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <button class="sz-confirm" id="szConfirmBtn" onclick="confirmSize()">Comenzar diseño →</button>
+</div>
+
+<div class="app">
+<div class="steps-bar">
+  <div class="si active" id="s1" onclick="switchStep('l')"><div class="sn">1</div><div class="sl">Fondo</div></div>
+  <div class="sc"></div>
+  <div class="si" id="s2" onclick="switchStep('m')"><div class="sn">2</div><div class="sl">Cuerpo</div></div>
+  <div class="sc"></div>
+  <div class="si" id="s3" onclick="switchStep('s')"><div class="sn">3</div><div class="sl">Frente</div></div>
+</div>
+<div class="workspace">
+  <div class="catalog">
+    <div id="catTitle" style="font-family: var(--serif); margin-bottom:15px; color:var(--rose); font-size:12px; letter-spacing:2px; text-transform: uppercase;">CAPA I: GRANDES</div>
+    <div id="flist" class="clist"></div>
+  </div>
+  <div class="bouquet-area">
+    <div class="stage-outer" id="stage">
+
+      <div class="wrap-part wrap-back visible" id="wb">
+        <div class="wrap-color"></div>
+        <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png" class="wrap-texture" draggable="false">
+      </div>
+      <div id="flowers"></div>
+      <div class="wrap-part wrap-front visible" id="wf">
+        <div class="wrap-color"></div>
+        <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png" class="wrap-texture" draggable="false">
+      </div>
+    </div>
+    
+    <div class="adj-controls" id="controls">
+      <div class="adj-header" id="controlsHeader">
+        <h3 class="adj-title" id="adjTitle">Herramientas</h3>
+        <div class="adj-actions">
+          <button class="adj-btn" onclick="toggleMinimize()" title="Minimizar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </button>
+          <button class="adj-btn" onclick="deselectAll()" title="Cerrar">
+             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+      
+      <div class="adj-content">
+        <div id="fEdit">
+          <div class="arc-container">
+            <svg class="arc-svg" id="arcSvg" viewBox="-70 -10 140 90">
+              <path d="M -60 70 A 70 70 0 0 1 60 70" fill="none" stroke="rgba(242, 122, 133, 0.15)" stroke-width="2"/>
+              <path id="arcFill" d="M 0 0 A 70 70 0 0 1 0 0" fill="none" stroke="var(--rose)" stroke-width="2.5" stroke-linecap="round"/>
+              <line id="arcNeedle" x1="0" y1="70" x2="0" y2="0" stroke="var(--rose-dk)" stroke-width="2" stroke-linecap="round" opacity="0"/>
+              <circle cx="0" cy="70" r="3" fill="var(--rose)" opacity="0.6"/>
+            </svg>
+          </div>
+
+          <div class="dial-wrap">
+            <div class="dial" id="dial"><div class="dial-dot"></div></div>
+            <div style="font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:5px">Dial de Giro</div>
+          </div>
+
+          <div class="scale-box" style="margin-top:12px">
+            <div class="scale-row"><span>ÁNGULO</span><span id="rotValText">0°</span></div>
+            <div class="rot-bar-row">
+              <button class="rot-step-btn" onclick="stepRot(-5)" title="-5°">−</button>
+              <input type="range" id="fRot" min="-180" max="180" step="1" value="0" style="flex:1">
+              <button class="rot-step-btn" onclick="stepRot(5)" title="+5°">+</button>
+            </div>
+          </div>
+
+          <div class="scale-box" style="margin-top:15px">
+            <div class="scale-row"><span>ESCALA</span><span id="scaleValText">1.0x</span></div>
+            <input type="range" id="fScale" min="0.4" max="1.7" step="0.01" value="1">
+          </div>
+
+          <button class="reset-btn" style="margin-top:10px" onclick="resetSelected()">RESTABLECER POSICIÓN</button>
+          <button class="delete-btn" id="deleteBtn" onclick="removeSelected()">✕ ELIMINAR ESTA FLOR</button>
+        </div>
+
+        <div id="wEdit" style="display:none">
+          <div class="adj-title">Ajuste Envoltorio</div>
+          <div class="scale-box">
+            <div class="scale-row"><span>TAMAÑO PAPEL</span><span id="wScaleValText">1.0x</span></div>
+            <input type="range" id="wScale" min="0.8" max="1.4" step="0.01" value="1">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="right-panel">
+
+    <div class="rl" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>Composición</span>
+        <button onclick="clearBouquet()" style="background: none; border: 1.5px solid #e0c0c0; color: #a06060; font-size: 0.65rem; padding: 4px 10px; border-radius: 6px; cursor: pointer; text-transform: uppercase; font-weight: 700; transition: all 0.2s;">
+            Limpiar Ramo
+        </button>
+    </div>
+    <div id="sum" class="sum-list"></div>
+    <div class="price-box">
+      <div class="price-val" id="pval">$0.00</div>
+    </div>
+    <button class="act-btn" id="nextBtn" onclick="step()">CONTINUAR →</button>
+    <button class="act-btn on" id="finishBtn" style="display:none; background:var(--rose); color:#ffffff; box-shadow:0 10px 20px rgba(201,125,125,0.4);" onclick="finishOrder()">FINALIZAR DISEÑO ✓</button>
+  </div>
+  </div>
+</div>
+
+<!-- FABs (Floating Action Buttons) para Celular -->
+<button class="mob-fab mob-fab-flower" id="mobFabFlower" onclick="toggleMobFlowerDrawer()" title="Seleccionar flores">
+  <span class="fab-icon"><i class="fa-solid fa-spa"></i></span>
+  <span class="fab-pulse"></span>
+</button>
+
+<button class="mob-fab mob-fab-select" id="mobFabSelect" onclick="toggleMobSelectDrawer()" title="Seleccionar flor del ramo">
+  <span class="fab-icon"><i class="fa-solid fa-hand-pointer"></i></span>
+  <span class="fab-badge-count" id="mobSelectCount">0</span>
+  <span class="fab-pulse select-pulse"></span>
+</button>
+
+<button class="mob-fab mob-fab-price" id="mobFabPrice" onclick="toggleMobPriceDrawer()" title="Ver desglose">
+  <span class="fab-icon"><i class="fa-solid fa-dollar-sign"></i></span>
+  <span class="fab-badge" id="mobPriceBadge">$0.00</span>
+</button>
+
+<!-- Drawer Flotante de Flores (Iconos horizontales sin texto) -->
+<div class="mob-flower-drawer" id="mobFlowerDrawer">
+  <div class="mob-drawer-header">
+    <span class="mob-drawer-title" id="mobDrawerLayerTitle">CAPA I: GRANDES</span>
+    <span class="mob-drawer-layer-progress" id="mobDrawerLayerProgress">0 / 3</span>
+    <button class="mob-drawer-close" onclick="toggleMobFlowerDrawer()">✕</button>
+  </div>
+  <div class="mob-flower-bar" id="mobFlowerBar">
+    <!-- Se llena dinámicamente con las flores en íconos -->
+  </div>
+</div>
+
+<!-- Popover / Tooltip de Flor Seleccionada (Nombre, Precio, + / -) -->
+<div class="mob-flower-popover" id="mobFlowerPopover">
+  <div class="mob-popover-arrow"></div>
+  <div class="mob-popover-info">
+    <div class="mob-popover-name" id="mobPopName">Flor</div>
+    <div class="mob-popover-price" id="mobPopPrice">$0.00</div>
+  </div>
+  <div class="mob-popover-ctrls">
+    <button class="mob-pop-btn" id="mobPopBtnRemove" onclick="addMobFlowerFromPopover(-1)" title="Disminuir cantidad">−</button>
+    <span class="mob-pop-count" id="mobPopCount">0</span>
+    <button class="mob-pop-btn" id="mobPopBtnAdd" onclick="addMobFlowerFromPopover(1)" title="Aumentar cantidad">+</button>
+  </div>
+</div>
+
+<!-- Tooltip Flotante en Tiempo Real para Rotación/Arrastre Táctil -->
+<div class="mob-live-tooltip" id="mobLiveTooltip">
+  <div class="mob-live-name" id="mobLiveName">Flor</div>
+  <div class="mob-live-price" id="mobLivePrice">$0.00</div>
+  <div class="mob-live-angle" id="mobLiveAngle">0°</div>
+  <div class="mob-live-scale" id="mobLiveScale">1.00x</div>
+</div>
+
+<!-- Drawer Flotante de Composición / Desglose de Precio -->
+<div class="mob-price-drawer" id="mobPriceDrawer">
+  <div class="mob-drawer-header">
+    <span class="mob-drawer-title">Composición del Ramo</span>
+    <button class="mob-drawer-close" onclick="toggleMobPriceDrawer()">✕</button>
+  </div>
+  <div id="mobSumList" class="mob-sum-list"></div>
+  <div class="mob-drawer-footer">
+    <span>Total:</span>
+    <span id="mobDrawerTotal" class="mob-drawer-total-val">$0.00</span>
+  </div>
+</div>
+
+<!-- Drawer Flotante de Selección de Elementos -->
+<div class="mob-select-drawer" id="mobSelectDrawer">
+  <div class="mob-drawer-header">
+    <span class="mob-drawer-title">Flores en Lienzo</span>
+    <button class="mob-drawer-close" onclick="toggleMobSelectDrawer()">✕</button>
+  </div>
+  <div class="mob-select-scroll-row">
+    <button class="mob-select-arrow mob-select-arrow-left" onclick="scrollMobSelectList(-1)" aria-label="Anterior">
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <div id="mobSelectList" class="mob-select-list">
+      <!-- Lista de flores en el lienzo se llena por JS -->
+    </div>
+    <button class="mob-select-arrow mob-select-arrow-right" onclick="scrollMobSelectList(1)" aria-label="Siguiente">
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Barra Fija Inferior (Precio + Botón Continuar) -->
+<div class="mob-action-bar" id="mobActionBar">
+  <div class="mob-bar-left">
+    <div class="mob-bar-price" id="mobBarPriceVal">$0.00</div>
+    <div class="mob-bar-layer-tag" id="mobBarLayerTag">Grandes 0/3</div>
+  </div>
+  <button class="mob-back-btn" id="mobBackBtn" onclick="stepBack()">← Atrás</button>
+  <button class="mob-bar-btn" id="mobNextBtn" onclick="step()" disabled style="opacity:0.4;pointer-events:none;">0/3 — Faltan 3</button>
+  <button class="mob-bar-btn finish" id="mobFinishBtn" style="display:none;" onclick="finishOrder()">Finalizar ✓</button>
+</div>
+
+</div>
+<div class="done-ov" id="doneOv"><div id="finalView" style="position:relative; width:400px; height:600px"></div></div>
+
+<!-- Checkout Modal -->
+<div id="checkoutModal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <h3>Completa tu Pedido</h3>
+    <p>Para enviar tu diseño, por favor identifícate o continúa como invitado. Ambos guardarán tu diseño en el sistema.</p>
+    
+    <div class="modal-buttons" id="modalButtons">
+       <button onclick="window.location.href='/accounts/login/?next=/bouquet/design/'">Tengo Cuenta</button>
+       <button class="on" onclick="showGuestForm()">Como Invitado</button>
+    </div>
+    
+    <div id="guestForm" style="display:none; text-align:left; margin-top:15px;">
+       <label>Tu Nombre:</label>
+       <input type="text" id="guestName" placeholder="Ej. Ana Pérez" class="guest-input" style="margin-bottom:15px;" required>
+       
+       <button class="act-btn on" onclick="processOrder(true, true)" id="btnProcessGuest" style="width:100%">Enviar Pedido (WhatsApp)</button>
+       <button class="act-btn" onclick="processOrder(true, false)" id="btnProcessGuestSystem" style="width:100%; margin-top:10px; background: #fafafa; color: #4a4a4a; border: 1px solid #ccc; font-weight: 600;">Solo Guardar y Ver Ticket</button>
+       <button class="reset-btn" onclick="hideCheckoutModal()" style="width:100%; margin-top:10px; background: #fff; color: #a0a0a0; border: none; text-decoration: underline;">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clear Bouquet Modal -->
+<div id="clearModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:350px; text-align: center;">
+        <div style="font-size:32px; margin-bottom:15px;">🗑️</div>
+        <h3 style="margin-bottom:10px; font-family: var(--serif);">¿Limpiar Ramo?</h3>
+        <p style="font-size:0.9rem; color:#666; margin-bottom:20px; font-family: var(--sans);">Esta acción eliminará todas las flores que has añadido y no se puede deshacer.</p>
+        
+        <div class="modal-buttons" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <button onclick="hideClearModal()" style="padding:10px; border:1px dashed #e0c0c0; background:#fff; color:#a06060; font-family: var(--serif); font-size: 0.75rem;">CANCELAR</button>
+            <button onclick="confirmClearBouquet()" style="padding:10px; background:var(--rose); color:#fff; border: none; font-family: var(--serif); font-size: 0.75rem; box-shadow: 0 4px 10px rgba(242, 122, 133, 0.3);">SÍ, LIMPIAR</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/script.js' %}?v={% now "U" %}"></script>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+
+{% block title %}Mis Pedidos | Sisart{% endblock %}
+
+{% block content %}
+<style>
+    .order-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(201, 125, 125, 0.12) !important; }
+    .btn-detail-order:hover { background: var(--rose) !important; color: white !important; border-color: var(--rose) !important; transform: scale(1.03); }
+    .order-card-img-wrap:hover img { transform: scale(1.08); }
+</style>
+<div class="container py-5" style="max-width: 1200px; margin: 0 auto; padding: 40px 20px;">
+    <header class="mb-5" style="margin-bottom: 30px; text-align: center;">
+        <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">Historial de Pedidos</h1>
+        <p style="color: var(--muted);">Consulta el progreso de tus diseños exclusivos.</p>
+    </header>
+
+    <!-- Filter & Search Bar -->
+    <form method="GET" action="{% url 'orders:history' %}" class="filter-bar" style="display: flex; gap: 15px; margin-bottom: 40px; justify-content: center; flex-wrap: wrap; background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.02);">
+        <div style="flex: 1; min-width: 200px; max-width: 400px; position: relative;">
+            <i data-lucide="search" style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 18px; height: 18px;"></i>
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Buscar por ID o Token..." 
+                   style="width: 100%; padding: 12px 15px 12px 45px; border: 1.5px solid var(--blush); border-radius: 8px; font-family: inherit; font-size: 0.95rem; outline: none; transition: border-color 0.3s;">
+        </div>
+        
+        <div style="min-width: 200px;">
+            <select name="status" style="width: 100%; padding: 12px 15px; border: 1.5px solid var(--blush); border-radius: 8px; font-family: inherit; font-size: 0.95rem; outline: none; background: white; cursor: pointer;">
+                <option value="">Todos los Estados</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <button type="submit" class="btn-primary" style="padding: 12px 28px; background: var(--rose); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s; white-space: nowrap; display: flex; align-items: center; gap: 8px;">
+            <i data-lucide="filter" style="width: 18px; height: 18px;"></i> Filtrar
+        </button>
+        {% if search_query or current_status %}
+            <a href="{% url 'orders:history' %}" style="padding: 12px 20px; color: var(--muted); font-size: 0.9rem; text-decoration: none; font-weight: 500; transition: color 0.2s;" onmouseover="this.style.color='var(--rose)'" onmouseout="this.style.color='var(--muted)'">Limpiar Filtros</a>
+        {% endif %}
+    </form>
+
+    {% if orders %}
+        <div class="orders-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px;">
+            {% for order in orders %}
+                <div class="order-card" style="background: white; border: 1px solid var(--blush); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.3s, box-shadow 0.3s;">
+                    <!-- Image Area -->
+                    <div style="width: 100%; height: 220px; background: #fcf9f5; position: relative; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center;">
+                        {% if order.item_image %}
+                            <img src="{{ order.item_image.url }}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s;">
+                        {% elif order.bouquet_image %}
+                            <img src="{{ order.bouquet_image.url }}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s;">
+                        {% else %}
+                            <i data-lucide="package" style="color: var(--rose); width: 40px; height: 40px; opacity: 0.5;"></i>
+                        {% endif %}
+                        
+                        <!-- Status Badge Floated on Image -->
+                        <span class="status-badge status-{{ order.status }}" style="position: absolute; top: 15px; right: 15px; display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+                        {% if order.status == 'pending' %} background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8;
+                        {% elif order.status == 'confirmed' %} background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;
+                        {% elif order.status == 'preparing' %} background: #fffbeb; color: #b45309; border: 1px solid #fde68a;
+                        {% elif order.status == 'ready' %} background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+                        {% elif order.status == 'delivered' %} background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff;
+                        {% elif order.status == 'cancelled' %} background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
+                        {% else %} background: #f0f0f0; color: #666; {% endif %}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </div>
+                    
+                    <!-- Content Area -->
+                    <div style="padding: 20px; display: flex; flex-direction: column; flex: 1;">
+                        <h3 style="margin: 0; font-size: 1.15rem; font-family: var(--serif);">Pedido #{{ order.id }}</h3>
+                        <p style="margin: 5px 0 0 0; font-weight: 600; font-size: 0.95rem; color: var(--text);">{{ order.item_name|default:"Diseño de Ramo" }}</p>
+                        <p style="margin: 5px 0 15px 0; color: var(--muted); font-size: 0.85rem;">{{ order.created_at|date:"d M Y, h:i a" }}</p>
+                        
+                        <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; border-top: 1px dashed var(--blush); padding-top: 15px;">
+                            <div style="font-weight: 700; color: var(--rose); font-size: 1.3rem;">${{ order.final_amount|floatformat:2 }}</div>
+                            <a href="{% url 'orders:track' order.tracking_token %}" class="btn-detail-order"
+                               style="padding: 8px 16px; font-size: 0.85rem; font-weight: 600; color: var(--rose); background: var(--rose-lt); border: 1px solid var(--blush); border-radius: 10px; text-decoration: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--blush);">
+                               Ver Detalles <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+            <div class="pagination" style="display: flex; justify-content: center; gap: 10px; margin-top: 50px;">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" class="btn btn-ghost" style="padding: 8px 15px;">&laquo; Anterior</a>
+                {% endif %}
+
+                <span style="display: flex; align-items: center; color: var(--muted); font-size: 0.9rem; padding: 0 10px;">
+                    Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" class="btn btn-ghost" style="padding: 8px 15px;">Siguiente &raquo;</a>
+                {% endif %}
+            </div>
+        {% endif %}
+        
+    {% else %}
+        <div style="text-align: center; padding: 60px; background: white; border-radius: 16px; border: 1px solid var(--border); margin-top: 20px;">
+            <i data-lucide="package-search" style="width: 50px; height: 50px; color: var(--blush); margin-bottom: 20px; opacity: 0.7;"></i>
+            <h3 style="color: var(--text); font-family: var(--serif); font-size: 1.5rem; margin-bottom: 10px;">No encontramos pedidos</h3>
+            {% if search_query or current_status %}
+                <p style="color: var(--muted); margin-bottom: 30px;">No hay pedidos que coincidan con tus filtros actuales.</p>
+                <a href="{% url 'orders:history' %}" class="btn btn-ghost">Limpiar Filtros</a>
+            {% else %}
+                <p style="color: var(--muted); margin-bottom: 30px;">Aún no tienes pedidos o diseños guardados en tu historial.</p>
+                <a href="{% url 'bouquet:design' %}" class="btn btn-fill" style="padding: 14px 30px; border-radius: 14px; font-size: 1rem;">
+                    <i data-lucide="flower-2" style="width: 20px; height: 20px;"></i>
+                    Diseñar mi primer ramo
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

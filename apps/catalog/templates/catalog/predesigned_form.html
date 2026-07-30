@@ -1,0 +1,47 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} Ramo Catálogo — Sisart{% endblock %}
+
+{% block dash_content %}
+<header class="mb-5" style="margin-bottom: 40px;">
+    <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">{% if object %}Editar Ramo: {{ object.name }}{% else %}Nuevo Ramo Prediseñado{% endif %}</h1>
+    <p style="color: var(--muted);">Este ramo aparecerá como una opción directa en la tienda.</p>
+</header>
+
+<div style="max-width: 600px; margin: 0 auto; background: white; padding: 32px; border-radius: 16px; border: 1px solid var(--blush); box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        {% for field in form %}
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text);">{{ field.label }}</label>
+                {% if field.name == 'price' %}
+                    <div class="custom-number-input">
+                        <span class="stepper-symbol">$</span>
+                        <button type="button" class="stepper-btn" onclick="stepPrice(this, -0.50)" style="border-right: 1px solid #f0f0f0;">-</button>
+                        <input type="number" id="id_{{ field.html_name }}" name="{{ field.html_name }}" value="{{ field.value|default:'' }}" step="0.01" min="0" placeholder="0.00">
+                        <button type="button" class="stepper-btn" onclick="stepPrice(this, 0.50)" style="border-left: 1px solid #f0f0f0;">+</button>
+                    </div>
+                {% else %}
+                    {{ field }}
+                {% endif %}
+                {% if field.errors %}
+                    <div style="color: #ef4444; font-size: 0.8rem; margin-top: 4px;">{{ field.errors }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div style="margin-top: 32px; display: flex; gap: 16px;">
+            <button type="submit" style="background: var(--rose); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer;">
+                Guardar Ramo
+            </button>
+            <a href="{% url 'catalog:predesigned_list' %}" style="text-decoration: none; color: var(--muted); padding: 12px; font-weight: 500;">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<link rel="stylesheet" href="{% static 'css/predesigned_form.css' %}?v={% now 'U' %}">
+
+<script src="{% static 'js/predesigned_form.js' %}?v={% now 'U' %}"></script>
+{% endblock %}

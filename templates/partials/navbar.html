@@ -1,0 +1,86 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/navbar.css' %}?v={% now 'U' %}">
+
+<nav>
+  <div class="nav-inner">
+    <!-- Botón Menú Hamburguesa para Móvil -->
+    <button class="nav-hamburger-btn" id="navHamburgerBtn" onclick="toggleNavMenu()" aria-label="Abrir Menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+
+    <a href="/" class="logo">Sis<span>art</span></a>
+    
+    <ul class="nav-links-wrap" id="navLinksWrap">
+      <li><a href="/" class="{% if request.path == '/' %}active{% endif %}">
+        <i data-lucide="home"></i>
+        Inicio
+      </a></li>
+      <li><a href="/#ramos-catalog" class="{% if '#ramos-catalog' in request.path %}active{% endif %}">
+        <i data-lucide="book-open"></i>
+        Catálogo
+      </a></li>
+      <li><a href="/#servicios-adicionales" class="{% if '#servicios-adicionales' in request.path %}active{% endif %}">
+        <i data-lucide="briefcase"></i>
+        Servicios
+      </a></li>
+      <li><a href="{% url 'bouquet:design' %}" class="{% if '/designer/' in request.path %}active{% endif %}">
+        <i data-lucide="flower"></i>
+        Diseñador
+      </a></li>
+      
+      {% if not user.is_authenticated %}
+        <li><a href="{% url 'orders:track_search' %}" class="{% if '/orders/track/' in request.path %}active{% endif %}">
+          <i data-lucide="search"></i>
+          Seguimiento
+        </a></li>
+      {% endif %}
+
+      {% if user.is_authenticated %}
+        {% if user.is_seller %}
+          <li><a href="{% url 'dahsboard:seller_dashboard' %}" class="{% if '/dashboard/seller/' in request.path %}active{% endif %}">
+            <i data-lucide="layout-dashboard"></i>
+            Panel Vendedor
+          </a></li>
+        {% else %}
+          <li><a href="{% url 'dahsboard:client_dashboard' %}" class="{% if '/dashboard/client/' in request.path %}active{% endif %}">
+            <i data-lucide="user"></i>
+            Mi Perfil
+          </a></li>
+        {% endif %}
+      {% endif %}
+    </ul>
+
+    <div class="nav-actions">
+      {% if user.is_authenticated %}
+        <div class="user-info">
+            {% if user.is_seller %}<span class="staff-badge">Vendedor</span>{% endif %}
+            <span>{{ user.first_name|default:user.username }}</span>
+            <form action="{% url 'accounts:logout' %}" method="post" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost" title="Cerrar Sesión">
+                    <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+                </button>
+            </form>
+        </div>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-accs-mob">
+            <i data-lucide="user" style="width: 14px; height: 14px;"></i>
+            Acceso
+        </a>
+        <a href="{% url 'accounts:signup' %}" class="btn btn-fill btn-reg-mob">
+            <i data-lucide="user-plus" style="width: 14px; height: 14px;"></i>
+            Registro
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<!-- Backdrop para cerrar menú móvil al tocar afuera -->
+<div class="nav-menu-backdrop" id="navMenuBackdrop" onclick="toggleNavMenu()"></div>
+
+<script src="{% static 'js/navbar.js' %}?v={% now 'U' %}"></script>

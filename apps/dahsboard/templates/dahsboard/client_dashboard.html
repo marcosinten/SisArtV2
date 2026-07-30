@@ -1,0 +1,155 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Mi Panel — Sisart{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/client_dashboard.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="dashboard-container">
+    
+    <!-- Header -->
+    <header class="welcome-header">
+        <h1>Hola, {{ user.first_name|default:user.username }} 🌷</h1>
+        <p>Aquí tienes un resumen de tu actividad. ¡Qué bueno verte de nuevo!</p>
+    </header>
+
+    <!-- Metrics Row -->
+    <div class="metric-grid">
+        <div class="metric-card">
+            <div class="metric-info">
+                <span class="label">Pedidos Totales</span>
+                <span class="value">{{ total_orders_count }}</span>
+                <p class="subtext">Desde tu registro</p>
+            </div>
+            <i data-lucide="shopping-bag" class="metric-icon"></i>
+        </div>
+        <div class="metric-card">
+            <div class="metric-info">
+                <span class="label">Mis Favoritos</span>
+                <span class="value">{{ favorites_count }}</span>
+                <p class="subtext">Guardados por ti</p>
+            </div>
+            <i data-lucide="heart" class="metric-icon"></i>
+        </div>
+        <div class="metric-card">
+            <div class="metric-info">
+                <span class="label">Descuento Activo</span>
+                <span class="value">{{ active_discount_pc }}%</span>
+                <p class="subtext">En tu próximo pedido</p>
+            </div>
+            <i data-lucide="gift" class="metric-icon"></i>
+        </div>
+    </div>
+
+    <!-- Hero & Account Row -->
+    <div class="hero-account-row">
+        <!-- Banner -->
+        <div class="hero-banner">
+            <span class="badge">Oferta Exclusiva</span>
+            <h2>¡Diseña algo especial hoy!</h2>
+            <p>Crea un ramo único con nuestra herramienta de diseño y obtén un 10% de descuento en tu próximo pedido.</p>
+            <a href="{% url 'bouquet:design' %}" class="btn-create">
+                <i data-lucide="palette" style="width: 18px; height: 18px;"></i>
+                <span>Crear mi ramo</span>
+            </a>
+        </div>
+
+        <!-- Account overview -->
+        <div class="account-card">
+            <h3>Tu Perfil</h3>
+            
+            <div class="account-profile-header">
+                <div class="avatar-circle">
+                    {{ user.first_name|default:user.username|slice:":1"|upper }}
+                </div>
+                <div class="profile-meta">
+                    <h4>{{ user.first_name|default:user.username }} {{ user.last_name|default:"" }}</h4>
+                    <p>{{ user.email }}</p>
+                </div>
+            </div>
+
+            <div class="account-details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Cliente desde</span>
+                    <span class="detail-value">{{ user.date_joined|date:"M Y" }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Total Pedidos</span>
+                    <span class="detail-value">{{ total_orders_count }} registros</span>
+                </div>
+            </div>
+
+            <a href="{% url 'accounts:perfil_update' %}" class="btn-edit-profile">Actualizar mi información →</a>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="section-header">
+        <h3>Pedidos recientes</h3>
+        <a href="{% url 'orders:history' %}" class="section-link">Ver todos →</a>
+    </div>
+    <div class="order-list">
+        {% for order in recent_orders %}
+        <div class="order-item">
+            <div class="order-main-info">
+                <div class="order-icon-box" style="padding: 0; overflow: hidden;">
+                    {% if order.item_image %}
+                        <img src="{{ order.item_image.url }}" alt="item" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% elif order.bouquet_image %}
+                        <img src="{{ order.bouquet_image.url }}" alt="bouquet" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% else %}
+                        <div style="font-size: 1.2rem;">🌷</div>
+                    {% endif %}
+                </div>
+                <div class="order-details">
+                    <h4>
+                        {% if order.item_name %}{{ order.item_name }}{% elif order.bouquet %}{{ order.bouquet.name }}{% else %}Pedido #{{ order.id }}{% endif %}
+                    </h4>
+                    <span>#{{ order.id }} · {{ order.created_at|date:"d M Y" }}</span>
+                </div>
+            </div>
+            <div class="order-meta">
+                <span class="order-price">${{ order.final_amount|floatformat:2 }}</span>
+                <span class="order-status status-{{ order.status }}">
+                    {{ order.get_status_display }}
+                </span>
+            </div>
+        </div>
+        {% empty %}
+        <div class="order-item" style="justify-content: center; color: var(--muted); border-style: dashed;">
+            Aún no tienes pedidos registrados.
+        </div>
+        {% endfor %}
+    </div>
+
+<!-- Favorites section removed as requested -->
+
+    <!-- Quick Shortcuts Grid -->
+    <div class="shortcut-grid">
+        <a href="{% url 'home' %}" class="shortcut-card">
+            <i data-lucide="grid" class="shortcut-icon"></i>
+            <div>Ver catálogo</div>
+            <p>Explora todos nuestros productos</p>
+        </a>
+        <a href="{% url 'bouquet:design' %}" class="shortcut-card">
+            <i data-lucide="palette" class="shortcut-icon"></i>
+            <div>Diseña tu ramo</div>
+            <p>Personaliza cada detalle</p>
+        </a>
+        <a href="{% url 'dahsboard:promotions_list' %}" class="shortcut-card">
+            <i data-lucide="tag" class="shortcut-icon"></i>
+            <div>Ver promociones</div>
+            <p>Ofertas especiales vinculadas</p>
+        </a>
+        <a href="{% url 'orders:track_search' %}" class="shortcut-card">
+            <i data-lucide="truck" class="shortcut-icon"></i>
+            <div>Rastrear pedido</div>
+            <p>Tu pedido va en camino</p>
+        </a>
+    </div>
+
+</div>
+{% endblock %}

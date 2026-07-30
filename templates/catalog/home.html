@@ -1,0 +1,460 @@
+{% extends 'layouts/base.html' %}
+{% load static %}
+{% load discount_tags %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-deco hero-deco-1">🌸</div>
+  <div class="hero-deco hero-deco-2">🌹</div>
+  <div class="hero-deco hero-deco-3">💐</div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <p class="hero-eyebrow reveal visible">Florería artesanal · Guayaquil</p>
+    <h1 class="hero-title reveal visible d1">Detalles que<br>duran para siempre</h1>
+    <p class="hero-sub reveal visible d2">Ramos únicos, arreglos personalizados y flores frescas seleccionadas para cada momento especial.</p>
+    <div class="hero-ctas reveal visible d3">
+      <a href="{% url 'bouquet:design' %}" class="hero-btn hero-btn-primary">
+        <i data-lucide="flower-2" style="width: 16px; height: 16px;"></i>
+        Crear mi ramo
+      </a>
+      <a href="#ramos-catalog" class="hero-btn hero-btn-ghost">Ver catálogo</a>
+    </div>
+  </div>
+  <div class="hero-dots">
+    <div class="hero-dot active"></div>
+    <div class="hero-dot"></div>
+    <div class="hero-dot"></div>
+  </div>
+</div>
+
+<!-- ── PRODUCT DETAIL SECTION (breadcrumb) ── -->
+<div id="pdSection">
+  <div class="pd-breadcrumb">
+    <span onclick="closePdSection()">Inicio</span>
+    <span class="sep" id="pdSep2" style="display:none">›</span>
+    <span id="pdBreadcrumbMid" style="display:none; color:var(--muted); cursor:pointer" onclick="goToServices()"></span>
+    <span class="sep">›</span>
+    <span id="pdBreadcrumbLabel" style="color:var(--text);font-weight:600">Producto</span>
+  </div>
+  <div class="pd-layout">
+    <div class="pd-img-box" id="pdImgBox"></div>
+    <div>
+      <div class="pd-info-label" id="pdInfoLabel"></div>
+      <h1 class="pd-info-name" id="pdInfoName"></h1>
+      <div class="pd-info-stars" id="pdInfoStars" style="display:none"></div>
+      <div class="pd-info-price" id="pdInfoPrice"></div>
+      <p class="pd-info-desc" id="pdInfoDesc" style="display:none"></p>
+      <div class="pd-info-stock" id="pdInfoStock" style="display:none">Stock disponible: <span id="pdStockNum"></span> unidades</div>
+
+      <!-- CANTIDAD -->
+      <div class="pd-qty-row" id="pdQtyRow">
+        <span class="pd-qty-label">Cantidad:</span>
+        <button class="pd-qty-btn" onclick="pdChangeQty(-1)">&#x2212;</button>
+        <span class="pd-qty-num" id="pdQtyNum">1</span>
+        <button class="pd-qty-btn" onclick="pdChangeQty(1)">&#x2B;</button>
+      </div>
+
+      <!-- COMPRAR AHORA -->
+      <button class="pd-buy-btn" id="pdBuyBtn">Comprar ahora</button>
+
+      <!-- PANEL DE ELECCION (oculto hasta hacer clic) -->
+      <div class="pd-flow-panel" id="pdFlowPanel" style="display:none">
+        <p class="pd-flow-title">¿Cómo quieres continuar?</p>
+        <button class="pd-flow-guest" id="pdFlowGuest">
+          🛍️ Continuar como invitado
+        </button>
+        <a href="/login/?next=/" class="pd-flow-login">
+          🔓 Iniciar sesión
+        </a>
+        <button class="pd-flow-cancel" onclick="hidePdFlowPanel()">Cancelar</button>
+      </div>
+
+      <button class="pd-back-btn" onclick="closePdSection()">← Volver al inicio</button>
+    </div>
+  </div>
+</div>
+
+<!-- (Tabs moved to catalog section) -->
+
+<!-- MÁS VENDIDOS / PROMOCIONES -->
+{% if promotions %}
+<div class="section" id="wrap-promo-wrap">
+  <div class="section-head reveal">
+    <div class="section-head-left">
+      <span class="section-eyebrow">✦ Lo más pedido</span>
+      <h2 class="section-title">Nuestras Ofertas</h2>
+    </div>
+    <a href="{% url 'dahsboard:promotions_list' %}" class="btn-pill-rose">Ver todas →</a>
+  </div>
+  <div class="grid-layout reveal d1">
+    {% for promo in promotions|slice:":4" %}
+    <div class="product-card" onclick="openProductModal('promotion', '{{ promo.id }}', '{{ promo.name|escapejs }}', '{{ promo.label|escapejs }}', '{% get_discount_info promo as disc %}{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ promo.price|floatformat:2 }}{% endif %}', '{% if promo.image %}{{ promo.image.url }}{% endif %}', '{{ promo.description|escapejs }}', '{{ promo.stars }}', '{{ promo.stock }}')">
+      <div class="card-img">
+        {% get_discount_info promo as disc %}
+        {% if disc.has_discount %}
+          <div class="discount-badge">{{ disc.discount_label }}</div>
+        {% endif %}
+        {% if promo.image %}
+          <img src="{{ promo.image.url }}" alt="{{ promo.name }}">
+        {% else %}
+          <div style="opacity:0.3">💐</div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="card-label">{{ promo.label }}</div>
+        <div class="card-name">{{ promo.name }}</div>
+        <div class="card-price">
+          {% if disc.has_discount %}
+            <span class="price-old">${{ promo.price|floatformat:2 }}</span>
+            <span class="price-current">${{ disc.final_price|floatformat:2 }}</span>
+          {% else %}
+            <span class="price-current">${{ promo.price|floatformat:2 }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+
+<!-- ── RAMOS CATÁLOGO ── -->
+<div id="ramos-catalog">
+  <div class="tagline reveal">
+    <h2>Todo lo que necesitas para regalar</h2>
+    <p>Más de 50 productos disponibles, personalizables y con envío a domicilio</p>
+  </div>
+
+  <div class="tabs-wrap reveal" id="js-tabs">
+    <button class="tab-btn active" data-cat="all">Todos</button>
+    <button class="tab-btn" data-cat="grande">Grande</button>
+    <button class="tab-btn" data-cat="mediano">Mediano</button>
+    <button class="tab-btn" data-cat="pequeno">Pequeño</button>
+  </div>
+
+  <div class="section">
+    <div class="section-head reveal">
+      <div class="section-head-left">
+        <h2 class="section-title" style="font-style: normal; font-weight: 700;">Nuestro Catálogo</h2>
+      </div>
+      <a href="/#ramos-catalog" class="btn-pill-rose">Ver todo el catálogo →</a>
+    </div>
+
+  <!-- Mensaje de categoría vacía -->
+  <div id="empty-ramos-msg" style="display: none; text-align: center; padding: 60px 20px; animation: fadeSlideIn 0.4s ease both;">
+    <div style="margin-bottom: 20px; color: var(--rose);">
+      <i data-lucide="star" style="width: 56px; height: 56px; fill: var(--rose); color: var(--rose);"></i>
+    </div>
+    <h3 style="font-family: var(--serif); font-size: 1.5rem; color: var(--text); margin-bottom: 10px;">¡Próximamente!</h3>
+    <p style="color: var(--muted); font-size: 1rem; max-width: 400px; margin: 0 auto; line-height: 1.6;">Estamos preparando nuevos arreglos exclusivos para esta categoría. ¡Vuelve pronto para ver las novedades!</p>
+  </div>
+
+  <div class="carousel reveal d1" id="wrap-ramos">
+    <button class="carousel-btn carousel-prev" id="prev-ramos" disabled aria-label="Anterior">
+      <i data-lucide="chevron-left"></i>
+    </button>
+    <div class="carousel-track" id="track-ramos">
+      {% for bouquet in predesigned_bouquets %}
+      <div class="product-card" style="cursor:default" data-size="{{ bouquet.size.code|default:'none' }}">
+        <div class="card-img">
+            {% get_discount_info bouquet as disc %}
+            {% if disc.has_discount %}
+              <div style="position: absolute; top: 12px; left: 12px; background: var(--rose); color: white; padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; z-index: 5;">{{ disc.discount_label }}</div>
+            {% endif %}
+            {% if bouquet.image %}
+              <img src="{{ bouquet.image.url }}" alt="{{ bouquet.name }}">
+            {% else %}
+              <i data-lucide="flower-2"></i>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="card-name" style="font-family: var(--serif); font-weight: 700; margin-bottom: 8px;">{{ bouquet.name }}</div>
+            <div class="card-price" style="color: var(--rose); font-weight: 700; font-size: 1.1rem; margin-bottom: 12px;">
+              {% if disc.has_discount %}
+                <span style="text-decoration: line-through; color: #9ca3af; font-size: 0.9rem; margin-right: 6px;">${{ bouquet.price|floatformat:2 }}</span>
+                <span>${{ disc.final_price|floatformat:2 }}</span>
+              {% else %}
+                ${{ bouquet.price|floatformat:2 }}
+              {% endif %}
+            </div>
+            <button class="card-info-btn" onclick="openProductModal('predesigned',{{ bouquet.id }},'{{ bouquet.name|escapejs }}','Ramo Catálogo','{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ bouquet.price|floatformat:2 }}{% endif %}','{% if bouquet.image %}{{ bouquet.image.url }}{% endif %}','{{ bouquet.description|escapejs }}','','{{ bouquet.stock }}')">
+              Más información
+            </button>
+        </div>
+      </div>
+      {% empty %}
+      <div style="text-align: center; width: 100%; color: #aaa; padding: 40px; font-style: italic;">
+          No hay ramos disponibles en el catálogo.
+      </div>
+      {% endfor %}
+    </div>
+    <button class="carousel-btn carousel-next" id="next-ramos" aria-label="Siguiente">
+      <i data-lucide="chevron-right"></i>
+    </button>
+  </div>
+</div>
+</div>
+
+<!-- PERSONALIZA BANNER -->
+<div class="banner-wrap">
+  <div class="banner reveal">
+
+    <!-- LEFT carousel -->
+    <div class="bside">
+      <div class="bside-viewport">
+        <div class="bside-track" id="btrack-left">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_tpmeav" alt="Cayena">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_peasi0" alt="Flor Copo">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_dze7oh" alt="Flor Estrella">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_icmxyc" alt="Flor de Fantasía">
+        </div>
+      </div>
+      <div class="bside-dots" id="bdots-left">
+        <div class="bside-dot active"></div>
+        <div class="bside-dot"></div>
+        <div class="bside-dot"></div>
+        <div class="bside-dot"></div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="bcenter">
+      <div class="bflower-wrap">
+        <svg id="fc-flower" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+          <g transform="translate(55,55)">
+            <g class="fc-petal" id="fcP0" style="transform:rotate(0deg)"><path d="M -6,-7 C -20,-22 -22,-38 0,-46 C 22,-38 20,-22 6,-7 Z" fill="#d2d2d2"/></g>
+          </g>
+          <g transform="translate(55,55)">
+            <g class="fc-petal" id="fcP1" style="transform:rotate(90deg)"><path d="M -6,-7 C -20,-22 -22,-38 0,-46 C 22,-38 20,-22 6,-7 Z" fill="#d2d2d2"/></g>
+          </g>
+          <g transform="translate(55,55)">
+            <g class="fc-petal" id="fcP2" style="transform:rotate(180deg)"><path d="M -6,-7 C -20,-22 -22,-38 0,-46 C 22,-38 20,-22 6,-7 Z" fill="#d2d2d2"/></g>
+          </g>
+          <g transform="translate(55,55)">
+            <g class="fc-petal" id="fcP3" style="transform:rotate(270deg)"><path d="M -6,-7 C -20,-22 -22,-38 0,-46 C 22,-38 20,-22 6,-7 Z" fill="#d2d2d2"/></g>
+          </g>
+          <circle cx="55" cy="55" r="13" fill="#f0a8b0"/>
+        </svg>
+      </div>
+      <h2 class="bcenter-title">Personaliza tu ramo</h2>
+      <p class="bcenter-desc"> Crea tu ramo personalizado, ya sea grande, mediano o pequeño y selecciona las flores que más te gusten con un diseño único.</p>
+      <a href="{% url 'bouquet:design' %}" class="bcenter-btn">Comenzar Ahora</a>
+    </div>
+
+    <!-- RIGHT carousel -->
+    <div class="bside">
+      <div class="bside-viewport">
+        <div class="bside-track" id="btrack-right">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_dze7oh" alt="Flor Normal">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_v13vza" alt="Girasol">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_hsub4g" alt="Lirio">
+          <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1/media/flowers/frente_nn1aj1" alt="Tulipán">
+        </div>
+      </div>
+      <div class="bside-dots" id="bdots-right">
+        <div class="bside-dot active"></div>
+        <div class="bside-dot"></div>
+        <div class="bside-dot"></div>
+        <div class="bside-dot"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FAVORITOS -->
+{% if featured_flowers %}
+<div class="section" id="wrap-fav-wrap">
+  <div class="section-head reveal">
+    <div class="section-head-left">
+      <span class="section-eyebrow">♡ Más queridos</span>
+      <h2 class="section-title">Nuestros Favoritos</h2>
+    </div>
+    <a href="#ramos-catalog" class="btn-pill-rose">Ver todos →</a>
+  </div>
+  <div class="grid-layout reveal d1">
+    {% for flower in featured_flowers|slice:":4" %}
+    <div class="product-card" onclick="openProductModal('flower', '{{ flower.id }}', '{{ flower.name|escapejs }}', '{{ flower.get_tier_display|escapejs }}', '${{ flower.price }}', '{% if flower.image %}{{ flower.image.url }}{% endif %}', '{{ flower.description|escapejs }}', null, '{{ flower.stock }}')">
+      <div class="card-img">
+          {% get_discount_info flower as disc %}
+          {% if disc.has_discount %}
+            <div class="discount-badge">{{ disc.discount_label }}</div>
+          {% endif %}
+          {% if flower.image %}
+            <img src="{{ flower.image.url }}" alt="{{ flower.name }}">
+          {% else %}
+            <div style="opacity:0.3">🌹</div>
+          {% endif %}
+      </div>
+      <div class="card-body">
+          <div class="card-label">{{ flower.get_tier_display }}</div>
+          <div class="card-name">{{ flower.name }}</div>
+          <div class="card-price">
+            {% if disc.has_discount %}
+              <span class="price-old">${{ flower.price|floatformat:2 }}</span>
+              <span class="price-current">${{ disc.final_price|floatformat:2 }}</span>
+            {% else %}
+              <span class="price-current">${{ flower.price|floatformat:2 }}</span>
+            {% endif %}
+          </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+
+<!-- SERVICIOS -->
+<div class="services-bg">
+  <div class="section services-section" id="grid-servicios">
+    <div class="section-head reveal">
+      <div class="section-head-left">
+        <span class="section-eyebrow">✦ Trabajos Anteriores</span>
+        <h2 class="section-title">Portafolio de Personalizados</h2>
+      </div>
+    </div>
+
+    <!-- Portfolio Carousel (Images only) -->
+    <div class="carousel reveal d1" style="position: relative; margin-bottom: 50px;">
+      <button class="carousel-btn carousel-prev" onclick="document.getElementById('track-portfolio').scrollBy({left:-300, behavior:'smooth'})" aria-label="Anterior">
+        <i data-lucide="chevron-left"></i>
+      </button>
+      <div class="portfolio-track" id="track-portfolio">
+        {% for item in portfolio_items %}
+          {% if item.image %}
+          <div class="portfolio-card">
+            <img src="{{ item.image.url }}" alt="{{ item.title|default:'Trabajo Personalizado' }}">
+          </div>
+          {% endif %}
+        {% empty %}
+          <div style="padding: 40px; text-align: center; color: #aaa; width: 100%;">Aún no hay trabajos en el portafolio.</div>
+        {% endfor %}
+      </div>
+      <button class="carousel-btn carousel-next" onclick="document.getElementById('track-portfolio').scrollBy({left:300, behavior:'smooth'})" aria-label="Siguiente">
+        <i data-lucide="chevron-right"></i>
+      </button>
+    </div>
+
+    <div class="section-head reveal" id="servicios-adicionales">
+      <div class="section-head-left">
+        <span class="section-eyebrow">✦ Lo que ofrecemos</span>
+        <h2 class="section-title">Nuestros Servicios</h2>
+      </div>
+    </div>
+
+    <div class="services-grid reveal d2">
+      {% for service in services %}
+      <div class="service-card" onclick="openStaticService('{{ service.title|escapejs }}', '{{ service.description|escapejs }}', '{{ service.icon|escapejs }}', '{% if service.image_icon %}{{ service.image_icon.url }}{% endif %}')">
+        <div class="service-emoji">
+          {% if service.image_icon %}
+            <img src="{{ service.image_icon.url }}" alt="{{ service.title }}">
+          {% elif service.icon == '🧸' %}
+            <img src="https://em-content.zobj.net/source/apple/354/teddy-bear_1f9f8.png" alt="Icon">
+          {% elif service.icon == '✏️' %}
+            <img src="https://em-content.zobj.net/source/apple/354/pencil_270f-fe0f.png" alt="Icon">
+          {% elif service.icon == '🚚' %}
+            <img src="https://em-content.zobj.net/source/apple/354/delivery-truck_1f69a.png" alt="Icon">
+          {% elif service.icon == '💬' %}
+            <img src="https://em-content.zobj.net/source/apple/354/speech-balloon_1f4ac.png" alt="Icon">
+          {% else %}
+            <span>{{ service.icon|default:'✨' }}</span>
+          {% endif %}
+        </div>
+        <div class="service-content">
+          <h3>{{ service.title }}</h3>
+          <p>{{ service.description|truncatewords:15 }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── STATIC SERVICE MODAL ── -->
+<div class="pm-overlay" id="ssOverlay" onclick="closeStaticServiceIfBg(event)">
+  <div class="pm-box" style="padding:0; max-width:520px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:24px 28px 0;">
+      <h2 id="ssTitle" style="font-family:var(--serif);font-size:1.5rem;color:var(--text);margin:0"></h2>
+      <button onclick="closeStaticService()" style="background:none;border:none;font-size:1.6rem;cursor:pointer;color:var(--text);line-height:1">×</button>
+    </div>
+    <div id="ssBody" style="padding:20px 28px 32px"></div>
+  </div>
+</div>
+
+<!-- ABOUT STRIP -->
+<div class="about-strip reveal">
+  <div class="about-inner">
+    <div class="about-img">
+      <img src="https://images.unsplash.com/photo-1462275646964-a0e3386b89fa?w=700&q=80" alt="Nuestro mensaje">
+    </div>
+    <div class="about-text">
+      <span class="about-eyebrow">Nuestra historia</span>
+      <h2 class="about-title">Más que Flores:<br>Un Mensaje de Vida</h2>
+      <p class="about-body">En Sisart, cada arreglo es una obra de arte diseñada para transmitir emociones profundas. Nos dedicamos a transformar momentos cotidianos en recuerdos eternos a través de la belleza natural y el diseño artesanal.</p>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── PRODUCT DETAIL MODAL ── -->
+<div class="pm-overlay" id="pmOverlay" onclick="closePmIfBackground(event)">
+  <div class="pm-box" id="pmBox">
+    <div id="pmImgWrap"></div>
+    <div class="pm-body">
+      <div class="pm-label" id="pmLabel"></div>
+      <div class="pm-name" id="pmName"></div>
+      <div class="pm-stars" id="pmStars" style="display:none"></div>
+      <div class="pm-price" id="pmPrice"></div>
+      <div class="pm-desc" id="pmDesc" style="display:none"></div>
+      <div class="pm-stock" id="pmStock" style="display:none"></div>
+      <div class="pm-actions">
+        <button class="pm-btn-primary" id="pmBuyBtn">Comprar ahora</button>
+        <button class="pm-btn-close" onclick="closePm()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── GUEST CHECKOUT MODAL ── -->
+<div class="gc-overlay" id="gcOverlay" onclick="closeGcIfBackground(event)">
+  <div class="gc-box">
+    <div class="gc-title">Completar pedido</div>
+    <div class="gc-sub">Ingresa tus datos para finalizar tu compra como invitado.</div>
+    <div class="gc-product-bar">
+      <div class="gc-product-name" id="gcProductName"></div>
+      <div class="gc-product-price" id="gcProductPrice"></div>
+    </div>
+    <div class="gc-field">
+      <label for="gcName">Tu Nombre <span style="color:var(--rose)">*</span></label>
+      <input type="text" id="gcName" class="gc-input" placeholder="Ej. María García" required>
+    </div>
+
+    <div class="gc-btns">
+      <button class="gc-btn-wa" id="gcBtnWa">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Enviar pedido por WhatsApp
+      </button>
+      <div style="text-align:center; margin-top: 16px; font-size: 0.82rem; color: var(--muted); line-height: 1.6;">
+        ¿Quieres hacer seguimiento de tus pedidos?<br>
+        <a href="/login/" style="color:var(--rose); font-weight:700; text-decoration:none;">Inicia sesión</a>
+        &nbsp;·&nbsp;
+        <a href="/register/" style="color:var(--rose); font-weight:700; text-decoration:none;">Crear cuenta gratis</a>
+      </div>
+      <button class="gc-btn-cancel" onclick="closeGc()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{% static 'js/home.js' %}?v={% now 'U' %}"></script>
+{% endblock %}

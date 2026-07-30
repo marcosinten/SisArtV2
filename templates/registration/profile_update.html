@@ -1,0 +1,43 @@
+{% extends "layouts/dashboard_base.html" %}
+{% load static %}
+
+{% block title %}Actualizar Perfil | Sisart{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/profile_update.css' %}?v={% now 'U' %}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="profile-update-wrapper">
+    <div class="profile-card">
+        <div class="avatar-preview">
+            {{ user.first_name|default:user.username|slice:":1"|upper }}
+        </div>
+        <h2>Mi Perfil</h2>
+        <p class="subtitle">Actualiza tu información personal</p>
+
+        <form method="post">
+            {% csrf_token %}
+            
+            {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <input type="{{ field.field.widget.input_type|default:'text' }}" 
+                       name="{{ field.html_name }}" 
+                       value="{{ field.value|default:'' }}" 
+                       class="form-control" 
+                       id="{{ field.id_for_label }}"
+                       placeholder="{{ field.label }}">
+                {% if field.errors %}
+                    {{ field.errors }}
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn-save">GUARDAR CAMBIOS</button>
+        </form>
+
+        <a href="{% url 'dahsboard:client_dashboard' %}" class="btn-back">← VOLVER AL TABLERO</a>
+    </div>
+</div>
+{% endblock %}

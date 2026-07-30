@@ -1,0 +1,114 @@
+{% extends 'layouts/dashboard_base.html' %}
+
+{% block title %}Catálogo de Ramos — Sisart{% endblock %}
+
+{% block dash_content %}
+<div style="max-width: 1100px; margin: 0 auto;">
+    <header class="mb-5" style="margin-bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end;">
+        <div>
+            <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">Ramos Pre-diseñados</h1>
+            <p style="color: var(--muted);">Opciones listas para comprar que aparecen en el catálogo principal.</p>
+        </div>
+        <a href="{% url 'catalog:predesigned_create' %}" class="btn-primary" style="text-decoration: none; background: var(--rose); color: white; padding: 10px 20px; border-radius: 12px; font-weight: 600;">
+            <i data-lucide="plus"></i> Nuevo Ramo
+        </a>
+    </header>
+
+    <div style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--blush); margin-bottom: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+        <form method="GET" style="display: flex; gap: 16px; flex: 1; min-width: 300px;">
+            <div style="flex: 1; position: relative;">
+                <i data-lucide="search" style="position: absolute; left: 12px; top: 10px; color: var(--muted); width: 18px; height: 18px;"></i>
+                <input type="text" name="q" value="{{ search_query }}" placeholder="Buscar ramo por nombre..." style="width: 100%; padding: 10px 10px 10px 38px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none;">
+            </div>
+            <div>
+                <select name="size" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
+                    <option value="">Todos los Tamaños</option>
+                    {% for size in sizes %}
+                        <option value="{{ size.id }}" {% if current_size == size.id|stringformat:"s" %}selected{% endif %}>{{ size.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <select name="status" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
+                    <option value="">Todos los Estados</option>
+                    <option value="active" {% if current_status == 'active' %}selected{% endif %}>Activos</option>
+                    <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %}>Inactivos</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary" style="padding: 10px 24px; background: var(--rose); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                Filtrar
+            </button>
+            {% if search_query or current_size or current_status %}
+            <a href="?" class="btn-outline" style="padding: 10px 24px; background: transparent; color: var(--rose); border: 1px solid var(--rose); border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center;">
+                Limpiar
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px;">
+        {% for bouquet in bouquets %}
+        <div style="background: white; border-radius: 16px; border: 1px solid var(--blush); overflow: hidden; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+            {% if bouquet.image %}
+                <img src="{{ bouquet.image.url }}" alt="{{ bouquet.name }}" style="width: 100%; height: 200px; object-fit: cover;">
+            {% endif %}
+            <div style="padding: 20px;">
+                <h3 style="font-family: var(--serif); margin-bottom: 8px;">{{ bouquet.name }}</h3>
+                {% load discount_tags %}
+                {% get_discount_info bouquet as disc %}
+                <div style="font-weight: 700; color: var(--rose); font-size: 1.2rem; margin-bottom: 16px;">
+                    {% if disc.has_discount %}
+                        <span style="text-decoration: line-through; color: #9ca3af; font-size: 0.9rem; margin-right: 6px;">${{ bouquet.price|floatformat:2 }}</span>
+                        <span>${{ disc.final_price|floatformat:2 }}</span>
+                        <div style="background: var(--gold-light); color: var(--rose); font-size: 0.7rem; padding: 2px 8px; border-radius: 6px; display: inline-block; vertical-align: middle; margin-left: 8px;">{{ disc.discount_label }}</div>
+                    {% else %}
+                        ${{ bouquet.price|floatformat:2 }}
+                    {% endif %}
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 0.85rem; color: var(--muted);">Stock: {{ bouquet.stock }}</span>
+                    <div style="display: flex; gap: 12px;">
+                        <a href="{% url 'catalog:predesigned_update' bouquet.pk %}" style="color: var(--muted);"><i data-lucide="edit-2" style="width: 18px;"></i></a>
+                        <a href="{% url 'catalog:predesigned_delete' bouquet.pk %}" style="color: #ef4444;"><i data-lucide="trash-2" style="width: 18px;"></i></a>
+                    </div>
+                </div>
+            </div>
+            {% if not bouquet.is_active %}
+                <div style="position: absolute; top: 12px; right: 12px; background: #f3f4f6; color: #4b5563; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 700;">INACTIVO</div>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 60px; background: white; border-radius: 16px; border: 1px dashed var(--blush);">
+            <i data-lucide="search" style="width: 40px; height: 40px; color: var(--rose); margin-bottom: 16px; opacity: 0.5; display: inline-block;"></i>
+            {% if search_query or current_size or current_status %}
+                <h3 style="font-family: var(--serif); font-size: 1.3rem; margin-bottom: 8px;">Sin resultados</h3>
+                <p style="color: var(--muted); margin-bottom: 24px;">No hay ramos que coincidan con tu búsqueda o filtros.</p>
+                <a href="?" class="btn-outline" style="padding: 8px 16px; border: 1px solid var(--rose); color: var(--rose); border-radius: 8px; text-decoration: none; font-weight: 600;">Limpiar Filtros</a>
+            {% else %}
+                <h3 style="font-family: var(--serif); font-size: 1.3rem; margin-bottom: 8px;">Catálogo Vacío</h3>
+                <p style="color: var(--muted); margin-bottom: 24px;">Aún no hay ramos pre-diseñados registrados.</p>
+                <a href="{% url 'catalog:predesigned_create' %}" class="btn-primary" style="padding: 8px 16px; background: var(--rose); color: white; border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer;">Crear Ramo</a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+    <div style="display: flex; justify-content: center; gap: 8px; margin-top: 30px;">
+        {% if page_obj.has_previous %}
+            <a href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">&laquo;</a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">Anterior</a>
+        {% endif %}
+
+        <span style="padding: 8px 14px; border: 1px solid var(--rose); border-radius: 8px; color: white; background: var(--rose); font-weight: 600;">
+            Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">Siguiente</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">&raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

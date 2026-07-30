@@ -1,0 +1,97 @@
+{% extends 'layouts/dashboard_base.html' %}
+
+{% block title %}Gestión de Ramos — Sisart{% endblock %}
+
+{% block dash_content %}
+<header class="mb-5" style="margin-bottom: 20px;">
+    <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">Ramos Diseñados</h1>
+    <p style="color: var(--muted);">Listado de todos los ramos guardados/pedidos por los clientes.</p>
+</header>
+
+<div style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--blush); margin-bottom: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+    <form method="GET" style="display: flex; gap: 16px; flex: 1; min-width: 300px;">
+        <div style="flex: 1; position: relative;">
+            <i data-lucide="search" style="position: absolute; left: 12px; top: 10px; color: var(--muted); width: 18px; height: 18px;"></i>
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Buscar por ID o usuario..." style="width: 100%; padding: 10px 10px 10px 38px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none;">
+        </div>
+        <div>
+            <select name="size" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
+                <option value="">Todos los Tamaños</option>
+                {% for size in sizes %}
+                    <option value="{{ size.id }}" {% if current_size == size.id|stringformat:"s" %}selected{% endif %}>{{ size.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn-primary" style="padding: 10px 24px; background: var(--rose); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+            Filtrar
+        </button>
+        {% if search_query or current_size %}
+        <a href="?" class="btn-outline" style="padding: 10px 24px; background: transparent; color: var(--rose); border: 1px solid var(--rose); border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center;">
+            Limpiar
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<div style="background: white; border-radius: 16px; border: 1px solid var(--blush); overflow: hidden;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="background: var(--rose-lt); border-bottom: 1px solid var(--blush);">
+                <th style="padding: 16px; font-weight: 600;">ID</th>
+                <th style="padding: 16px; font-weight: 600;">Fecha</th>
+                <th style="padding: 16px; font-weight: 600;">Tamaño</th>
+                <th style="padding: 16px; font-weight: 600;">Precio Total</th>
+                <th style="padding: 16px; font-weight: 600;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bouquet in bouquets %}
+            <tr style="border-bottom: 1px solid #f9f0f0;">
+                <td style="padding: 16px;">#{{ bouquet.id }}</td>
+                <td style="padding: 16px;">{{ bouquet.created_at|date:"d M Y, H:i" }}</td>
+                <td style="padding: 16px;"><span style="text-transform: capitalize;">{{ bouquet.size.name }}</span></td>
+                <td style="padding: 16px; font-weight: 700; color: var(--rose);">${{ bouquet.total_price|floatformat:2 }}</td>
+                <td style="padding: 16px;">
+                    <div style="display: flex; gap: 12px;">
+                        <a href="{% url 'bouquet:bouquet_detail' bouquet.pk %}" style="color: var(--text); font-weight: 600; font-size: 0.85rem; text-decoration: none;">Ver Detalle</a>
+                        <a href="{% url 'bouquet:bouquet_delete' bouquet.pk %}" style="color: #ef4444;"><i data-lucide="trash-2" style="width: 18px;"></i></a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="padding: 60px; text-align: center;">
+                    <i data-lucide="search" style="width: 40px; height: 40px; color: var(--rose); margin-bottom: 16px; opacity: 0.5; display: inline-block;"></i>
+                    {% if search_query or current_size %}
+                        <h3 style="font-family: var(--serif); font-size: 1.3rem; margin-bottom: 8px;">Sin resultados</h3>
+                        <p style="color: var(--muted); margin-bottom: 24px;">No hay ramos diseñados que coincidan con tu búsqueda o filtros.</p>
+                        <a href="?" class="btn-outline" style="padding: 8px 16px; border: 1px solid var(--rose); color: var(--rose); border-radius: 8px; text-decoration: none; font-weight: 600;">Limpiar Filtros</a>
+                    {% else %}
+                        <h3 style="font-family: var(--serif); font-size: 1.3rem; margin-bottom: 8px;">Sin Ramos Diseñados</h3>
+                        <p style="color: var(--muted); margin-bottom: 24px;">Aún no se han guardado ni realizado pedidos de ramos personalizados.</p>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_paginated %}
+<div style="display: flex; justify-content: center; gap: 8px; margin-top: 30px;">
+    {% if page_obj.has_previous %}
+        <a href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">&laquo;</a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">Anterior</a>
+    {% endif %}
+
+    <span style="padding: 8px 14px; border: 1px solid var(--rose); border-radius: 8px; color: white; background: var(--rose); font-weight: 600;">
+        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+    </span>
+
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">Siguiente</a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_size %}&size={{ current_size }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">&raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Inventario de Flores — Sisart{% endblock %}
+
+{% block dash_content %}
+<div style="max-width: 1000px; margin: 0 auto;">
+    <header class="mb-5" style="margin-bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end;">
+        <div>
+            <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">Inventario de Flores</h1>
+            <p style="color: var(--muted);">Gestiona las flores disponibles para el constructor de ramos.</p>
+        </div>
+        <div style="display: flex; gap: 12px;">
+            <a href="{% url 'catalog:price_update' %}" class="btn-outline" style="text-decoration: none; padding: 10px 20px; border: 1px solid var(--rose); color: var(--rose); border-radius: 12px; font-weight: 600;">
+                <i data-lucide="trending-up"></i> Actualizar Precios
+            </a>
+            <a href="{% url 'catalog:flower_create' %}" class="btn-primary" style="text-decoration: none; background: var(--rose); color: white; padding: 10px 20px; border-radius: 12px; font-weight: 600;">
+                <i data-lucide="plus"></i> Nueva Flor
+            </a>
+        </div>
+    </header>
+
+    <div style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--blush); margin-bottom: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+        <form method="GET" style="display: flex; gap: 16px; flex: 1; min-width: 300px;">
+            <div style="flex: 1; position: relative;">
+                <i data-lucide="search" style="position: absolute; left: 12px; top: 10px; color: var(--muted); width: 18px; height: 18px;"></i>
+                <input type="text" name="q" value="{{ search_query }}" placeholder="Buscar por nombre..." style="width: 100%; padding: 10px 10px 10px 38px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none;">
+            </div>
+            <div>
+                <select name="tier" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
+                    <option value="">Todas las Categorías</option>
+                    {% for code, name in tier_choices %}
+                        <option value="{{ code }}" {% if current_tier == code %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <select name="status" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
+                    <option value="">Todos los Estados</option>
+                    <option value="active" {% if current_status == 'active' %}selected{% endif %}>Activas</option>
+                    <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %}>Inactivas</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary" style="padding: 10px 24px; background: var(--rose); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                Filtrar
+            </button>
+            {% if search_query or current_tier or current_status %}
+            <a href="?" class="btn-outline" style="padding: 10px 24px; background: transparent; color: var(--rose); border: 1px solid var(--rose); border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center;">
+                Limpiar
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            {% if "Estado del pedido" not in message.message %}
+            <div style="padding: 16px; border-radius: 12px; margin-bottom: 24px; {% if message.tags == 'success' %}background: #dcfce7; color: #166534;{% else %}background: #fee2e2; color: #991b1b;{% endif %}">
+                {{ message }}
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    <div style="background: white; border-radius: 16px; border: 1px solid var(--blush); overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="background: var(--rose-lt); border-bottom: 1px solid var(--blush);">
+                    <th style="padding: 16px; font-weight: 600;">Imagen</th>
+                    <th style="padding: 16px; font-weight: 600;">Nombre</th>
+                    <th style="padding: 16px; font-weight: 600;">Categoría (Tier)</th>
+                    <th style="padding: 16px; font-weight: 600;">Precio</th>
+                    <th style="padding: 16px; font-weight: 600;">Estado</th>
+                    <th style="padding: 16px; font-weight: 600; text-align: center;">Destacada</th>
+                    <th style="padding: 16px; font-weight: 600;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for flower in flowers %}
+                <tr style="border-bottom: 1px solid #f9f0f0;">
+                    <td style="padding: 16px;">
+                        {% if flower.image %}
+                            <img src="{{ flower.image.url }}" alt="{{ flower.name }}" style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px;">
+                        {% else %}
+                            <div style="width: 48px; height: 48px; background: #f3f4f6; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #9ca3af;">
+                                <i data-lucide="image"></i>
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 16px; font-weight: 500;">{{ flower.name }}</td>
+                    <td style="padding: 16px;">{{ flower.get_tier_display }}</td>
+                    <td style="padding: 16px;">
+                        {% load discount_tags %}
+                        {% get_discount_info flower as disc %}
+                        <div style="font-weight: 700; color: var(--rose);">
+                            {% if disc.has_discount %}
+                                <span style="text-decoration: line-through; color: #9ca3af; font-size: 0.8rem; margin-right: 4px;">${{ flower.price|floatformat:2 }}</span>
+                                <span>${{ disc.final_price|floatformat:2 }}</span>
+                                <div style="background: var(--gold-light); color: var(--rose); font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 4px;">{{ disc.discount_label }}</div>
+                            {% else %}
+                                ${{ flower.price|floatformat:2 }}
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td style="padding: 16px;">
+                        {% if flower.is_active %}
+                            <span style="background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;">Activa</span>
+                        {% else %}
+                            <span style="background: #f3f4f6; color: #4b5563; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;">Inactiva</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 16px; text-align: center;">
+                        {% if flower.is_featured %}
+                            <i data-lucide="star" style="fill: #f59e0b; color: #f59e0b; width: 20px;"></i>
+                        {% else %}
+                            <i data-lucide="star" style="color: #d1d5db; width: 20px;"></i>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 16px;">
+                        <div style="display: flex; gap: 12px;">
+                            <a href="{% url 'catalog:flower_update' flower.pk %}" style="color: var(--muted);"><i data-lucide="edit-2" style="width: 18px;"></i></a>
+                            <a href="{% url 'catalog:flower_delete' flower.pk %}" style="color: #ef4444;"><i data-lucide="trash-2" style="width: 18px;"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="padding: 60px; text-align: center;">
+                        <i data-lucide="search" style="width: 40px; height: 40px; color: var(--rose); margin-bottom: 16px; opacity: 0.5; display: inline-block;"></i>
+                        {% if search_query or current_tier or current_status %}
+                            <h3 style="font-family: var(--serif); font-size: 1.3rem; margin-bottom: 8px;">Sin resultados</h3>
+                            <p style="color: var(--muted); margin-bottom: 24px;">No hay flores que coincidan con tu búsqueda o filtros.</p>
+                            <a href="?" class="btn-outline" style="padding: 8px 16px; border: 1px solid var(--rose); color: var(--rose); border-radius: 8px; text-decoration: none; font-weight: 600;">Limpiar Filtros</a>
+                        {% else %}
+                            <h3 style="font-family: var(--serif); font-size: 1.3rem; margin-bottom: 8px;">Inventario Vacío</h3>
+                            <p style="color: var(--muted); margin-bottom: 24px;">Aún no hay flores registradas.</p>
+                            <a href="{% url 'catalog:flower_create' %}" class="btn-primary" style="padding: 8px 16px; background: var(--rose); color: white; border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer;">Añadir Flor</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div style="display: flex; justify-content: center; gap: 8px; margin-top: 30px;">
+        {% if page_obj.has_previous %}
+            <a href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}{% if current_tier %}&tier={{ current_tier }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">&laquo;</a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_tier %}&tier={{ current_tier }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">Anterior</a>
+        {% endif %}
+
+        <span style="padding: 8px 14px; border: 1px solid var(--rose); border-radius: 8px; color: white; background: var(--rose); font-weight: 600;">
+            Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_tier %}&tier={{ current_tier }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">Siguiente</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_tier %}&tier={{ current_tier }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}" style="padding: 8px 14px; border: 1px solid var(--blush); border-radius: 8px; color: var(--text); text-decoration: none; background: white;">&raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
