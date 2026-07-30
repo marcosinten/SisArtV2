@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env(
     DEBUG=(bool, False),
     WHATSAPP_NUMBER=(str, '573000000000'),
-    DATABASE_URL=(str, 'postgresql://postgres:marcos@localhost:5432/floresdb'),
+    DATABASE_URL=(str, f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
     CLOUDINARY_URL=(str, ''),
 )
 # Lee .env solo si existe (útil para local, Render usa variables directas)
@@ -17,6 +17,12 @@ if env_file.exists():
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = env('DJANGO_SECRET_KEY', default='django-insecure-prod-fallback-key-sisart-123')
+
+# Database — lee la URL desde .env o variables de entorno del servidor (DATABASE_URL)
+# Si se provee DATABASE_URL en Render (PostgreSQL), usará PostgreSQL. Si no, usa SQLite como fallback.
+DATABASES = {
+    'default': env.db('DATABASE_URL')
+}
 
 DEBUG = env('DEBUG')
 
@@ -100,13 +106,6 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# Database — lee la URL desde .env (DATABASE_URL)
-# Ejemplo local:      postgresql://postgres:marcos@localhost:5432/floresdb
-# Ejemplo producción: postgresql://user:pass@host:5432/floresdb
-DATABASES = {
-    'default': env.db('DATABASE_URL')
-}
 
 # Authentication
 LOGIN_URL = 'accounts:login'
