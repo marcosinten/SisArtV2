@@ -15,15 +15,15 @@
             name: "{{ flower.name|escapejs }}", 
             type: "{{ flower.tier }}", 
             p: {{ disc.final_price|stringformat:".2f" }}, 
-            img: "{% if flower.image %}{{ flower.image.url }}{% else %}{% static 'seed/' %}{{ flower.name|slugify }}_frente.png{% endif %}", 
-            thumb: "{% if flower.thumbnail %}{{ flower.thumbnail.url }}{% elif flower.image %}{{ flower.image.url }}{% else %}{% static 'seed/' %}{{ flower.name|slugify }}_up.png{% endif %}" 
+            img: "{% if flower.image %}{{ flower.image.url|escapejs }}{% elif flower.thumbnail %}{{ flower.thumbnail.url|escapejs }}{% endif %}", 
+            thumb: "{% if flower.thumbnail %}{{ flower.thumbnail.url|escapejs }}{% elif flower.image %}{{ flower.image.url|escapejs }}{% endif %}" 
         }{% if not forloop.last %},{% endif %}
         {% endfor %}
     ];
     
     var SIZE_PRESETS = {
         {% for size in sizes %}
-        "{{ size.code }}": { l: {{ size.max_large }}, m: {{ size.max_medium }}, s: {{ size.max_small }} }{% if not forloop.last %},{% endif %}
+        "{{ size.code }}": { l: {{ size.max_large }}, m: {{ size.max_medium }}, s: {{ size.max_small }}, base: {{ size.base_price|stringformat:".2f" }} }{% if not forloop.last %},{% endif %}
         {% endfor %}
     };
     
@@ -46,22 +46,15 @@
     }
 })();
 </script>
-
-
-{% comment %} CSS ya cargado arriba — no duplicar {% endcomment %}
-
-<style>
-  .mob-tab-bar { display: none; }
-  @media (max-width: 768px) {
-      .mob-tab-bar { display: flex !important; }
-  }
-</style>
 {% endblock %}
 
 {% block content %}
-<div id="sizeScreen">
+<div id="sizeScreen" aria-labelledby="sizeScreenTitle">
+  <a class="sz-close" href="{% url 'home' %}" aria-label="Cerrar el selector de tamaño y salir del diseñador">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </a>
   <div class="sz-brand" style="font-family: var(--serif); font-style: italic; color: var(--rose);">Sisart</div>
-  <h2 class="sz-title">Selecciona el tamaño de tu ramo</h2>
+  <h2 class="sz-title" id="sizeScreenTitle">Selecciona el tamaño de tu ramo</h2>
   <p class="sz-subtitle">Elige una composición para comenzar a diseñar</p>
 
   <div class="sz-grid">
@@ -95,6 +88,9 @@
 
 <div class="app">
 <div class="steps-bar">
+  <button class="mob-layer-back" id="mobBackBtn" type="button" onclick="stepBack()" aria-label="Volver a la capa anterior">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+  </button>
   <div class="si active" id="s1" onclick="switchStep('l')"><div class="sn">1</div><div class="sl">Fondo</div></div>
   <div class="sc"></div>
   <div class="si" id="s2" onclick="switchStep('m')"><div class="sn">2</div><div class="sl">Cuerpo</div></div>
@@ -119,7 +115,21 @@
         <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png" class="wrap-texture" draggable="false">
       </div>
     </div>
-    
+  </div>
+
+  <aside class="desktop-inspector-shell" id="desktopInspector" data-mode="summary" aria-label="Inspector del ramo">
+    <div class="desktop-inspector-tabs" role="tablist" aria-label="Herramientas del ramo">
+      <button class="desktop-inspector-tab active" id="desktopSummaryTab" type="button" role="tab" aria-selected="true" onclick="setDesktopInspectorMode('summary')">
+        Composición
+      </button>
+      <button class="desktop-inspector-tab" id="desktopEditTab" type="button" role="tab" aria-selected="false" onclick="setDesktopInspectorMode('edit')">
+        Editar
+      </button>
+      <button class="desktop-inspector-tab" id="desktopDeleteTab" type="button" role="tab" aria-selected="false" onclick="setDesktopInspectorMode('delete')">
+        Eliminar
+      </button>
+    </div>
+
     <div class="adj-controls" id="controls">
       <div class="adj-header" id="controlsHeader">
         <h3 class="adj-title" id="adjTitle">Herramientas</h3>
@@ -127,14 +137,81 @@
           <button class="adj-btn" onclick="toggleMinimize()" title="Minimizar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           </button>
-          <button class="adj-btn" onclick="deselectAll()" title="Cerrar">
+          <button class="adj-btn" onclick="closeMobileEditor()" title="Cerrar">
              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
       </div>
+
+      <div class="desktop-edit-selector">
+        <div class="desktop-section-heading">
+          <span>Flores en el ramo</span>
+          <span id="desktopEditCount">0</span>
+        </div>
+        <div class="desktop-instance-list" id="desktopEditList"></div>
+      </div>
+
+      <div class="desktop-edit-empty" id="desktopEditEmpty">
+        <span class="desktop-edit-empty-icon">✦</span>
+        <strong>Selecciona una flor</strong>
+        <p>Elige una flor de la lista o directamente en el lienzo para moverla, girarla o cambiar su tamaño.</p>
+      </div>
       
       <div class="adj-content">
         <div id="fEdit">
+          <div class="mobile-flower-controls">
+            <div class="mob-edit-tabs" role="tablist" aria-label="Editar flor seleccionada">
+              <button class="mob-edit-tab active" id="mobEditMoveTab" type="button" role="tab" aria-selected="true" onclick="setMobileEditMode('move')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>
+                <span>Mover</span>
+              </button>
+              <button class="mob-edit-tab" id="mobEditScaleTab" type="button" role="tab" aria-selected="false" onclick="setMobileEditMode('scale')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5M3 8l6-6M21 8l-6-6M3 16l6 6M21 16l-6 6"/></svg>
+                <span>Tamaño</span>
+              </button>
+              <button class="mob-edit-tab" id="mobEditRotateTab" type="button" role="tab" aria-selected="false" onclick="setMobileEditMode('rotate')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M19 12a7 7 0 1 0-2.05 4.95"/></svg>
+                <span>Girar</span>
+              </button>
+            </div>
+
+            <div class="mob-edit-panel active" id="mobEditMove" role="tabpanel">
+              <div class="mob-move-pad" aria-label="Mover flor">
+                <button class="mob-move-up" type="button" onclick="moveSelectedBy(0, -6)" aria-label="Mover arriba"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+                <button class="mob-move-left" type="button" onclick="moveSelectedBy(-6, 0)" aria-label="Mover izquierda"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                <span class="mob-move-center" aria-hidden="true"></span>
+                <button class="mob-move-right" type="button" onclick="moveSelectedBy(6, 0)" aria-label="Mover derecha"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                <button class="mob-move-down" type="button" onclick="moveSelectedBy(0, 6)" aria-label="Mover abajo"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+              </div>
+              <p class="mob-edit-hint">Toca una dirección para mover</p>
+            </div>
+
+            <div class="mob-edit-panel" id="mobEditRotate" role="tabpanel" hidden>
+              <div class="mob-rotation-dial" id="mobRotationDial" role="slider" tabindex="0" aria-label="Rotación" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0">
+                <svg viewBox="0 0 280 145" aria-hidden="true">
+                  <path class="mob-dial-track" d="M20 130 A120 120 0 0 1 260 130"/>
+                  <path class="mob-dial-progress" id="mobDialProgress" d="M20 130 A120 120 0 0 1 140 10"/>
+                </svg>
+                <span class="mob-dial-knob" id="mobRotationKnob"></span>
+                <output class="mob-rotation-value" id="mobRotationValue">0°</output>
+              </div>
+              <div class="mob-rotation-steps">
+                <button type="button" onclick="stepRot(-5)">−5°</button>
+                <button type="button" onclick="stepRot(5)">+5°</button>
+              </div>
+            </div>
+
+            <div class="mob-edit-panel" id="mobEditScale" role="tabpanel" hidden>
+              <div class="mob-scale-value" id="mobScaleValText">1.00x</div>
+              <div class="mob-scale-control">
+                <button type="button" onclick="stepScale(-0.05)" aria-label="Disminuir tamaño">−</button>
+                <input type="range" id="mobScale" min="0.4" max="1.7" step="0.01" value="1" aria-label="Tamaño de la flor">
+                <button type="button" onclick="stepScale(0.05)" aria-label="Aumentar tamaño">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="desktop-flower-controls">
           <div class="arc-container">
             <svg class="arc-svg" id="arcSvg" viewBox="-70 -10 140 90">
               <path d="M -60 70 A 70 70 0 0 1 60 70" fill="none" stroke="rgba(242, 122, 133, 0.15)" stroke-width="2"/>
@@ -165,6 +242,7 @@
 
           <button class="reset-btn" style="margin-top:10px" onclick="resetSelected()">RESTABLECER POSICIÓN</button>
           <button class="delete-btn" id="deleteBtn" onclick="removeSelected()">✕ ELIMINAR ESTA FLOR</button>
+          </div>
         </div>
 
         <div id="wEdit" style="display:none">
@@ -176,8 +254,17 @@
         </div>
       </div>
     </div>
-  </div>
+
   <div class="right-panel">
+    <div class="desktop-layer-status">
+      <div>
+        <span class="desktop-layer-eyebrow">Capa actual</span>
+        <strong id="desktopLayerName">Fondo · Grandes</strong>
+      </div>
+      <span class="desktop-layer-progress" id="desktopLayerProgress">0 / 3</span>
+    </div>
+
+    <div class="desktop-inspector-notice" id="desktopInspectorNotice" role="status" aria-live="polite"></div>
 
     <div class="rl" style="display: flex; justify-content: space-between; align-items: center;">
         <span>Composición</span>
@@ -187,44 +274,50 @@
     </div>
     <div id="sum" class="sum-list"></div>
     <div class="price-box">
+      <div class="desktop-base-price-row">
+        <span>Base del ramo</span>
+        <span id="desktopBasePrice">$0.00</span>
+      </div>
+      <span class="desktop-total-label">Total estimado</span>
       <div class="price-val" id="pval">$0.00</div>
     </div>
     <button class="act-btn" id="nextBtn" onclick="step()">CONTINUAR →</button>
     <button class="act-btn on" id="finishBtn" style="display:none; background:var(--rose); color:#ffffff; box-shadow:0 10px 20px rgba(201,125,125,0.4);" onclick="finishOrder()">FINALIZAR DISEÑO ✓</button>
   </div>
+
+  <section class="desktop-delete-panel" id="desktopDeletePanel" aria-labelledby="desktopDeleteTitle">
+    <div class="desktop-delete-header">
+      <div>
+        <span class="desktop-layer-eyebrow">Edición por instancia</span>
+        <h3 id="desktopDeleteTitle">Eliminar flores</h3>
+      </div>
+      <button class="desktop-clear-link" type="button" onclick="clearBouquet()">Limpiar ramo</button>
+    </div>
+    <p class="desktop-delete-help">Selecciona una o varias flores. La numeración coincide con las marcas del lienzo.</p>
+    <div class="desktop-delete-list" id="desktopDeleteList" role="listbox" aria-multiselectable="true"></div>
+    <div class="desktop-delete-footer">
+      <span id="desktopDeleteSelectionLabel">Selecciona una o más flores</span>
+      <button id="desktopDeleteConfirmBtn" type="button" onclick="confirmDesktopFlowersDeletion()" disabled>Eliminar (0)</button>
+    </div>
+  </section>
+  </aside>
   </div>
 </div>
 
-<!-- FABs (Floating Action Buttons) para Celular -->
-<button class="mob-fab mob-fab-flower" id="mobFabFlower" onclick="toggleMobFlowerDrawer()" title="Seleccionar flores">
-  <span class="fab-icon"><i class="fa-solid fa-spa"></i></span>
-  <span class="fab-pulse"></span>
-</button>
-
-<button class="mob-fab mob-fab-select" id="mobFabSelect" onclick="toggleMobSelectDrawer()" title="Seleccionar flor del ramo">
-  <span class="fab-icon"><i class="fa-solid fa-hand-pointer"></i></span>
-  <span class="fab-badge-count" id="mobSelectCount">0</span>
-  <span class="fab-pulse select-pulse"></span>
-</button>
-
-<button class="mob-fab mob-fab-price" id="mobFabPrice" onclick="toggleMobPriceDrawer()" title="Ver desglose">
-  <span class="fab-icon"><i class="fa-solid fa-dollar-sign"></i></span>
-  <span class="fab-badge" id="mobPriceBadge">$0.00</span>
-</button>
-
-<!-- Drawer Flotante de Flores (Iconos horizontales sin texto) -->
+<!-- Controles exclusivos del diseñador móvil -->
 <div class="mob-flower-drawer" id="mobFlowerDrawer">
   <div class="mob-drawer-header">
     <span class="mob-drawer-title" id="mobDrawerLayerTitle">CAPA I: GRANDES</span>
     <span class="mob-drawer-layer-progress" id="mobDrawerLayerProgress">0 / 3</span>
-    <button class="mob-drawer-close" onclick="toggleMobFlowerDrawer()">✕</button>
+    <button class="mob-drawer-close" type="button" onclick="toggleMobFlowerDrawer()" aria-label="Cerrar catálogo">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
   <div class="mob-flower-bar" id="mobFlowerBar">
     <!-- Se llena dinámicamente con las flores en íconos -->
   </div>
 </div>
 
-<!-- Popover / Tooltip de Flor Seleccionada (Nombre, Precio, + / -) -->
 <div class="mob-flower-popover" id="mobFlowerPopover">
   <div class="mob-popover-arrow"></div>
   <div class="mob-popover-info">
@@ -232,69 +325,107 @@
     <div class="mob-popover-price" id="mobPopPrice">$0.00</div>
   </div>
   <div class="mob-popover-ctrls">
-    <button class="mob-pop-btn" id="mobPopBtnRemove" onclick="addMobFlowerFromPopover(-1)" title="Disminuir cantidad">−</button>
+    <button class="mob-pop-btn" id="mobPopBtnRemove" type="button" onclick="addMobFlowerFromPopover(-1)" title="Disminuir cantidad">−</button>
     <span class="mob-pop-count" id="mobPopCount">0</span>
-    <button class="mob-pop-btn" id="mobPopBtnAdd" onclick="addMobFlowerFromPopover(1)" title="Aumentar cantidad">+</button>
+    <button class="mob-pop-btn primary" id="mobPopBtnAdd" type="button" onclick="addMobFlowerFromPopover(1)" title="Aumentar cantidad">+</button>
   </div>
 </div>
 
-<!-- Tooltip Flotante en Tiempo Real para Rotación/Arrastre Táctil -->
-<div class="mob-live-tooltip" id="mobLiveTooltip">
-  <div class="mob-live-name" id="mobLiveName">Flor</div>
-  <div class="mob-live-price" id="mobLivePrice">$0.00</div>
-  <div class="mob-live-angle" id="mobLiveAngle">0°</div>
-  <div class="mob-live-scale" id="mobLiveScale">1.00x</div>
-</div>
-
-<!-- Drawer Flotante de Composición / Desglose de Precio -->
 <div class="mob-price-drawer" id="mobPriceDrawer">
   <div class="mob-drawer-header">
-    <span class="mob-drawer-title">Composición del Ramo</span>
-    <button class="mob-drawer-close" onclick="toggleMobPriceDrawer()">✕</button>
+    <span class="mob-drawer-title" id="mobSummaryTitle">CONFIRMAR CAPA</span>
+    <button class="mob-drawer-close" type="button" onclick="toggleMobPriceDrawer()" aria-label="Cerrar composición">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
   <div id="mobSumList" class="mob-sum-list"></div>
   <div class="mob-drawer-footer">
-    <span>Total:</span>
+    <span>Total</span>
     <span id="mobDrawerTotal" class="mob-drawer-total-val">$0.00</span>
   </div>
+  <button class="mob-summary-confirm" id="mobSummaryConfirmBtn" type="button" onclick="confirmMobileStep()">Confirmar y continuar</button>
 </div>
 
-<!-- Drawer Flotante de Selección de Elementos -->
-<div class="mob-select-drawer" id="mobSelectDrawer">
+<div class="mob-delete-drawer" id="mobDeleteDrawer">
   <div class="mob-drawer-header">
-    <span class="mob-drawer-title">Flores en Lienzo</span>
-    <button class="mob-drawer-close" onclick="toggleMobSelectDrawer()">✕</button>
+    <span class="mob-drawer-title">ELIMINAR FLORES</span>
+    <button class="mob-delete-all" id="mobDeleteAllBtn" type="button" onclick="clearBouquet()">Eliminar todas</button>
+    <button class="mob-drawer-close" type="button" onclick="toggleMobDeleteDrawer()" aria-label="Cerrar eliminación">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
   <div class="mob-select-scroll-row">
-    <button class="mob-select-arrow mob-select-arrow-left" onclick="scrollMobSelectList(-1)" aria-label="Anterior">
-      <i class="fa-solid fa-chevron-left"></i>
+    <button class="mob-select-arrow" type="button" onclick="scrollMobDeleteList(-1)" aria-label="Anteriores">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <div id="mobSelectList" class="mob-select-list">
+    <div id="mobDeleteList" class="mob-select-list" role="listbox" aria-multiselectable="true" aria-label="Flores para eliminar"></div>
+    <button class="mob-select-arrow" type="button" onclick="scrollMobDeleteList(1)" aria-label="Siguientes">
+      <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <div class="mob-delete-footer">
+    <span id="mobDeleteSelectionLabel">Selecciona una o más flores</span>
+    <button id="mobDeleteConfirmBtn" type="button" onclick="confirmSelectedFlowersDeletion()" disabled>Eliminar (0)</button>
+  </div>
+</div>
+
+<div class="mob-select-drawer" id="mobSelectDrawer">
+  <div class="mob-drawer-header">
+    <span class="mob-drawer-title">FLORES EN LIENZO</span>
+    <button class="mob-drawer-close" type="button" onclick="toggleMobSelectDrawer()" aria-label="Cerrar flores en lienzo">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="mob-select-scroll-row">
+    <button class="mob-select-arrow mob-select-arrow-left" type="button" onclick="scrollMobSelectList(-1)" aria-label="Anterior">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div id="mobSelectList" class="mob-select-list" role="listbox" aria-label="Flores disponibles para editar">
       <!-- Lista de flores en el lienzo se llena por JS -->
     </div>
-    <button class="mob-select-arrow mob-select-arrow-right" onclick="scrollMobSelectList(1)" aria-label="Siguiente">
-      <i class="fa-solid fa-chevron-right"></i>
+    <button class="mob-select-arrow mob-select-arrow-right" type="button" onclick="scrollMobSelectList(1)" aria-label="Siguiente">
+      <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
     </button>
   </div>
 </div>
 
-<!-- Barra Fija Inferior (Precio + Botón Continuar) -->
 <div class="mob-action-bar" id="mobActionBar">
-  <div class="mob-bar-left">
-    <div class="mob-bar-price" id="mobBarPriceVal">$0.00</div>
-    <div class="mob-bar-layer-tag" id="mobBarLayerTag">Grandes 0/3</div>
+  <button class="mob-nav-action" id="mobFabDelete" type="button" onclick="toggleMobDeleteDrawer()" aria-label="Eliminar flores del ramo">
+    <span class="mob-action-count" id="mobDeleteCount">0</span>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="17" r="3"/><circle cx="12" cy="10" r="4"/><circle cx="19" cy="15" r="4"/><circle cx="16" cy="22" r="4"/><circle cx="8" cy="22" r="4"/><circle cx="5" cy="15" r="4"/><path d="M12 20v8M22 9h7M24 9V6h3v3M23 11l1 9h4l1-9"/></svg>
+    <span class="mob-action-label">Eliminar</span>
+  </button>
+  <button class="mob-nav-action" id="mobFabFlower" type="button" onclick="toggleMobFlowerDrawer()" aria-label="Añadir flores">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="17" r="3"/><circle cx="13" cy="10" r="4"/><circle cx="20" cy="15" r="4"/><circle cx="17" cy="22" r="4"/><circle cx="9" cy="22" r="4"/><circle cx="6" cy="15" r="4"/><path d="M13 20v8M22 4v8M18 8h8"/></svg>
+    <span class="mob-action-label">Añadir</span>
+  </button>
+  <button class="mob-nav-action" id="mobFabSelect" type="button" onclick="toggleMobSelectDrawer()" aria-label="Editar una flor del ramo">
+    <span class="mob-action-count" id="mobSelectCount">0</span>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="17" r="3"/><circle cx="13" cy="10" r="4"/><circle cx="20" cy="15" r="4"/><circle cx="17" cy="22" r="4"/><circle cx="9" cy="22" r="4"/><circle cx="6" cy="15" r="4"/><path d="M13 20v8M20 11l7-7 2 2-7 7-4 1 2-3Z"/></svg>
+    <span class="mob-action-label">Editar</span>
+  </button>
+  <div class="mob-next-slot">
+    <span class="mob-price-badge" id="mobPriceBadge">$0.00</span>
+    <button class="mob-next-action" id="mobNextBtn" type="button" onclick="requestMobileStepConfirmation()" disabled aria-label="Revisar y continuar">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 14h18M16 7l7 7-7 7"/></svg>
+      <span id="mobNextLabel">Continuar</span>
+    </button>
   </div>
-  <button class="mob-back-btn" id="mobBackBtn" onclick="stepBack()">← Atrás</button>
-  <button class="mob-bar-btn" id="mobNextBtn" onclick="step()" disabled style="opacity:0.4;pointer-events:none;">0/3 — Faltan 3</button>
-  <button class="mob-bar-btn finish" id="mobFinishBtn" style="display:none;" onclick="finishOrder()">Finalizar ✓</button>
 </div>
-
+<div class="done-ov" id="doneOv">
+  <button class="done-close" type="button" onclick="closeCompletedOrder()" aria-label="Cerrar pedido completado">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <div class="done-message">Pedido completado</div>
+  <div id="finalView" style="position:relative; width:400px; height:600px"></div>
 </div>
-<div class="done-ov" id="doneOv"><div id="finalView" style="position:relative; width:400px; height:600px"></div></div>
 
 <!-- Checkout Modal -->
 <div id="checkoutModal" class="modal-overlay" style="display:none;">
-  <div class="modal-box">
+  <div class="modal-box checkout-modal-box">
+    <button class="checkout-modal-close" type="button" onclick="hideCheckoutModal()" aria-label="Cerrar completar pedido">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
     <h3>Completa tu Pedido</h3>
     <p>Para enviar tu diseño, por favor identifícate o continúa como invitado. Ambos guardarán tu diseño en el sistema.</p>
     
@@ -330,5 +461,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/script.js' %}?v={% now "U" %}"></script>
+<script src="{% static 'bouquet/js/designer.js' %}?v={% now "U" %}"></script>
 {% endblock %}

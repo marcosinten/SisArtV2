@@ -78,22 +78,51 @@ let currentItem = null;
         }
     };
 
-    // Filter Logic
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.onclick = () => {
-            const filter = btn.getAttribute('data-filter');
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+    // Horizontal category controls and filters
+    const catalogNav = document.getElementById('catalogNav');
+    const categoryPrev = document.getElementById('categoryPrev');
+    const categoryNext = document.getElementById('categoryNext');
+    const filterButtons = Array.from(document.querySelectorAll('.catalog-nav .nav-btn'));
+    const productItems = Array.from(document.querySelectorAll('.product-item'));
 
-            document.querySelectorAll('.product-item').forEach(item => {
-                if (filter === 'all' || item.getAttribute('data-type') === filter) {
-                    item.style.display = 'flex';
-                } else {
-                    item.style.display = 'none';
-                }
+    function updateCategoryArrows() {
+        if (!catalogNav || !categoryPrev || !categoryNext) return;
+        const maxScroll = Math.max(0, catalogNav.scrollWidth - catalogNav.clientWidth);
+        categoryPrev.disabled = catalogNav.scrollLeft <= 1;
+        categoryNext.disabled = maxScroll <= 1 || catalogNav.scrollLeft >= maxScroll - 1;
+    }
+
+    function scrollCategories(direction) {
+        if (!catalogNav) return;
+        const amount = Math.max(150, catalogNav.clientWidth * 0.75);
+        catalogNav.scrollBy({ left: direction * amount, behavior: 'smooth' });
+    }
+
+    categoryPrev?.addEventListener('click', () => scrollCategories(-1));
+    categoryNext?.addEventListener('click', () => scrollCategories(1));
+    catalogNav?.addEventListener('scroll', updateCategoryArrows, { passive: true });
+
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const filter = btn.dataset.filter;
+
+            filterButtons.forEach(button => {
+                const active = button === btn;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
             });
-        };
+
+            productItems.forEach(item => {
+                item.style.display = filter === 'all' || item.dataset.type === filter ? 'flex' : 'none';
+            });
+        });
     });
+
+    window.addEventListener('resize', () => {
+        updateCategoryArrows();
+    });
+
+    updateCategoryArrows();
 
     // Close modal on click outside
     document.getElementById('productModal').onclick = (e) => {

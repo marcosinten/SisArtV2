@@ -4,6 +4,7 @@ from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib import messages
 from django.db.models import F
+from .forms import FlowerForm
 from .models import Flower, Service, Promotion, PreDesignedBouquet, BouquetSize
 
 class SellerRequiredMixin(UserPassesTestMixin):
@@ -82,7 +83,7 @@ class FlowerListView(LoginRequiredMixin, SellerRequiredMixin, ListView):
 
 class FlowerCreateView(LoginRequiredMixin, SellerRequiredMixin, CreateView):
     model = Flower
-    fields = ['name', 'tier', 'price', 'image', 'is_active', 'is_featured']
+    form_class = FlowerForm
     template_name = 'catalog/flower_form.html'
     success_url = reverse_lazy('catalog:flower_list')
 
@@ -92,7 +93,7 @@ class FlowerCreateView(LoginRequiredMixin, SellerRequiredMixin, CreateView):
 
 class FlowerUpdateView(LoginRequiredMixin, SellerRequiredMixin, UpdateView):
     model = Flower
-    fields = ['name', 'tier', 'price', 'image', 'is_active', 'is_featured']
+    form_class = FlowerForm
     template_name = 'catalog/flower_form.html'
     success_url = reverse_lazy('catalog:flower_list')
 

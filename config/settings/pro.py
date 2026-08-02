@@ -16,10 +16,15 @@ MIDDLEWARE = [
 DEBUG = False
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['.onrender.com', 'localhost', '127.0.0.1'])
 
-# Static files comprimidos con fallback (no estricto)
+cloudinary_url = env('CLOUDINARY_URL', default='').strip()
+if cloudinary_url:
+    default_storage = "cloudinary_storage.storage.MediaCloudinaryStorage"
+else:
+    default_storage = "django.core.files.storage.FileSystemStorage"
+
 STORAGES = {
     "default": {
-        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        "BACKEND": default_storage,
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",

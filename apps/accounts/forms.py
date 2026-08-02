@@ -1,11 +1,76 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm, PasswordResetForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    PasswordResetForm,
+    UserCreationForm,
+    UsernameField,
+)
+from django.contrib.auth.validators import UnicodeUsernameValidator
+
 from .models import User
 
+
+class UserLoginForm(AuthenticationForm):
+    error_messages = {
+        'invalid_login': 'El usuario, correo o contraseña no son correctos.',
+        'inactive': 'Esta cuenta está inactiva.',
+    }
+
+    def __init__(self, request=None, *args, **kwargs):
+        super().__init__(request, *args, **kwargs)
+        self.fields['username'].label = 'Usuario o correo'
+        self.fields['username'].max_length = 254
+        self.fields['username'].widget.attrs['maxlength'] = 254
+        self.fields['username'].error_messages['required'] = 'Ingresa tu usuario o correo.'
+        self.fields['password'].label = 'Contraseña'
+        self.fields['password'].error_messages['required'] = 'Ingresa tu contraseña.'
+
+
 class UserSignUpForm(UserCreationForm):
+    username = UsernameField(
+        label='Usuario',
+        max_length=150,
+        validators=[UnicodeUsernameValidator(
+            message='Usa solo letras, números y los caracteres @, ., +, - o _.',
+        )],
+        error_messages={
+            'required': 'Elige un nombre de usuario.',
+            'max_length': 'El usuario no puede superar 150 caracteres.',
+        },
+    )
+    first_name = forms.CharField(
+        label='Nombre',
+        max_length=150,
+        required=True,
+        error_messages={'required': 'Ingresa tu nombre.'},
+    )
+    last_name = forms.CharField(
+        label='Apellido',
+        max_length=150,
+        required=True,
+        error_messages={'required': 'Ingresa tu apellido.'},
+    )
+    email = forms.EmailField(
+        label='Correo electrónico',
+        max_length=254,
+        required=True,
+        error_messages={
+            'required': 'Ingresa tu correo electrónico.',
+            'invalid': 'Ingresa un correo electrónico válido.',
+        },
+    )
+    error_messages = {
+        'password_mismatch': 'Las contraseñas no coinciden.',
+    }
+
     class Meta(UserCreationForm.Meta):
         model = User
         fields = UserCreationForm.Meta.fields + ('first_name', 'last_name', 'email')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['password1'].error_messages['required'] = 'Crea una contraseña.'
+        self.fields['password2'].error_messages['required'] = 'Confirma tu contraseña.'
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -31,11 +96,21 @@ class UserSignUpForm(UserCreationForm):
                 raise forms.ValidationError("La contraseña debe incluir al menos un símbolo (ej: !@#$%^&*).")
         return password
 
+    def clean_username(self):
+        username = self.cleaned_data.get('username')
+        if username and User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError('Este nombre de usuario ya está en uso.')
+        return username
+
+    def validate_password_for_user(self, user, password_field_name='password1'):
+        super().validate_password_for_user(user, password_field_name)
+
     def clean_email(self):
         email = self.cleaned_data.get('email')
-        if email and User.objects.filter(email=email).exists():
-            raise forms.ValidationError("Este correo electrónico ya está registrado.")
-        return email
+        if email and User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Este correo electrónico ya está registrado.')
+        return email.lower() if email else email
+
 
 class UserProfileUpdateForm(forms.ModelForm):
     first_name = forms.CharField(max_length=30, required=True, label="Nombre")

@@ -1,146 +1,189 @@
-(function(){
-  document.querySelectorAll('.togglePassBtn').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var inp = this.previousElementSibling;
-      var icon = this.querySelector('.eyeIcon');
-      if(inp.type === 'password'){
-        inp.type = 'text';
-        icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
-      } else {
-        inp.type = 'password';
-        icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
-      }
+(function () {
+  'use strict';
+
+  var form = document.getElementById('loginForm');
+  if (!form) return;
+
+  var identityInput = document.getElementById('identityInput');
+  var passwordInput = document.getElementById('passInput');
+  var identityMessage = document.getElementById('msgLoginIdentity');
+  var passwordMessage = document.getElementById('msgLoginPassword');
+  var formError = document.getElementById('loginError');
+  var submitButton = document.getElementById('loginBtn');
+
+  function setFieldError(input, messageElement, message) {
+    input.closest('.iw').classList.add('is-invalid');
+    input.setAttribute('aria-invalid', 'true');
+    messageElement.textContent = message || '';
+    messageElement.classList.toggle('show', Boolean(message));
+  }
+
+  function clearFieldError(input, messageElement) {
+    input.closest('.iw').classList.remove('is-invalid');
+    input.setAttribute('aria-invalid', 'false');
+    messageElement.textContent = '';
+    messageElement.classList.remove('show');
+  }
+
+  function showFormError(message) {
+    formError.textContent = message;
+    formError.classList.add('is-visible');
+  }
+
+  function clearFormError() {
+    formError.classList.remove('is-visible');
+  }
+
+  function firstMessage(errors, fallback) {
+    return errors && errors[0] && errors[0].message ? errors[0].message : fallback;
+  }
+
+  document.querySelectorAll('.togglePassBtn').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var icon = button.querySelector('.eyeIcon');
+      var willShow = passwordInput.type === 'password';
+      passwordInput.type = willShow ? 'text' : 'password';
+      button.setAttribute('aria-label', willShow ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      icon.innerHTML = willShow
+        ? '<path d="M3 3l18 18"/><path d="M10.6 10.7A2 2 0 0 0 13.3 13.4"/><path d="M9.9 4.4A10.8 10.8 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2.2 3.2M6.6 6.7A18.7 18.7 0 0 0 1 12s4 8 11 8a10.8 10.8 0 0 0 5.4-1.4"/>'
+        : '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/>';
     });
   });
 
-  var loginForm = document.getElementById('loginForm');
-  var loginBtn = document.getElementById('loginBtn');
-  var loginError = document.getElementById('loginError');
-
-  if (loginForm && loginBtn) {
-    loginForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-      
-      var oldText = loginBtn.innerHTML;
-      loginBtn.innerHTML = 'Ingresando...';
-      loginBtn.classList.add('loading');
-      if (loginError) loginError.classList.remove('show');
-
-      var formData = new FormData(loginForm);
-      fetch(window.location.href, {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'X-Requested-With': 'XMLHttpRequest'
-        }
-      })
-      .then(function(res) {
-        if (res.ok) return res.json();
-        throw res;
-      })
-      .then(function(data) {
-        if (data.status === 'success') {
-          window.location.href = data.redirect_url;
-        }
-      })
-      .catch(function(err) {
-        loginBtn.innerHTML = oldText;
-        loginBtn.classList.remove('loading');
-        if (loginError) loginError.classList.add('show');
-        
-        // Trigger abrupt closing animation
-        if (window.triggerErrorAnim) window.triggerErrorAnim();
-      });
+  [[identityInput, identityMessage], [passwordInput, passwordMessage]].forEach(function (field) {
+    field[0].addEventListener('input', function () {
+      if (form.dataset.sharedError === 'true') {
+        clearFieldError(identityInput, identityMessage);
+        clearFieldError(passwordInput, passwordMessage);
+        delete form.dataset.sharedError;
+      } else {
+        clearFieldError(field[0], field[1]);
+      }
+      clearFormError();
     });
-  }
-})();
+  });
 
-// Animación progresiva de la flor SVG (por caracteres / simple jumps)
-(function() {
-  var FRAMES = window.FLOWER_FRAMES || [];
-  var N = FRAMES.length;
-  var stageDesk = document.getElementById('flowerStage');
-  var stageMob = document.getElementById('mobFlowerStage');
-  var glow = document.getElementById('bloomGlow');
-  
-  var userInp = document.getElementById('emailInput');
-  var passInp = document.getElementById('passInput');
-  
-  var els = []; var cur = 0; var animTimer = null;
-  for (var i = 0; i < N; i++) {
-    var d1 = document.createElement('div'); d1.className = 'flower-frame'; d1.innerHTML = FRAMES[i];
-    if (stageDesk) stageDesk.appendChild(d1);
-    
-    var d2 = null;
-    if (stageMob) {
-      d2 = document.createElement('div'); d2.className = 'flower-frame'; d2.innerHTML = FRAMES[i];
-      stageMob.appendChild(d2);
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    clearFieldError(identityInput, identityMessage);
+    clearFieldError(passwordInput, passwordMessage);
+    clearFormError();
+
+    var isValid = true;
+    if (!identityInput.value.trim()) {
+      setFieldError(identityInput, identityMessage, 'Ingresa tu usuario o correo.');
+      isValid = false;
     }
-    els.push({ desk: d1, mob: d2 });
-  }
-  if (els[0]) {
-    if (els[0].desk) els[0].desk.classList.add('active');
-    if (els[0].mob) els[0].mob.classList.add('active');
-  }
+    if (!passwordInput.value) {
+      setFieldError(passwordInput, passwordMessage, 'Ingresa tu contraseña.');
+      isValid = false;
+    }
+    if (!isValid) {
+      (identityInput.value.trim() ? passwordInput : identityInput).focus();
+      return;
+    }
 
-  function updateGlow(idx) {
-    if (!glow) return;
-    if (idx < 0) { glow.style.opacity = 0; return; }
-    glow.style.opacity = 1;
-    var pct = idx / (N - 1);
-    var op = 0.1 + (pct * 0.2);
-    glow.style.background = 'radial-gradient(ellipse, rgba(245,198,198,'+ op +') 0%, transparent 65%)';
+    submitButton.disabled = true;
+    submitButton.classList.add('loading');
+    submitButton.querySelector('span').textContent = 'Ingresando...';
+
+    fetch(window.location.href, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok) throw data;
+          return data;
+        });
+      })
+      .then(function (data) {
+        if (data.status === 'success') window.location.assign(data.redirect_url);
+      })
+      .catch(function (data) {
+        submitButton.disabled = false;
+        submitButton.classList.remove('loading');
+        submitButton.querySelector('span').textContent = 'Iniciar sesión';
+
+        var errors = data && data.errors ? data.errors : {};
+        if (errors.username) {
+          setFieldError(identityInput, identityMessage, firstMessage(errors.username, 'Revisa este campo.'));
+        }
+        if (errors.password) {
+          setFieldError(passwordInput, passwordMessage, firstMessage(errors.password, 'Revisa este campo.'));
+        }
+        if (errors.__all__) {
+          identityInput.closest('.iw').classList.add('is-invalid');
+          passwordInput.closest('.iw').classList.add('is-invalid');
+          identityInput.setAttribute('aria-invalid', 'true');
+          passwordInput.setAttribute('aria-invalid', 'true');
+          form.dataset.sharedError = 'true';
+          showFormError(firstMessage(errors.__all__, 'No pudimos iniciar sesión. Revisa tus credenciales.'));
+        } else if (!errors.username && !errors.password) {
+          showFormError('No pudimos conectar con el servidor. Intenta nuevamente.');
+        }
+        triggerErrorAnimation();
+      });
+  });
+
+  var frames = window.FLOWER_FRAMES || [];
+  var stage = document.getElementById('flowerStage');
+  var glow = document.getElementById('bloomGlow');
+  var frameElements = [];
+  var currentFrame = 0;
+  var animationTimer = null;
+
+  frames.forEach(function (frame) {
+    var element = document.createElement('div');
+    element.className = 'flower-frame';
+    element.innerHTML = frame;
+    stage.appendChild(element);
+    frameElements.push(element);
+  });
+  if (frameElements[0]) frameElements[0].classList.add('active');
+
+  function updateGlow(index) {
+    if (!glow || frames.length < 2) return;
+    var opacity = .12 + (index / (frames.length - 1)) * .24;
+    glow.style.background = 'radial-gradient(circle, rgba(253,249,247,' + opacity + ') 0%, transparent 68%)';
   }
 
   function goToFrame(target) {
-    if (cur === target) return;
-    if (animTimer) clearInterval(animTimer);
-    var step = cur < target ? 1 : -1;
-    animTimer = setInterval(function() {
-      if (cur === target) { clearInterval(animTimer); animTimer = null; return; }
-      if (els[cur]) {
-        if (els[cur].desk) els[cur].desk.classList.remove('active');
-        if (els[cur].mob) els[cur].mob.classList.remove('active');
+    if (!frameElements.length) return;
+    window.clearInterval(animationTimer);
+    target = Math.max(0, Math.min(frameElements.length - 1, target));
+    if (currentFrame === target) return;
+    var step = currentFrame < target ? 1 : -1;
+    animationTimer = window.setInterval(function () {
+      if (currentFrame === target) {
+        window.clearInterval(animationTimer);
+        return;
       }
-      cur += step;
-      if (els[cur]) {
-        if (els[cur].desk) els[cur].desk.classList.add('active');
-        if (els[cur].mob) els[cur].mob.classList.add('active');
-      }
-      updateGlow(cur);
-    }, 45);
+      frameElements[currentFrame].classList.remove('active');
+      currentFrame += step;
+      frameElements[currentFrame].classList.add('active');
+      updateGlow(currentFrame);
+    }, 42);
   }
 
-  // Lógica simplificada preferida por la usuaria
-  function updateAnim() {
+  function updateAnimation() {
     var target = 0;
-    if (userInp && userInp.value.trim().length > 0) target = 12;
-    if (passInp && passInp.value.length > 0) target = 24;
-    goToFrame(target);
+    if (identityInput.value.trim()) target = Math.min(12, frames.length - 1);
+    if (passwordInput.value) target = Math.min(24, frames.length - 1);
+    goToFrame(Math.max(0, target));
   }
 
-  window.triggerErrorAnim = function() {
-    // Snap shut logic
-    if (animTimer) clearInterval(animTimer);
-    if (els[cur]) {
-      if (els[cur].desk) els[cur].desk.classList.remove('active');
-      if (els[cur].mob) els[cur].mob.classList.remove('active');
-    }
-    cur = 0;
-    if (els[cur]) {
-      if (els[cur].desk) els[cur].desk.classList.add('active');
-      if (els[cur].mob) els[cur].mob.classList.add('active');
-    }
-    updateGlow(cur);
-  };
+  function triggerErrorAnimation() {
+    if (!frameElements.length) return;
+    window.clearInterval(animationTimer);
+    frameElements[currentFrame].classList.remove('active');
+    currentFrame = 0;
+    frameElements[currentFrame].classList.add('active');
+    updateGlow(currentFrame);
+  }
 
-  [userInp, passInp].forEach(function(inp) {
-    if(inp) {
-      inp.addEventListener('input', updateAnim);
-      inp.addEventListener('focus', updateAnim);
-      inp.addEventListener('blur', updateAnim);
-    }
-  });
-
-  updateAnim();
+  identityInput.addEventListener('input', updateAnimation);
+  passwordInput.addEventListener('input', updateAnimation);
+  updateAnimation();
 })();

@@ -2,131 +2,148 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Registro · Estudio Floral</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/signup.css' %}?v={% now 'U' %}">
-<script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta | SisArt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}?v={% now 'U' %}">
+  <script>
     window.SISART_CONFIG = {
-        checkUsernameUrl: "{% url 'accounts:check_username' %}",
-        checkEmailUrl: "{% url 'accounts:check_email' %}"
+      checkUsernameUrl: "{% url 'accounts:check_username' %}",
+      checkEmailUrl: "{% url 'accounts:check_email' %}"
     };
-</script>
+  </script>
 </head>
-<body>
+<body class="auth-page">
+  <main class="auth-shell auth-shell--signup">
+    <a href="{% url 'home' %}" class="auth-close" aria-label="Cerrar y volver al inicio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </a>
 
-<div class="shell" id="shell">
-  <a href="/" class="close-btn" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></a>
-  
-  <div class="header-section">
-    <div class="flower-wrap">
-      <div class="flower-stage" id="flowerStage"></div>
-      <div class="bloom-glow" id="bloomGlow"></div>
-    </div>
-    <div class="stage-label" id="stageLabel">——</div>
-    <h2 class="card-title">Únete al <em>Jardín</em></h2>
-    <p class="card-sub">Crea tu cuenta personal</p>
-  </div>
+    <aside class="auth-visual" aria-label="SisArt, estudio floral">
+      <div class="auth-orbit auth-orbit--one"></div>
+      <div class="auth-orbit auth-orbit--two"></div>
+      <div class="auth-brand"><span class="auth-brand-mark">S</span><span>SisArt</span></div>
 
-  <form method="post" id="signupForm">
-    {% csrf_token %}
-    <div class="fields-grid">
-      <div class="fg">
-        <label>
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-          Nombre
-        </label>
-        <div class="iw">
-          <input type="text" name="first_name" id="nameInput" placeholder="Ana" required>
-          <svg class="cs" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-          <svg class="fi" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <div class="auth-visual-body">
+        <div class="flower-wrap" aria-hidden="true">
+          <div class="bloom-glow" id="bloomGlow"></div>
+          <div class="flower-stage" id="flowerStage"></div>
         </div>
-        <div class="fm" id="msgName"></div>
+        <div class="auth-visual-text">
+          <div class="stage-label" id="stageLabel">Completa tus datos</div>
+          <p class="auth-eyebrow">Tu espacio floral</p>
+          <h1>Diseños que <em>florecen contigo.</em></h1>
+          <p class="auth-visual-copy">Crea tu cuenta para guardar tus ideas, personalizar cada detalle y seguir tus pedidos.</p>
+        </div>
       </div>
 
-      <div class="fg">
-        <label>
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-          Apellido
-        </label>
-        <div class="iw">
-          <input type="text" name="last_name" id="lastNameInput" placeholder="García" required>
-          <svg class="cs" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-          <svg class="fi" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-        </div>
-        <div class="fm" id="msgLastName"></div>
+      <div class="auth-visual-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.9 8 7 10 4.1-2 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-5"/></svg>
+        <span>Tus datos se protegen con las validaciones seguras de SisArt.</span>
       </div>
+    </aside>
 
-      <div class="fg">
-        <label>
-          <svg viewBox="0 0 24 24"><path d="M4 17l4-4-4-4M11 19h9"/></svg>
-          Usuario
-        </label>
-        <div class="iw">
-          <input type="text" name="username" id="userInput" placeholder="anafloral" required>
-          <svg class="cs" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-          <svg class="fi" viewBox="0 0 24 24"><path d="M4 17l4-4-4-4M11 19h9"/></svg>
-        </div>
-        <div class="fm" id="msgUser"></div>
-      </div>
+    <section class="auth-panel">
+      <div class="auth-panel-inner auth-panel-inner--wide">
+        <header class="auth-header">
+          <span class="auth-kicker">Crear cuenta</span>
+          <h2>Empieza tu jardín personal</h2>
+          <p>Completa tus datos. Te llevaremos directamente a tu cuenta.</p>
+        </header>
 
-      <div class="fg">
-        <label>
-          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 8l10 7 10-7"/></svg>
-          Correo
-        </label>
-        <div class="iw">
-          <input type="email" name="email" id="emailInput" placeholder="tu@correo.com" required>
-          <svg class="cs" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-          <svg class="fi" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 8l10 7 10-7"/></svg>
-        </div>
-        <div class="fm" id="msgEmail"></div>
-      </div>
+        <form method="post" id="signupForm" class="auth-form" novalidate>
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
-      <div class="fg">
-        <label>
-          <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
-          Contraseña
-        </label>
-        <div class="iw">
-          <input type="password" name="password1" id="passInput" placeholder="••••••••" required>
-          <svg class="cs" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-          <button type="button" class="tp togglePassBtn" tabindex="-1">
-            <svg class="eyeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a85555" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <div class="fields-grid">
+            <div class="fg">
+              <label for="nameInput">Nombre</label>
+              <div class="iw{% if form.first_name.errors %} is-invalid{% endif %}">
+                <svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                <input type="text" name="first_name" id="nameInput" value="{{ form.first_name.value|default_if_none:'' }}" placeholder="Ana" maxlength="150" autocomplete="given-name" required aria-describedby="msgName" aria-invalid="{% if form.first_name.errors %}true{% else %}false{% endif %}">
+              </div>
+              <div class="fm{% if form.first_name.errors %} show{% endif %}" id="msgName" role="alert">{% for error in form.first_name.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+            </div>
+
+            <div class="fg">
+              <label for="lastNameInput">Apellido</label>
+              <div class="iw{% if form.last_name.errors %} is-invalid{% endif %}">
+                <svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                <input type="text" name="last_name" id="lastNameInput" value="{{ form.last_name.value|default_if_none:'' }}" placeholder="García" maxlength="150" autocomplete="family-name" required aria-describedby="msgLastName" aria-invalid="{% if form.last_name.errors %}true{% else %}false{% endif %}">
+              </div>
+              <div class="fm{% if form.last_name.errors %} show{% endif %}" id="msgLastName" role="alert">{% for error in form.last_name.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+            </div>
+
+            <div class="fg full">
+              <label for="userInput">Nombre de usuario</label>
+              <div class="iw{% if form.username.errors %} is-invalid{% endif %}">
+                <svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                <input type="text" name="username" id="userInput" value="{{ form.username.value|default_if_none:'' }}" placeholder="anafloral" maxlength="150" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="msgUser usernameSuggestions" aria-invalid="{% if form.username.errors %}true{% else %}false{% endif %}">
+              </div>
+              <div class="fm{% if form.username.errors %} show{% endif %}" id="msgUser" role="alert">{% for error in form.username.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+              <div class="username-suggestions" id="usernameSuggestions" aria-live="polite" hidden>
+                <span class="suggestions-label">Disponibles para ti</span>
+                <div class="suggestions-list" id="usernameSuggestionsList"></div>
+              </div>
+            </div>
+
+            <div class="fg full">
+              <label for="emailInput">Correo electrónico</label>
+              <div class="iw{% if form.email.errors %} is-invalid{% endif %}">
+                <svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></svg>
+                <input type="email" name="email" id="emailInput" value="{{ form.email.value|default_if_none:'' }}" placeholder="tu@correo.com" maxlength="254" autocomplete="email" required aria-describedby="msgEmail" aria-invalid="{% if form.email.errors %}true{% else %}false{% endif %}">
+              </div>
+              <div class="fm{% if form.email.errors %} show{% endif %}" id="msgEmail" role="alert">{% for error in form.email.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+            </div>
+
+            <div class="fg">
+              <label for="passInput">Contraseña</label>
+              <div class="iw{% if form.password1.errors %} is-invalid{% endif %}">
+                <svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                <input type="password" name="password1" id="passInput" placeholder="8+ caracteres" autocomplete="new-password" required aria-describedby="msgPass passwordHint" aria-invalid="{% if form.password1.errors %}true{% else %}false{% endif %}">
+                <button type="button" class="tp togglePassBtn" aria-label="Mostrar contraseña">
+                  <svg class="eyeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="fm{% if form.password1.errors %} show{% endif %}" id="msgPass" role="alert">{% for error in form.password1.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+            </div>
+
+            <div class="fg">
+              <label for="passConfirmInput">Confirmar contraseña</label>
+              <div class="iw{% if form.password2.errors %} is-invalid{% endif %}">
+                <svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                <input type="password" name="password2" id="passConfirmInput" placeholder="Repite tu contraseña" autocomplete="new-password" required aria-describedby="msgConfirm passwordHint" aria-invalid="{% if form.password2.errors %}true{% else %}false{% endif %}">
+                <button type="button" class="tp togglePassBtn" aria-label="Mostrar contraseña">
+                  <svg class="eyeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="fm{% if form.password2.errors %} show{% endif %}" id="msgConfirm" role="alert">{% for error in form.password2.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+            </div>
+          </div>
+
+          <p class="password-hint" id="passwordHint">Usa mayúscula, minúscula, número y símbolo.</p>
+
+          {% if form.non_field_errors %}
+            <div class="form-alert is-visible" id="signupError" role="alert">
+              {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+            </div>
+          {% endif %}
+
+          <button type="submit" class="auth-submit" id="registerBtn">
+            <span>Crear cuenta</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
-        </div>
-        <div class="fm" id="msgPass"></div>
+
+          <p class="auth-switch">¿Ya tienes una cuenta? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Inicia sesión</a></p>
+        </form>
       </div>
+    </section>
+  </main>
 
-      <div class="fg">
-        <label>
-          <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
-          Confirmar
-        </label>
-        <div class="iw">
-          <input type="password" name="password2" id="passConfirmInput" placeholder="••••••••" required>
-          <svg class="cs" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-          <button type="button" class="tp togglePassBtn" tabindex="-1">
-            <svg class="eyeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a85555" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
-        </div>
-        <div class="fm" id="msgConfirm"></div>
-      </div>
-    </div>
-
-    <div id="errMsg" class="fm show" style="margin: -5px 0 10px; text-align:center;">
-      {% if form.errors %}
-        Error en el registro. Por favor, revisa tus datos.
-      {% endif %}
-    </div>
-
-    <button type="submit" class="btn-register" id="registerBtn">Crear cuenta</button>
-    <p class="reg">¿Ya tienes cuenta?<a href="{% url 'accounts:login' %}">Inicia sesión</a></p>
-  </form>
-</div>
-
-<script src="{% static 'accounts/js/flower-frames.js' %}"></script>
-<script src="{% static 'js/signup.js' %}?v={% now 'U' %}"></script>
+  <script src="{% static 'accounts/js/flower-frames.js' %}"></script>
+  <script src="{% static 'js/signup.js' %}?v={% now 'U' %}"></script>
 </body>
 </html>

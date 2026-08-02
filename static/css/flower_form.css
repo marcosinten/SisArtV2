@@ -1,24 +1,693 @@
-input[type="text"], input[type="file"], select, textarea {
-        width: 100%; padding: 12px; border: 1px solid var(--blush); border-radius: 10px; font-family: inherit; font-size: 0.95rem; box-sizing: border-box;
+.flower-form-page {
+    max-width: 1080px;
+    margin: 0 auto;
+}
+
+.flower-form-header {
+    margin-bottom: 40px;
+    padding: 0;
+    text-align: left;
+    border-bottom: 0;
+}
+
+.flower-form-header h1 {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--serif);
+    font-style: italic;
+}
+
+.flower-form-header p {
+    margin: 8px 0 0;
+    color: var(--muted);
+}
+
+.flower-form-shell {
+    padding: 32px;
+    background: #ffffff;
+    border: 1px solid var(--blush);
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(45, 35, 35, 0.05);
+}
+
+.flower-details-fields {
+    max-width: 620px;
+    margin: 0 auto 38px;
+}
+
+.flower-field {
+    margin-bottom: 20px;
+}
+
+.flower-field > label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.flower-form-page input[type="text"],
+.flower-form-page input[type="number"],
+.flower-form-page select,
+.flower-form-page textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    background: #ffffff;
+    border: 1px solid var(--blush);
+    border-radius: 10px;
+}
+
+.flower-form-page input[type="number"]::-webkit-inner-spin-button,
+.flower-form-page input[type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+.flower-form-page input[type="checkbox"] {
+    width: auto;
+    margin-right: 8px;
+}
+
+.custom-number-input {
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid var(--blush);
+    border-radius: 10px;
+}
+
+.custom-number-input input[type="number"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 10px;
+    font-weight: 600;
+    text-align: center;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    -moz-appearance: textfield;
+}
+
+.stepper-btn {
+    display: flex;
+    width: 45px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: var(--text);
+    font-size: 1.2rem;
+    cursor: pointer;
+    background: #ffffff;
+    border: 0;
+    border-left: 1px solid #f0f0f0;
+    border-right: 1px solid #f0f0f0;
+    transition: background 0.2s, color 0.2s;
+}
+
+.stepper-btn:hover {
+    color: var(--rose);
+    background: #fdf2f8;
+}
+
+.stepper-symbol {
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    color: var(--muted);
+    font-weight: 600;
+    background: #fafafa;
+    border-right: 1px solid var(--blush);
+}
+
+.flower-featured-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #fffbeb;
+    border: 1px solid #fef3c7;
+    border-radius: 12px;
+}
+
+.flower-featured-field input {
+    flex: 0 0 auto;
+    width: 20px !important;
+    height: 20px;
+}
+
+.flower-featured-field label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #92400e;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.flower-featured-field label svg {
+    width: 18px;
+    height: 18px;
+}
+
+.flower-featured-field p {
+    margin: 0 0 0 auto;
+    color: #b45309;
+    font-size: 0.75rem;
+}
+
+.flower-form-global-error,
+.flower-field-error,
+.flower-upload-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: #b42318;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.flower-form-global-error {
+    max-width: 620px;
+    margin: 0 auto 24px;
+    padding: 12px 14px;
+    background: #fff4f2;
+    border: 1px solid #fecdca;
+    border-radius: 10px;
+}
+
+.flower-field-error {
+    margin-top: 6px;
+}
+
+.flower-form-global-error svg,
+.flower-field-error svg,
+.flower-upload-error svg {
+    flex: 0 0 auto;
+    width: 17px;
+    height: 17px;
+    margin-top: 1px;
+}
+
+.flower-field-error span,
+.flower-form-global-error span {
+    display: block;
+}
+
+.flower-upload-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 20px;
+}
+
+.flower-upload-kicker,
+.flower-upload-card-step,
+.flower-demo-label {
+    color: var(--rose);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.flower-upload-heading h2 {
+    margin: 3px 0 0;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 1.45rem;
+}
+
+.flower-upload-heading p {
+    max-width: 390px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.83rem;
+    text-align: right;
+}
+
+.flower-upload-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.flower-upload-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    background: #fffdfd;
+    border: 1px solid var(--blush);
+    border-radius: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.flower-upload-card.has-error {
+    border-color: #f04438;
+    box-shadow: 0 0 0 3px rgba(240, 68, 56, 0.08);
+}
+
+.flower-upload-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.flower-upload-card-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    place-items: center;
+    color: var(--rose);
+    background: var(--rose-lt);
+    border-radius: 10px;
+}
+
+.flower-upload-card-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.flower-upload-card-header h3 {
+    margin: 2px 0 3px;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 1.05rem;
+}
+
+.flower-upload-card-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.flower-demo-surface {
+    position: relative;
+    display: grid;
+    min-height: 390px;
+    place-items: center;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #f4e4e4;
+    border-radius: 13px;
+}
+
+.flower-demo-label {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    z-index: 30;
+}
+
+.flower-selector-demo {
+    padding: 52px 20px 24px;
+    background:
+        radial-gradient(circle at center, rgba(201, 125, 125, 0.08), transparent 62%),
+        #ffffff;
+}
+
+.flower-selector-card-preview {
+    display: flex;
+    width: 220px;
+    max-width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    background: #ffffff;
+    border: 1px solid #f2dada;
+    border-radius: 8px;
+}
+
+.flower-selector-image-slot {
+    position: relative;
+    display: grid;
+    width: 40px;
+    height: 60px;
+    flex: 0 0 40px;
+    place-items: center;
+}
+
+.flower-selector-image-slot img {
+    width: 40px;
+    height: 60px;
+    object-fit: contain;
+    opacity: 1;
+    filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.flower-preview-empty {
+    display: grid;
+    width: 40px;
+    height: 60px;
+    place-items: center;
+    color: #c97d7d;
+    background: #fdf0f0;
+    border: 1px dashed #e7bdbd;
+    border-radius: 8px;
+}
+
+.flower-preview-empty svg {
+    width: 22px;
+    height: 22px;
+}
+
+.flower-selector-name {
+    min-width: 0;
+    overflow: hidden;
+    color: #1a1a1a;
+    font-family: "Cinzel", serif;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.flower-selector-price {
+    margin-left: auto;
+    color: #c97d7d;
+    font-family: "Cinzel", serif;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.flower-canvas-demo {
+    padding: 38px 14px 12px;
+    background: #fafafa;
+}
+
+.flower-canvas-stage {
+    position: relative;
+    width: 220px;
+    max-width: 100%;
+    aspect-ratio: 8 / 13;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 50%, rgba(242, 122, 133, 0.05) 0%, transparent 70%);
+    border-bottom: 2px solid #f2dada;
+    --flower-wrap-image: url("https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png");
+}
+
+.flower-preview-wrap {
+    position: absolute;
+    bottom: -7.7%;
+    left: 50%;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    transform: translateX(-50%);
+    --wc: #e8dfcc;
+}
+
+.flower-preview-wrap-color {
+    position: absolute;
+    inset: 0;
+    background: var(--wc);
+    -webkit-mask: var(--flower-wrap-image) no-repeat bottom center / cover;
+    mask: var(--flower-wrap-image) no-repeat bottom center / cover;
+}
+
+.flower-preview-wrap img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    filter: contrast(1.1) brightness(1.05);
+}
+
+.flower-preview-wrap-back {
+    z-index: 1;
+}
+
+.flower-preview-wrap-back .flower-preview-wrap-color {
+    filter: brightness(0.85);
+}
+
+.flower-preview-wrap-back img {
+    filter: brightness(0.8);
+}
+
+.flower-preview-wrap-front {
+    z-index: 20;
+    clip-path: polygon(0 40%, 48% 68%, 52% 68%, 100% 40%, 100% 100%, 0 100%);
+}
+
+.flower-canvas-placement {
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    z-index: 10;
+    width: 50%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+}
+
+.flower-canvas-image {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3));
+    -webkit-mask-image: linear-gradient(to bottom, black 35%, transparent 68%);
+    mask-image: linear-gradient(to bottom, black 35%, transparent 68%);
+}
+
+.flower-canvas-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    color: #a05c5c;
+    background: rgba(249, 240, 240, 0.82);
+    border: 1px dashed #dbaaaa;
+    border-radius: 50%;
+}
+
+.flower-canvas-empty svg {
+    width: 25px;
+    height: 25px;
+}
+
+.flower-canvas-empty small {
+    font-size: 0.62rem;
+}
+
+.flower-drop-zone {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 82px;
+    padding: 14px;
+    color: var(--text);
+    cursor: pointer;
+    background: #ffffff;
+    border: 1.5px dashed #ddb3b3;
+    border-radius: 12px;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.flower-drop-zone:hover,
+.flower-drop-zone.is-dragging {
+    background: #fff8f8;
+    border-color: var(--rose);
+}
+
+.flower-drop-zone.is-dragging {
+    transform: translateY(-2px);
+}
+
+.flower-drop-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    place-items: center;
+    color: var(--rose);
+    background: var(--rose-lt);
+    border-radius: 50%;
+}
+
+.flower-drop-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.flower-drop-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.flower-drop-copy strong {
+    font-size: 0.82rem;
+}
+
+.flower-drop-copy small {
+    color: var(--muted);
+    font-size: 0.72rem;
+    line-height: 1.4;
+}
+
+.flower-upload-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.flower-change-image {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 13px;
+    color: var(--rose-dk);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--rose-lt);
+    border: 1px solid var(--blush);
+    border-radius: 9px;
+}
+
+.flower-change-image:hover {
+    border-color: var(--rose);
+}
+
+.flower-change-image svg {
+    width: 15px;
+    height: 15px;
+}
+
+.flower-upload-error {
+    min-height: 19px;
+    margin-top: -4px;
+}
+
+.flower-upload-error[hidden],
+.flower-form-page [hidden] {
+    display: none !important;
+}
+
+.flower-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 32px;
+}
+
+.flower-save-button {
+    padding: 12px 24px;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--rose);
+    border: 0;
+    border-radius: 12px;
+}
+
+.flower-cancel-link {
+    padding: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+@media (max-width: 768px) {
+    .flower-form-header {
+        margin-bottom: 24px;
     }
-    input[type="number"] { width: 100%; padding: 12px; border: 1px solid var(--blush); border-radius: 10px; font-family: inherit; font-size: 0.95rem; box-sizing: border-box; }
-    /* Hide native number spin buttons */
-    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    
-    input[type="checkbox"] { width: auto; margin-right: 8px; }
-    
-    /* Stepper Styling */
-    .custom-number-input { 
-        display: flex; align-items: stretch; border: 1px solid var(--blush); border-radius: 10px; overflow: hidden; background: white; 
+
+    .flower-form-shell {
+        padding: 20px 16px;
     }
-    /* Reset the internal input when inside stepper so wrapper provides the border/padding visual */
-    .custom-number-input input[type="number"] { 
-        border: none; border-radius: 0; padding: 12px 10px; text-align: center; font-weight: 600; width: 100%; -moz-appearance: textfield; box-sizing: border-box; background: transparent;
+
+    .flower-upload-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
     }
-    .stepper-btn {
-        background: white; border: none; width: 45px; font-size: 1.2rem; cursor: pointer; color: var(--text); padding: 0; display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+
+    .flower-upload-heading p {
+        text-align: left;
     }
-    .stepper-btn:hover { background: #fdf2f8 !important; color: var(--rose) !important; }
-    .stepper-symbol {
-        padding: 0 15px; color: var(--muted); font-weight: 600; background: #fafafa; border-right: 1px solid var(--blush); display: flex; align-items: center;
+
+    .flower-upload-grid {
+        grid-template-columns: 1fr;
     }
+
+    .flower-upload-card {
+        padding: 16px;
+    }
+
+    .flower-demo-surface {
+        min-height: 340px;
+    }
+
+    .flower-selector-card-preview {
+        width: 78px;
+        height: 82px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0;
+        padding: 5px;
+        border-radius: 14px;
+    }
+
+    .flower-selector-image-slot,
+    .flower-selector-image-slot img,
+    .flower-preview-empty {
+        width: 52px;
+        height: 58px;
+    }
+
+    .flower-selector-image-slot {
+        flex-basis: 58px;
+    }
+
+    .flower-selector-name,
+    .flower-selector-price {
+        display: none;
+    }
+
+    .flower-featured-field {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .flower-featured-field p {
+        width: 100%;
+        margin-left: 30px;
+    }
+
+    .flower-form-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .flower-save-button,
+    .flower-cancel-link {
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+    }
+}

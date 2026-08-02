@@ -4,52 +4,194 @@
 {% block title %}{% if object %}Editar{% else %}Añadir{% endif %} Flor — Sisart{% endblock %}
 
 {% block dash_content %}
-<header class="mb-5" style="margin-bottom: 40px;">
-    <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">{% if object %}Editar: {{ object.name }}{% else %}Nueva Flor{% endif %}</h1>
-    <p style="color: var(--muted);">Completa la información técnica de la flor para el constructor.</p>
-</header>
+<div class="flower-form-page">
+    <header class="flower-form-header">
+        <h1>{% if object %}Editar: {{ object.name }}{% else %}Nueva Flor{% endif %}</h1>
+        <p>Completa la información técnica y carga las dos vistas que utilizará el constructor.</p>
+    </header>
 
-<div style="max-width: 600px; margin: 0 auto; background: white; padding: 32px; border-radius: 16px; border: 1px solid var(--blush); box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        
-        {% for field in form %}
-            {% if field.name == 'is_featured' %}
-                <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px; background: #fffbeb; padding: 15px; border-radius: 12px; border: 1px solid #fef3c7;">
-                    <input type="checkbox" name="is_featured" id="id_is_featured" {% if form.is_featured.value %}checked{% endif %} style="width: 20px; height: 20px;">
-                    <label for="id_is_featured" style="font-weight: 700; color: #92400e; cursor: pointer;">
-                        <i data-lucide="star" style="width: 18px; display: inline-block; vertical-align: middle; margin-right: 5px;"></i>
-                        Marcar como "Especie Destacada"
-                    </label>
-                    <p style="margin: 0; font-size: 0.75rem; color: #b45309; margin-left: auto;">Aparecerá en el Hub del Catálogo</p>
-                </div>
-            {% else %}
-                <div style="margin-bottom: 20px;">
-                    <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: var(--text);">{{ field.label }}</label>
-                    {% if field.name == 'price' %}
-                        <div class="custom-number-input">
-                            <span class="stepper-symbol">$</span>
-                            <button type="button" class="stepper-btn" onclick="stepPrice(this, -0.50)" style="border-right: 1px solid #f0f0f0;">-</button>
-                            <input type="number" id="id_{{ field.html_name }}" name="{{ field.html_name }}" value="{{ field.value|default:'' }}" step="0.01" min="0" placeholder="0.00">
-                            <button type="button" class="stepper-btn" onclick="stepPrice(this, 0.50)" style="border-left: 1px solid #f0f0f0;">+</button>
-                        </div>
-                    {% else %}
-                        {{ field }}
-                    {% endif %}
-                    {% if field.errors %}
-                        <div style="color: #ef4444; font-size: 0.8rem; margin-top: 4px;">{{ field.errors }}</div>
-                    {% endif %}
+    <div class="flower-form-shell">
+        <form method="post" enctype="multipart/form-data" data-flower-form>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="flower-form-global-error" role="alert">
+                    <i data-lucide="circle-alert" aria-hidden="true"></i>
+                    <div>
+                        {% for error in form.non_field_errors %}<span>{{ error }}</span>{% endfor %}
+                    </div>
                 </div>
             {% endif %}
-        {% endfor %}
 
-        <div style="margin-top: 32px; display: flex; gap: 16px;">
-            <button type="submit" style="background: var(--rose); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer;">
-                Guardar Flor
-            </button>
-            <a href="{% url 'catalog:flower_list' %}" style="text-decoration: none; color: var(--muted); padding: 12px; font-weight: 500;">Cancelar</a>
-        </div>
-    </form>
+            <div class="flower-details-fields">
+                {% for field in form %}
+                    {% if field.name != 'thumbnail' and field.name != 'image' %}
+                        {% if field.name == 'is_featured' %}
+                            <div class="flower-featured-field">
+                                {{ field }}
+                                <label for="{{ field.id_for_label }}">
+                                    <i data-lucide="star" aria-hidden="true"></i>
+                                    Marcar como "Especie Destacada"
+                                </label>
+                                <p>Aparecerá en el Hub del Catálogo</p>
+                            </div>
+                        {% else %}
+                            <div class="flower-field">
+                                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {% if field.name == 'price' %}
+                                    <div class="custom-number-input">
+                                        <span class="stepper-symbol">$</span>
+                                        <button type="button" class="stepper-btn" onclick="stepPrice(this, -0.50)" aria-label="Disminuir precio">-</button>
+                                        <input type="number" id="id_{{ field.html_name }}" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}" step="0.01" min="0" placeholder="0.00">
+                                        <button type="button" class="stepper-btn" onclick="stepPrice(this, 0.50)" aria-label="Aumentar precio">+</button>
+                                    </div>
+                                {% else %}
+                                    {{ field }}
+                                {% endif %}
+                                {% if field.errors %}
+                                    <div class="flower-field-error" role="alert">
+                                        <i data-lucide="circle-alert" aria-hidden="true"></i>
+                                        <div>{% for error in field.errors %}<span>{{ error }}</span>{% endfor %}</div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <div class="flower-upload-heading">
+                <div>
+                    <span class="flower-upload-kicker">Imágenes del diseñador</span>
+                    <h2>Una imagen para cada superficie</h2>
+                </div>
+                <p>Usa PNG o WebP. Se recomienda fondo transparente para integrar correctamente cada flor.</p>
+            </div>
+
+            <div class="flower-upload-grid">
+                <section class="flower-upload-card{% if form.thumbnail.errors %} has-error{% endif %}"
+                         data-image-card
+                         data-required="{% if object %}false{% else %}true{% endif %}"
+                         data-required-message="Debes subir una vista superior de la flor."
+                         data-has-existing="{% if form.initial.thumbnail %}true{% else %}false{% endif %}">
+                    <div class="flower-upload-card-header">
+                        <span class="flower-upload-card-icon"><i data-lucide="scan" aria-hidden="true"></i></span>
+                        <div>
+                            <span class="flower-upload-card-step">Imagen para el selector</span>
+                            <h3>Vista superior de la flor</h3>
+                            <p>Fotografía tomada desde arriba y sin tallo.</p>
+                        </div>
+                    </div>
+
+                    <div class="flower-demo-surface flower-selector-demo">
+                        <span class="flower-demo-label">Así la verá el cliente</span>
+                        <div class="flower-selector-card-preview">
+                            <span class="flower-selector-image-slot">
+                                <img data-preview-image
+                                     {% if form.initial.thumbnail %}src="{{ form.initial.thumbnail.url }}"{% else %}hidden{% endif %}
+                                     alt="Previsualización de la vista superior">
+                                <span class="flower-preview-empty" data-preview-empty {% if form.initial.thumbnail %}hidden{% endif %}>
+                                    <i data-lucide="flower-2" aria-hidden="true"></i>
+                                </span>
+                            </span>
+                            <span class="flower-selector-name" data-selector-name>{{ form.name.value|default:"Nombre de la flor" }}</span>
+                            <span class="flower-selector-price" data-selector-price>${{ form.price.value|default:"0.00" }}</span>
+                        </div>
+                    </div>
+
+                    <label class="flower-drop-zone" for="{{ form.thumbnail.id_for_label }}" data-drop-zone tabindex="0">
+                        <span class="flower-drop-icon"><i data-lucide="upload-cloud" aria-hidden="true"></i></span>
+                        <span class="flower-drop-copy">
+                            <strong>Selecciona o arrastra la vista superior</strong>
+                            <small>PNG o WebP, preferiblemente con fondo transparente.</small>
+                        </span>
+                        <input type="file"
+                               name="{{ form.thumbnail.html_name }}"
+                               id="{{ form.thumbnail.id_for_label }}"
+                               class="flower-upload-input"
+                               accept=".png,.webp,image/png,image/webp">
+                    </label>
+
+                    <button type="button" class="flower-change-image" data-change-image>
+                        <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                        <span>{% if form.initial.thumbnail %}Cambiar imagen{% else %}Seleccionar imagen{% endif %}</span>
+                    </button>
+
+                    <div class="flower-upload-error" data-upload-error role="alert" aria-live="polite" {% if not form.thumbnail.errors %}hidden{% endif %}>
+                        <i data-lucide="circle-alert" aria-hidden="true"></i>
+                        <span data-upload-error-text>{% for error in form.thumbnail.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</span>
+                    </div>
+                </section>
+
+                <section class="flower-upload-card{% if form.image.errors %} has-error{% endif %}"
+                         data-image-card
+                         data-required="{% if object %}false{% else %}true{% endif %}"
+                         data-required-message="Debes subir una imagen de la flor completa."
+                         data-has-existing="{% if form.initial.image %}true{% else %}false{% endif %}">
+                    <div class="flower-upload-card-header">
+                        <span class="flower-upload-card-icon"><i data-lucide="image" aria-hidden="true"></i></span>
+                        <div>
+                            <span class="flower-upload-card-step">Imagen para el lienzo</span>
+                            <h3>Flor completa</h3>
+                            <p>Fotografía frontal con el tallo completo visible.</p>
+                        </div>
+                    </div>
+
+                    <div class="flower-demo-surface flower-canvas-demo">
+                        <span class="flower-demo-label">Así se integrará en el ramo</span>
+                        <div class="flower-canvas-stage">
+                            <div class="flower-preview-wrap flower-preview-wrap-back" aria-hidden="true">
+                                <div class="flower-preview-wrap-color"></div>
+                                <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png" alt="" draggable="false">
+                            </div>
+                            <div class="flower-canvas-placement">
+                                <img class="flower-canvas-image"
+                                     data-preview-image
+                                     {% if form.initial.image %}src="{{ form.initial.image.url }}"{% else %}hidden{% endif %}
+                                     alt="Previsualización de la flor completa">
+                                <span class="flower-canvas-empty" data-preview-empty {% if form.initial.image %}hidden{% endif %}>
+                                    <i data-lucide="flower-2" aria-hidden="true"></i>
+                                    <small>Flor completa</small>
+                                </span>
+                            </div>
+                            <div class="flower-preview-wrap flower-preview-wrap-front" aria-hidden="true">
+                                <div class="flower-preview-wrap-color"></div>
+                                <img src="https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png" alt="" draggable="false">
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="flower-drop-zone" for="{{ form.image.id_for_label }}" data-drop-zone tabindex="0">
+                        <span class="flower-drop-icon"><i data-lucide="upload-cloud" aria-hidden="true"></i></span>
+                        <span class="flower-drop-copy">
+                            <strong>Selecciona o arrastra la flor completa</strong>
+                            <small>PNG o WebP, preferiblemente con fondo transparente.</small>
+                        </span>
+                        <input type="file"
+                               name="{{ form.image.html_name }}"
+                               id="{{ form.image.id_for_label }}"
+                               class="flower-upload-input"
+                               accept=".png,.webp,image/png,image/webp">
+                    </label>
+
+                    <button type="button" class="flower-change-image" data-change-image>
+                        <i data-lucide="refresh-cw" aria-hidden="true"></i>
+                        <span>{% if form.initial.image %}Cambiar imagen{% else %}Seleccionar imagen{% endif %}</span>
+                    </button>
+
+                    <div class="flower-upload-error" data-upload-error role="alert" aria-live="polite" {% if not form.image.errors %}hidden{% endif %}>
+                        <i data-lucide="circle-alert" aria-hidden="true"></i>
+                        <span data-upload-error-text>{% for error in form.image.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</span>
+                    </div>
+                </section>
+            </div>
+
+            <div class="flower-form-actions">
+                <button type="submit" class="flower-save-button">Guardar Flor</button>
+                <a href="{% url 'catalog:flower_list' %}" class="flower-cancel-link">Cancelar</a>
+            </div>
+        </form>
+    </div>
 </div>
 
 <link rel="stylesheet" href="{% static 'css/flower_form.css' %}?v={% now 'U' %}">

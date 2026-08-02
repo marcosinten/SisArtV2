@@ -1,216 +1,378 @@
-(function(){
-  // Password Visibility
-  document.querySelectorAll('.togglePassBtn').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var inp = this.parentElement.querySelector('input');
-      var icon = this.querySelector('.eyeIcon');
-      if(inp.type === 'password'){
-        inp.type = 'text';
-        icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
-      } else {
-        inp.type = 'password';
-        icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
-      }
+(function () {
+  'use strict';
+
+  var form = document.getElementById('signupForm');
+  if (!form) return;
+
+  var registerButton = document.getElementById('registerBtn');
+  var firstNameInput = document.getElementById('nameInput');
+  var lastNameInput = document.getElementById('lastNameInput');
+  var usernameInput = document.getElementById('userInput');
+  var emailInput = document.getElementById('emailInput');
+  var passwordInput = document.getElementById('passInput');
+  var confirmInput = document.getElementById('passConfirmInput');
+  var suggestionsBox = document.getElementById('usernameSuggestions');
+  var suggestionsList = document.getElementById('usernameSuggestionsList');
+
+  var messages = {
+    firstName: document.getElementById('msgName'),
+    lastName: document.getElementById('msgLastName'),
+    username: document.getElementById('msgUser'),
+    email: document.getElementById('msgEmail'),
+    password: document.getElementById('msgPass'),
+    confirm: document.getElementById('msgConfirm')
+  };
+
+  var timers = {};
+  var usernameController = null;
+  var suggestionsController = null;
+  var emailController = null;
+  var usernameAvailable = null;
+  var emailAvailable = null;
+  var emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+  function endpointUrl(name, fallback) {
+    return window.SISART_CONFIG && window.SISART_CONFIG[name]
+      ? window.SISART_CONFIG[name]
+      : fallback;
+  }
+
+  function setFieldState(input, state, messageElement, text) {
+    if (!input) return;
+    var wrapper = input.closest('.iw');
+    wrapper.classList.toggle('is-valid', state === 'valid');
+    wrapper.classList.toggle('is-invalid', state === 'invalid');
+    input.setAttribute('aria-invalid', state === 'invalid' ? 'true' : 'false');
+
+    if (!messageElement) return;
+    messageElement.textContent = text || '';
+    messageElement.classList.toggle('show', state === 'invalid' && Boolean(text));
+  }
+
+  function clearFieldState(input, messageElement) {
+    setFieldState(input, 'neutral', messageElement, '');
+  }
+
+  function passwordError(value) {
+    if (!value) return 'Crea una contraseña.';
+    if (value.length < 8) return 'Usa al menos 8 caracteres.';
+    if (!/\p{Lu}/u.test(value)) return 'Incluye al menos una mayúscula.';
+    if (!/\p{Ll}/u.test(value)) return 'Incluye al menos una minúscula.';
+    if (!/\p{N}/u.test(value)) return 'Incluye al menos un número.';
+    if (!/[^\p{L}\p{N}]/u.test(value)) return 'Incluye al menos un símbolo.';
+    return '';
+  }
+
+  function togglePassword(button) {
+    var input = button.parentElement.querySelector('input');
+    var icon = button.querySelector('.eyeIcon');
+    var willShow = input.type === 'password';
+    input.type = willShow ? 'text' : 'password';
+    button.setAttribute('aria-label', willShow ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    icon.innerHTML = willShow
+      ? '<path d="M3 3l18 18"/><path d="M10.6 10.7A2 2 0 0 0 13.3 13.4"/><path d="M9.9 4.4A10.8 10.8 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2.2 3.2M6.6 6.7A18.7 18.7 0 0 0 1 12s4 8 11 8a10.8 10.8 0 0 0 5.4-1.4"/>'
+      : '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/>';
+  }
+
+  document.querySelectorAll('.togglePassBtn').forEach(function (button) {
+    button.addEventListener('click', function () {
+      togglePassword(button);
     });
   });
 
-  // Form Loading
-  var signupForm = document.getElementById('signupForm');
-  var regBtn = document.getElementById('registerBtn');
-  var errMsg = document.getElementById('errMsg');
-
-  signupForm.addEventListener('submit', function(e){
-    var p1 = document.getElementById('passInput').value;
-    var p2 = document.getElementById('passConfirmInput').value;
-    if(p1 !== p2){
-      e.preventDefault();
-      errMsg.textContent = 'Las contraseñas no coinciden.';
-      errMsg.classList.add('show');
+  function renderSuggestions(suggestions) {
+    suggestionsList.replaceChildren();
+    if (!suggestions.length) {
+      suggestionsBox.hidden = true;
       return;
     }
-    regBtn.innerHTML = 'Procesando...';
-    regBtn.style.opacity = '0.7';
+
+    suggestions.forEach(function (suggestion) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'suggestion-chip';
+      button.textContent = suggestion;
+      button.dataset.username = suggestion;
+      button.setAttribute('aria-label', 'Usar el nombre de usuario ' + suggestion);
+      button.addEventListener('click', function () {
+        renderSuggestions([]);
+        usernameInput.value = suggestion;
+        usernameInput.dispatchEvent(new Event('input', { bubbles: true }));
+        usernameInput.focus();
+      });
+      suggestionsList.appendChild(button);
+    });
+    suggestionsBox.hidden = false;
+  }
+
+  function requestSuggestions() {
+    window.clearTimeout(timers.suggestions);
+    var firstName = firstNameInput.value.trim();
+    var lastName = lastNameInput.value.trim();
+    if (!firstName || !lastName) {
+      if (suggestionsController) suggestionsController.abort();
+      renderSuggestions([]);
+      return;
+    }
+
+    timers.suggestions = window.setTimeout(function () {
+      if (suggestionsController) suggestionsController.abort();
+      suggestionsController = new AbortController();
+      var url = new URL(
+        endpointUrl('checkUsernameUrl', '/accounts/check-username/'),
+        window.location.origin
+      );
+      url.searchParams.set('first_name', firstName);
+      url.searchParams.set('last_name', lastName);
+
+      fetch(url, { signal: suggestionsController.signal })
+        .then(function (response) {
+          if (!response.ok) throw new Error('No se pudieron consultar sugerencias.');
+          return response.json();
+        })
+        .then(function (data) {
+          if (firstName !== firstNameInput.value.trim() || lastName !== lastNameInput.value.trim()) return;
+          renderSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+        })
+        .catch(function (error) {
+          if (error.name !== 'AbortError') renderSuggestions([]);
+        });
+    }, 350);
+  }
+
+  function validateUsername() {
+    window.clearTimeout(timers.username);
+    usernameAvailable = null;
+    var value = usernameInput.value.trim();
+    if (!value) {
+      clearFieldState(usernameInput, messages.username);
+      return;
+    }
+
+    timers.username = window.setTimeout(function () {
+      if (usernameController) usernameController.abort();
+      usernameController = new AbortController();
+      var url = new URL(
+        endpointUrl('checkUsernameUrl', '/accounts/check-username/'),
+        window.location.origin
+      );
+      url.searchParams.set('username', value);
+
+      fetch(url, { signal: usernameController.signal })
+        .then(function (response) {
+          if (!response.ok) throw new Error('No se pudo validar el usuario.');
+          return response.json();
+        })
+        .then(function (data) {
+          if (value !== usernameInput.value.trim()) return;
+          if (data.is_valid === false) {
+            usernameAvailable = false;
+            setFieldState(usernameInput, 'invalid', messages.username, data.error || 'El usuario no es válido.');
+          } else if (data.is_taken) {
+            usernameAvailable = false;
+            setFieldState(usernameInput, 'invalid', messages.username, 'Este nombre de usuario ya está en uso.');
+          } else {
+            usernameAvailable = true;
+            setFieldState(usernameInput, 'valid', messages.username, '');
+          }
+        })
+        .catch(function (error) {
+          if (error.name !== 'AbortError') clearFieldState(usernameInput, messages.username);
+        });
+    }, 350);
+  }
+
+  function validateEmail() {
+    window.clearTimeout(timers.email);
+    emailAvailable = null;
+    var value = emailInput.value.trim();
+    if (!value) {
+      clearFieldState(emailInput, messages.email);
+      return;
+    }
+    if (!emailPattern.test(value)) {
+      emailAvailable = false;
+      setFieldState(emailInput, 'invalid', messages.email, 'Ingresa un correo electrónico válido.');
+      return;
+    }
+
+    timers.email = window.setTimeout(function () {
+      if (emailController) emailController.abort();
+      emailController = new AbortController();
+      var url = new URL(
+        endpointUrl('checkEmailUrl', '/accounts/check-email/'),
+        window.location.origin
+      );
+      url.searchParams.set('email', value);
+
+      fetch(url, { signal: emailController.signal })
+        .then(function (response) {
+          if (!response.ok) throw new Error('No se pudo validar el correo.');
+          return response.json();
+        })
+        .then(function (data) {
+          if (value !== emailInput.value.trim()) return;
+          if (data.is_taken) {
+            emailAvailable = false;
+            setFieldState(emailInput, 'invalid', messages.email, 'Este correo electrónico ya está registrado.');
+          } else {
+            emailAvailable = true;
+            setFieldState(emailInput, 'valid', messages.email, '');
+          }
+        })
+        .catch(function (error) {
+          if (error.name !== 'AbortError') clearFieldState(emailInput, messages.email);
+        });
+    }, 350);
+  }
+
+  [firstNameInput, lastNameInput].forEach(function (input, index) {
+    input.addEventListener('input', function () {
+      if (input.value.trim()) {
+        setFieldState(input, 'valid', index === 0 ? messages.firstName : messages.lastName, '');
+      } else {
+        clearFieldState(input, index === 0 ? messages.firstName : messages.lastName);
+      }
+      requestSuggestions();
+    });
   });
 
-  // Flower logic
-  var FRAMES = window.FLOWER_FRAMES || [];
-  var N = FRAMES.length;
-  var RANGES = [
-    {start:0, end:4}, {start:5, end:8}, {start:9, end:12}, {start:13, end:16}, {start:17, end:20}, {start:21, end:24}
+  usernameInput.addEventListener('input', validateUsername);
+  emailInput.addEventListener('input', validateEmail);
+
+  passwordInput.addEventListener('input', function () {
+    var error = passwordError(passwordInput.value);
+    if (!passwordInput.value) {
+      clearFieldState(passwordInput, messages.password);
+    } else {
+      setFieldState(passwordInput, error ? 'invalid' : 'valid', messages.password, error);
+    }
+    if (confirmInput.value) confirmInput.dispatchEvent(new Event('input'));
+  });
+
+  confirmInput.addEventListener('input', function () {
+    if (!confirmInput.value) {
+      clearFieldState(confirmInput, messages.confirm);
+    } else if (confirmInput.value !== passwordInput.value) {
+      setFieldState(confirmInput, 'invalid', messages.confirm, 'Las contraseñas no coinciden.');
+    } else {
+      setFieldState(confirmInput, 'valid', messages.confirm, '');
+    }
+  });
+
+  function validateBeforeSubmit() {
+    var firstInvalid = null;
+
+    function invalidate(input, messageElement, text) {
+      setFieldState(input, 'invalid', messageElement, text);
+      if (!firstInvalid) firstInvalid = input;
+    }
+
+    if (!firstNameInput.value.trim()) invalidate(firstNameInput, messages.firstName, 'Ingresa tu nombre.');
+    if (!lastNameInput.value.trim()) invalidate(lastNameInput, messages.lastName, 'Ingresa tu apellido.');
+    if (!usernameInput.value.trim()) {
+      invalidate(usernameInput, messages.username, 'Elige un nombre de usuario.');
+    } else if (usernameAvailable === false) {
+      invalidate(usernameInput, messages.username, messages.username.textContent || 'Elige otro nombre de usuario.');
+    }
+    if (!emailInput.value.trim()) {
+      invalidate(emailInput, messages.email, 'Ingresa tu correo electrónico.');
+    } else if (!emailPattern.test(emailInput.value.trim())) {
+      invalidate(emailInput, messages.email, 'Ingresa un correo electrónico válido.');
+    } else if (emailAvailable === false) {
+      invalidate(emailInput, messages.email, messages.email.textContent || 'Revisa este correo electrónico.');
+    }
+
+    var passwordMessage = passwordError(passwordInput.value);
+    if (passwordMessage) invalidate(passwordInput, messages.password, passwordMessage);
+    if (!confirmInput.value) {
+      invalidate(confirmInput, messages.confirm, 'Confirma tu contraseña.');
+    } else if (confirmInput.value !== passwordInput.value) {
+      invalidate(confirmInput, messages.confirm, 'Las contraseñas no coinciden.');
+    }
+
+    if (firstInvalid) firstInvalid.focus();
+    return !firstInvalid;
+  }
+
+  form.addEventListener('submit', function (event) {
+    if (!validateBeforeSubmit()) {
+      event.preventDefault();
+      return;
+    }
+    registerButton.disabled = true;
+    registerButton.classList.add('loading');
+    registerButton.querySelector('span').textContent = 'Creando cuenta...';
+  });
+
+  requestSuggestions();
+
+  var frames = window.FLOWER_FRAMES || [];
+  var ranges = [
+    { start: 0, end: 4 },
+    { start: 5, end: 8 },
+    { start: 9, end: 12 },
+    { start: 13, end: 16 },
+    { start: 17, end: 20 },
+    { start: 21, end: 24 }
   ];
-  var LABELS = ['Nombre','Apellido','Usuario','Correo','Contraseña','Confirmación'];
+  var labels = ['Nombre', 'Apellido', 'Usuario', 'Correo', 'Contraseña', 'Confirmación'];
   var stage = document.getElementById('flowerStage');
   var glow = document.getElementById('bloomGlow');
   var stageLabel = document.getElementById('stageLabel');
-  
-  var inps = [
-    document.getElementById('nameInput'), document.getElementById('lastNameInput'),
-    document.getElementById('userInput'), document.getElementById('emailInput'),
-    document.getElementById('passInput'), document.getElementById('passConfirmInput')
-  ];
-  
-  var els = []; var cur = 0; var animTimer = null;
-  for (var i = 0; i < N; i++) {
-    var d = document.createElement('div'); d.className = 'flower-frame';
-    d.innerHTML = FRAMES[i]; stage.appendChild(d); els.push(d);
-  }
-  if (els[0]) els[0].classList.add('active');
+  var animationInputs = [firstNameInput, lastNameInput, usernameInput, emailInput, passwordInput, confirmInput];
+  var frameElements = [];
+  var currentFrame = 0;
+  var animationTimer = null;
 
-  function updateGlow(idx) {
-    if (idx < 0) { glow.style.opacity = 0; return; }
-    glow.style.opacity = 0.6;
-    var pct = idx / (N - 1);
-    var op = 0.1 + (pct * 0.25);
-    glow.style.background = 'radial-gradient(ellipse, rgba(245,198,198,'+ op +') 0%, transparent 70%)';
+  frames.forEach(function (frame) {
+    var element = document.createElement('div');
+    element.className = 'flower-frame';
+    element.innerHTML = frame;
+    stage.appendChild(element);
+    frameElements.push(element);
+  });
+  if (frameElements[0]) frameElements[0].classList.add('active');
+
+  function updateGlow(index) {
+    if (!glow || frames.length < 2) return;
+    var opacity = .12 + (index / (frames.length - 1)) * .24;
+    glow.style.background = 'radial-gradient(circle, rgba(253,249,247,' + opacity + ') 0%, transparent 68%)';
   }
 
   function goToFrame(target) {
-    if (animTimer) clearInterval(animTimer);
-    target = Math.max(0, Math.min(N - 1, target));
-    if (cur === target) return;
-    var step = cur < target ? 1 : -1;
-    animTimer = setInterval(function() {
-      if (cur === target) { clearInterval(animTimer); animTimer = null; return; }
-      if (els[cur]) els[cur].classList.remove('active');
-      cur += step;
-      if (els[cur]) {
-        els[cur].classList.add('active');
-        var fieldIdx = -1;
-        for(var i=0; i<RANGES.length; i++) {
-          if(cur >= RANGES[i].start && cur <= RANGES[i].end) { fieldIdx = i; break; }
-        }
-        if(fieldIdx !== -1) stageLabel.textContent = LABELS[fieldIdx];
+    if (!frameElements.length) return;
+    window.clearInterval(animationTimer);
+    target = Math.max(0, Math.min(frameElements.length - 1, target));
+    if (currentFrame === target) return;
+    var step = currentFrame < target ? 1 : -1;
+    animationTimer = window.setInterval(function () {
+      if (currentFrame === target) {
+        window.clearInterval(animationTimer);
+        return;
       }
-      updateGlow(cur);
+      frameElements[currentFrame].classList.remove('active');
+      currentFrame += step;
+      frameElements[currentFrame].classList.add('active');
+      var fieldIndex = ranges.findIndex(function (range) {
+        return currentFrame >= range.start && currentFrame <= range.end;
+      });
+      if (fieldIndex >= 0 && stageLabel) stageLabel.textContent = labels[fieldIndex];
+      updateGlow(currentFrame);
     }, 40);
   }
 
-  function updateAnim() {
+  function updateAnimation() {
     var lastFilled = -1;
-    for (var i = 0; i < inps.length; i++) {
-      if (inps[i] && inps[i].value.trim().length > 0) lastFilled = i;
-    }
-    var target = lastFilled === -1 ? 0 : RANGES[lastFilled].end;
-    goToFrame(target);
+    animationInputs.forEach(function (input, index) {
+      if (input.value.trim()) lastFilled = index;
+    });
+    goToFrame(lastFilled < 0 ? 0 : ranges[lastFilled].end);
   }
 
-  inps.forEach(function(inp) {
-    if(inp) {
-      inp.addEventListener('input', updateAnim);
-      inp.addEventListener('focus', updateAnim);
-    }
+  animationInputs.forEach(function (input) {
+    input.addEventListener('input', updateAnimation);
+    input.addEventListener('focus', updateAnimation);
   });
-
-  // Initial update
-  updateAnim();
-
-  // AJAX & Sync validations
-  function setValid(inp, isValid, msgEl, msgText) {
-    var iw = inp.closest('.iw');
-    if (isValid) {
-      iw.classList.remove('is-invalid');
-      iw.classList.add('is-valid');
-      if (msgEl) { msgEl.textContent = ''; msgEl.classList.remove('show'); }
-    } else {
-      iw.classList.remove('is-valid');
-      iw.classList.add('is-invalid');
-      if (msgEl) { msgEl.textContent = msgText; msgEl.classList.add('show'); }
-    }
-  }
-
-  function clearState(inp, msgEl) {
-    var iw = inp.closest('.iw');
-    iw.classList.remove('is-valid', 'is-invalid');
-    if (msgEl) { msgEl.textContent = ''; msgEl.classList.remove('show'); }
-  }
-
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  let timerMap = {};
-
-  const userInp = document.getElementById('userInput');
-  const msgUser = document.getElementById('msgUser');
-  if(userInp){
-    userInp.addEventListener('input', function() {
-      clearTimeout(timerMap['user']);
-      let val = this.value.trim();
-      if (!val) { clearState(this, msgUser); return; }
-      timerMap['user'] = setTimeout(() => {
-        const url = (window.SISART_CONFIG && window.SISART_CONFIG.checkUsernameUrl) ? window.SISART_CONFIG.checkUsernameUrl : '/accounts/check-username/';
-        fetch(url + '?username=' + encodeURIComponent(val))
-          .then(r => r.json())
-          .then(data => {
-            if (data.is_taken) setValid(userInp, false, msgUser, 'Usuario ya existe.');
-            else setValid(userInp, true, msgUser);
-          })
-          .catch(err => console.error('Error checking username:', err));
-      }, 400);
-    });
-  }
-
-  const emailInp = document.getElementById('emailInput');
-  const msgEmail = document.getElementById('msgEmail');
-  if(emailInp){
-    emailInp.addEventListener('input', function() {
-      clearTimeout(timerMap['email']);
-      let val = this.value.trim();
-      if (!val) { clearState(this, msgEmail); return; }
-      if (!emailRegex.test(val)) { setValid(this, false, msgEmail, 'Correo inválido.'); return; }
-      timerMap['email'] = setTimeout(() => {
-        const url = (window.SISART_CONFIG && window.SISART_CONFIG.checkEmailUrl) ? window.SISART_CONFIG.checkEmailUrl : '/accounts/check-email/';
-        fetch(url + '?email=' + encodeURIComponent(val))
-          .then(r => r.json())
-          .then(data => {
-            if (data.is_taken) setValid(emailInp, false, msgEmail, 'Este correo ya está registrado.');
-            else setValid(emailInp, true, msgEmail);
-          })
-          .catch(err => console.error('Error checking email:', err));
-      }, 400);
-    });
-  }
-
-  const passInp = document.getElementById('passInput');
-  const confirmInp = document.getElementById('passConfirmInput');
-  const msgPass = document.getElementById('msgPass');
-  const msgConfirm = document.getElementById('msgConfirm');
-
-  if(passInp){
-    passInp.addEventListener('input', function() {
-      let val = this.value;
-      if (!val) { clearState(this, msgPass); return; }
-      
-      if (val.length < 8) {
-          setValid(this, false, msgPass, 'Mínimo 8 caracteres.');
-      } else if (!/[A-Z]/.test(val)) {
-          setValid(this, false, msgPass, 'Falta una mayúscula.');
-      } else if (!/[a-z]/.test(val)) {
-          setValid(this, false, msgPass, 'Falta una minúscula.');
-      } else if (!/[0-9]/.test(val)) {
-          setValid(this, false, msgPass, 'Falta un número.');
-      } else if (!/[^a-zA-Z0-9]/.test(val)) {
-          setValid(this, false, msgPass, 'Falta un símbolo.');
-      } else {
-          setValid(this, true, msgPass);
-      }
-      
-      if (confirmInp.value) confirmInp.dispatchEvent(new Event('input'));
-    });
-  }
-
-  if(confirmInp){
-    confirmInp.addEventListener('input', function() {
-      let val = this.value;
-      if (!val) { clearState(this, msgConfirm); return; }
-      if (val !== passInp.value) setValid(this, false, msgConfirm, 'No coinciden.');
-      else if(val.length >= 8) setValid(this, true, msgConfirm);
-    });
-  }
-
-  const nInp = document.getElementById('nameInput');
-  const lInp = document.getElementById('lastNameInput');
-  [nInp, lInp].forEach(el => {
-    if(el){ el.addEventListener('input', function() {
-      if(this.value.trim().length > 1) setValid(this, true, null);
-      else clearState(this, null);
-    });}
-  });
+  updateAnimation();
 })();

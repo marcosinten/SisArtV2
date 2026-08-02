@@ -18,11 +18,21 @@ if env_file.exists():
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = env('DJANGO_SECRET_KEY', default='django-insecure-prod-fallback-key-sisart-123')
 
-# Database — lee la URL desde .env o variables de entorno del servidor (DATABASE_URL)
-# Si se provee DATABASE_URL en Render (PostgreSQL), usará PostgreSQL. Si no, usa SQLite como fallback.
-DATABASES = {
-    'default': env.db('DATABASE_URL')
-}
+# Database configuration:
+# 1. Si existe la variable DATABASE_URL en Render/Server, se usa PostgreSQL/MySQL.
+# 2. Si no existe o viene vacía, usa SQLite automático para prevenir errores de localhost:5432.
+db_url = env('DATABASE_URL', default='').strip()
+if db_url and not db_url.startswith('sqlite'):
+    DATABASES = {
+        'default': env.db_url_config(db_url)
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 DEBUG = env('DEBUG')
 

@@ -66,15 +66,33 @@
     box-shadow: 0 8px 20px rgba(201, 125, 125, 0.12);
 }
 
-.search-input:focus + i {
+.search-input-wrap:focus-within i {
     color: var(--rose);
 }
 
 /* ── Tabs ── */
+.catalog-categories {
+    width: 100%;
+    max-width: 100%;
+    margin-bottom: 40px;
+}
+
+.category-scroll-btn {
+    display: none;
+}
+
+.category-scroll-row {
+    width: fit-content;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .catalog-nav {
     display: flex;
     gap: 8px;
-    margin-bottom: 40px;
+    min-width: 0;
     padding: 6px;
     background: rgba(201, 125, 125, 0.04);
     border-radius: 50px;
@@ -83,6 +101,7 @@
 }
 
 .nav-btn {
+    flex: 0 0 auto;
     background: none;
     border: none;
     padding: 10px 24px;
@@ -260,7 +279,155 @@
 }
 
 @media (max-width: 768px) {
-    .modal-box { grid-template-columns: 1fr; }
+    .catalog-header {
+        display: block;
+        margin-bottom: 24px;
+        padding-bottom: 18px;
+    }
+
+    .catalog-header h1 {
+        font-size: 2rem;
+        line-height: 1.15;
+    }
+
+    .catalog-header p {
+        max-width: 34rem;
+        font-size: 0.9rem;
+    }
+
+    .search-input-wrap {
+        max-width: none;
+        margin-top: 20px;
+    }
+
+    .catalog-categories {
+        margin-bottom: 24px;
+    }
+
+    .category-scroll-row {
+        display: flex;
+        width: 100%;
+        padding: 8px;
+        background: rgba(201, 125, 125, 0.04);
+        border: 1px solid var(--blush);
+        border-radius: 16px;
+    }
+
+    .category-scroll-btn {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        flex: 0 0 38px;
+        place-items: center;
+        padding: 0;
+        color: var(--rose);
+        background: #fff;
+        border: 1px solid var(--blush);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: color 0.2s, background-color 0.2s, opacity 0.2s;
+    }
+
+    .category-scroll-btn i {
+        width: 18px;
+        height: 18px;
+    }
+
+    .category-scroll-btn:hover:not(:disabled) {
+        color: #fff;
+        background: var(--rose);
+    }
+
+    .category-scroll-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    .catalog-nav {
+        width: 0;
+        max-width: none;
+        flex: 1 1 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-behavior: smooth;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: none;
+        border: 0;
+        border-radius: 10px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .catalog-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-btn {
+        padding: 9px 16px;
+        font-size: 0.82rem;
+    }
+
+    .catalog-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .product-card,
+    .card-title,
+    .modal-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .card-img-box {
+        height: 220px;
+        padding: 24px;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .modal-box {
+        grid-template-columns: 1fr;
+        max-height: calc(100dvh - 24px);
+        overflow-x: hidden;
+        border-radius: 22px;
+    }
+
+    .modal-img-side,
+    .modal-info-side {
+        padding: 24px;
+    }
+
+    .modal-img-side {
+        min-height: 220px;
+        overflow: hidden;
+    }
+
+    .modal-img-side::before {
+        width: min(240px, 75vw);
+        height: min(240px, 75vw);
+    }
+
+    .modal-img-side img {
+        max-height: 250px;
+    }
+
+    .modal-close {
+        margin: 0 0 12px auto;
+    }
+
+    .modal-name {
+        font-size: 1.8rem;
+    }
+
+    .empty-state {
+        padding: 60px 20px;
+    }
 }
 
 .modal-img-side {
@@ -417,4 +584,32 @@
 .empty-state p {
     color: var(--muted);
     font-size: 1.05rem;
+}
+
+@media (max-width: 768px) {
+    .modal-img-side,
+    .modal-info-side {
+        padding: 24px;
+    }
+
+    .modal-img-side::before {
+        width: min(240px, 75vw);
+        height: min(240px, 75vw);
+    }
+
+    .modal-img-side img {
+        max-height: 250px;
+    }
+
+    .modal-close {
+        margin: 0 0 12px auto;
+    }
+
+    .modal-name {
+        font-size: 1.8rem;
+    }
+
+    .empty-state {
+        padding: 60px 20px;
+    }
 }

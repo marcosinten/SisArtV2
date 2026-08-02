@@ -22,10 +22,22 @@
         </form>
     </header>
 
-    <div class="catalog-nav">
-        <button class="nav-btn active" data-filter="all">Todos los productos</button>
-        <button class="nav-btn" data-filter="bouquet">Ramos Elaborados</button>
-        <button class="nav-btn" data-filter="flower">Flores Sueltas</button>
+    <div class="catalog-categories">
+        <div class="category-scroll-row" id="categoryScrollRow">
+            <button type="button" class="category-scroll-btn" id="categoryPrev" aria-label="Ver categorías anteriores">
+                <i data-lucide="chevron-left" aria-hidden="true"></i>
+            </button>
+
+            <div class="catalog-nav" id="catalogNav" role="group" aria-label="Filtrar catálogo por categoría">
+                <button type="button" class="nav-btn active" data-filter="all" aria-pressed="true">Todos los productos</button>
+                <button type="button" class="nav-btn" data-filter="bouquet" aria-pressed="false">Ramos Elaborados</button>
+                <button type="button" class="nav-btn" data-filter="flower" aria-pressed="false">Flores Sueltas</button>
+            </div>
+
+            <button type="button" class="category-scroll-btn" id="categoryNext" aria-label="Ver categorías siguientes">
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
     </div>
 
     <div class="catalog-grid" id="catalogGrid">

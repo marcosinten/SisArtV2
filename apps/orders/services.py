@@ -32,12 +32,31 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
             raise ValidationError(f"Flor con ID {f_data['flower_id']} no existe o no está activa.")
         tier_counts[flower.tier] += 1
 
-    if tier_counts['l'] > size.max_large and size.code != 'personalizado':
-        raise ValidationError(f"Exceso de flores grandes: máximo {size.max_large}, recibidas {tier_counts['l']}.")
-    if tier_counts['m'] > size.max_medium and size.code != 'personalizado':
-        raise ValidationError(f"Exceso de flores medianas: máximo {size.max_medium}, recibidas {tier_counts['m']}.")
-    if tier_counts['s'] > size.max_small and size.code != 'personalizado':
-        raise ValidationError(f"Exceso de flores pequeñas: máximo {size.max_small}, recibidas {tier_counts['s']}.")
+    if size.code == 'personalizado':
+        has_minimum = tier_counts['l'] >= 1 or tier_counts['m'] >= 2 or tier_counts['s'] >= 3
+        if not has_minimum:
+            raise ValidationError(
+                "El ramo personalizado necesita al menos 1 flor grande, "
+                "2 medianas o 3 pequeñas."
+            )
+    else:
+        expected_counts = {
+            'l': size.max_large,
+            'm': size.max_medium,
+            's': size.max_small,
+        }
+        tier_names = {'l': 'grandes', 'm': 'medianas', 's': 'pequeñas'}
+        invalid_tiers = [
+            f"{tier_names[tier]}: esperadas {expected_counts[tier]}, recibidas {tier_counts[tier]}"
+            for tier in ('l', 'm', 's')
+            if tier_counts[tier] != expected_counts[tier]
+        ]
+        if invalid_tiers:
+            raise ValidationError(
+                "La composición debe coincidir con el tamaño seleccionado. "
+                + "; ".join(invalid_tiers)
+                + "."
+            )
 
     with transaction.atomic():
         # 3. Create Bouquet
@@ -221,6 +240,7 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
         wrap_scale = float(wrap_data.get('scale', 1.0)) if wrap_data else 1.0
         wrap_x_off = float(wrap_data.get('x', 0)) if wrap_data else 0
         wrap_y_off = float(wrap_data.get('y', 0)) if wrap_data else 0
+        wrap_layout = wrap_data.get('layout') if wrap_data else None
 
         # Draw Wrap Back
         wrap_img = get_wrap_layer(wrap_color)
@@ -234,12 +254,13 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
             aspect = wrap_img.height / wrap_img.width
             sh = int(sw * aspect)
             
-            # The frontend scales around the center of the element (transform-origin: center center).
+            # Desktop reserves a safe area below the wrap. Keep the legacy
+            # anchor for mobile and older orders so their composition is unchanged.
             # Unscaled frontend height = 400 * aspect
-            # Frontend .wrap-part has `bottom: -50px`, so its bottom is at 650 (stage H) - (-50) = 700.
-            # Unscaled frontend center Y = Bottom (700) - Height/2
+            frontend_bottom = 24 if wrap_layout == 'desktop' else -50
+            frontend_bottom_edge = 650 - frontend_bottom
             frontend_unscaled_h = 400 * aspect
-            frontend_cy = 700 - (frontend_unscaled_h / 2)
+            frontend_cy = frontend_bottom_edge - (frontend_unscaled_h / 2)
             
             # Convert to backend coordinates
             cy = frontend_cy * 1.5

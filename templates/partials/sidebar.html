@@ -9,7 +9,12 @@
         </div>
     </div>
 
-    <ul class="sidebar-links">
+    <button type="button" class="sidebar-menu-toggle" id="sidebarMenuToggle" aria-controls="sidebarLinks" aria-expanded="false">
+        <span class="sidebar-menu-label"><i data-lucide="menu" aria-hidden="true"></i> Menú</span>
+        <i class="sidebar-menu-chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+    </button>
+
+    <ul class="sidebar-links" id="sidebarLinks">
         {% for item in side_menu %}
         <li>
             <a href="{{ item.url }}" class="{% if request.path == item.url %}active{% endif %}">
@@ -18,15 +23,14 @@
         </li>
         {% endfor %}
         
-        <li style="margin-top: auto; border-top: 1px solid #f9f0f0; padding-top: 12px;">
+        <li class="sidebar-logout-item">
             <form action="{% url 'accounts:logout' %}" method="post">
                 {% csrf_token %}
-                <button type="submit" style="background:none; border:none; width:100%; text-align:left; cursor:pointer;">
-                    <a href="#" style="pointer-events:none; display: flex; align-items: center; gap: 12px; padding: 12px 16px;">
-                        <i data-lucide="log-out"></i> Salir
-                    </a>
+                <button type="submit" class="sidebar-logout">
+                    <i data-lucide="log-out" aria-hidden="true"></i> Salir
                 </button>
             </form>
         </li>
     </ul>
 </aside>
+<div class="sidebar-menu-backdrop" id="sidebarMenuBackdrop" aria-hidden="true"></div>

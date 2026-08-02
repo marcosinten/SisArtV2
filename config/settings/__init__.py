@@ -8,7 +8,7 @@ env_file = BASE_DIR / '.env'
 if env_file.exists():
     environ.Env.read_env(env_file)
 
-env = os.environ.get('DJANGO_ENV', 'production')
+env = os.environ.get('DJANGO_ENV', 'local')
 
 if env == 'local':
     from .local import *
