@@ -9,9 +9,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write("Populating BouquetSize...")
         sizes = [
-            {'name': 'Grande', 'code': 'grande', 'max_large': 3, 'max_medium': 3, 'max_small': 3, 'base_price': 45.00},
-            {'name': 'Mediano', 'code': 'mediano', 'max_large': 3, 'max_medium': 2, 'max_small': 3, 'base_price': 35.00},
-            {'name': 'Pequeño', 'code': 'pequeño', 'max_large': 1, 'max_medium': 2, 'max_small': 2, 'base_price': 25.00},
+            {'name': 'Grande', 'code': 'grande', 'max_large': 3, 'max_medium': 3, 'max_small': 3, 'base_price': 0.00},
+            {'name': 'Mediano', 'code': 'mediano', 'max_large': 3, 'max_medium': 2, 'max_small': 3, 'base_price': 0.00},
+            {'name': 'Pequeño', 'code': 'pequeño', 'max_large': 1, 'max_medium': 2, 'max_small': 2, 'base_price': 0.00},
             {'name': 'Personalizado', 'code': 'personalizado', 'max_large': 999, 'max_medium': 999, 'max_small': 999, 'base_price': 0.00},
         ]
         

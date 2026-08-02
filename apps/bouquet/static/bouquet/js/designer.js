@@ -6,9 +6,9 @@ if (typeof FLOWERS === 'undefined') {
 
 if (typeof SIZE_PRESETS === 'undefined') {
     var SIZE_PRESETS = {
-        grande: { l: 3, m: 3, s: 3, base: 45 },
-        mediano: { l: 3, m: 2, s: 3, base: 35 },
-        pequeno: { l: 1, m: 2, s: 2, base: 25 },
+        grande: { l: 3, m: 3, s: 3, base: 0 },
+        mediano: { l: 3, m: 2, s: 3, base: 0 },
+        pequeno: { l: 1, m: 2, s: 2, base: 0 },
         personalizado: { l: 4, m: 4, s: 4, base: 0 }
     };
 }
@@ -141,7 +141,11 @@ function confirmSize() {
     const sizeScreen = document.getElementById('sizeScreen');
     if (sizeScreen) {
         sizeScreen.classList.add('hide');
-        window.setTimeout(() => { sizeScreen.style.display = 'none'; }, 800);
+        window.setTimeout(() => {
+            sizeScreen.style.display = 'none';
+            document.documentElement.classList.remove('size-screen-open');
+            document.body.classList.remove('size-screen-open');
+        }, 800);
     }
 
     renderCatalog();
@@ -2092,6 +2096,11 @@ function handleViewportChange() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const sizeScreen = document.getElementById('sizeScreen');
+    if (sizeScreen && !sizeScreen.classList.contains('hide')) {
+        document.documentElement.classList.add('size-screen-open');
+        document.body.classList.add('size-screen-open');
+    }
     document.addEventListener('contextmenu', event => {
         if (event.target.tagName === 'IMG' || event.target.closest('.pfl-container, .stage-outer')) event.preventDefault();
     });
