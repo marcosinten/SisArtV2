@@ -23,13 +23,21 @@
     .promo-img {
         width: 100%;
         height: 240px;
-        object-fit: contain;
         background: #fdfaf8;
         padding: 20px;
         transition: transform 0.4s var(--ease);
     }
-    .promo-card:hover .promo-img {
-        transform: scale(1.08);
+    img.promo-img {
+        display: block;
+        object-fit: cover;
+        object-position: center top;
+        padding: 0;
+        transform-origin: center top;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .promo-card:hover img.promo-img {
+            transform: scale(1.08);
+        }
     }
     .promo-badge {
         position: absolute;

@@ -97,9 +97,9 @@
             <div class="order-main-info">
                 <div class="order-icon-box" style="padding: 0; overflow: hidden;">
                     {% if order.item_image %}
-                        <img src="{{ order.item_image.url }}" alt="item" style="width: 100%; height: 100%; object-fit: cover;">
+                        <img src="{{ order.item_image.url }}" alt="item" style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
                     {% elif order.bouquet_image %}
-                        <img src="{{ order.bouquet_image.url }}" alt="bouquet" style="width: 100%; height: 100%; object-fit: cover;">
+                        <img src="{{ order.bouquet_image.url }}" alt="bouquet" style="width: 100%; height: 100%; object-fit: cover; object-position: center top;">
                     {% else %}
                         <div style="font-size: 1.2rem;">🌷</div>
                     {% endif %}

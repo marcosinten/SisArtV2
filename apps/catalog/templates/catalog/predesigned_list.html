@@ -50,7 +50,7 @@
         {% for bouquet in bouquets %}
         <div style="background: white; border-radius: 16px; border: 1px solid var(--blush); overflow: hidden; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
             {% if bouquet.image %}
-                <img src="{{ bouquet.image.url }}" alt="{{ bouquet.name }}" style="width: 100%; height: 200px; object-fit: cover;">
+                <img src="{{ bouquet.image.url }}" alt="{{ bouquet.name }}" style="width: 100%; height: 200px; object-fit: cover; object-position: center top;">
             {% endif %}
             <div style="padding: 20px;">
                 <h3 style="font-family: var(--serif); margin-bottom: 8px;">{{ bouquet.name }}</h3>

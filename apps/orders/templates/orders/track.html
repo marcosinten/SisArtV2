@@ -19,7 +19,7 @@
         {% if order.item_name %}
         <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid #eee; margin-bottom: 25px; display: flex; align-items: center; gap: 15px;">
             {% if order.item_image %}
-                <img src="{{ order.item_image.url }}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover;">
+                <img src="{{ order.item_image.url }}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover; object-position: center top;">
             {% else %}
                 <div style="width: 60px; height: 60px; border-radius: 8px; background: #eee; display: flex; align-items: center; justify-content: center;">📦</div>
             {% endif %}

@@ -257,10 +257,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* ── PRODUCT DETAIL SECTION ── */
 let _pmCurrent = null;
-const _mainSections = ['catalogo','wrap-promo-wrap','wrap-fav-wrap','banner','services','about-strip','js-tabs'];
+let _pdQty = 1;
+let _homeScrollY = 0;
 
 function openProductModal(type, id, name, label, price, imgUrl, desc, stars, stock) {
   _pmCurrent = { type, id, name, price };
+  _homeScrollY = window.scrollY;
+  _pdQty = 1;
 
   document.getElementById('pdBreadcrumbLabel').textContent = name;
   document.getElementById('pdInfoLabel').textContent = label;
@@ -295,10 +298,24 @@ function openProductModal(type, id, name, label, price, imgUrl, desc, stars, sto
   } else stockEl.style.display = 'none';
 
   const imgBox = document.getElementById('pdImgBox');
+  imgBox.replaceChildren();
   if (imgUrl) {
-    imgBox.innerHTML = `<img src="${imgUrl}" alt="${name}" onerror="this.parentElement.innerHTML='<div class=pd-img-placeholder>💐</div>'">`;
+    const image = document.createElement('img');
+    image.src = imgUrl;
+    image.alt = name;
+    image.decoding = 'async';
+    image.addEventListener('error', () => {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'pd-img-placeholder';
+      placeholder.textContent = '💐';
+      imgBox.replaceChildren(placeholder);
+    }, { once: true });
+    imgBox.appendChild(image);
   } else {
-    imgBox.innerHTML = '<div class="pd-img-placeholder">💐</div>';
+    const placeholder = document.createElement('div');
+    placeholder.className = 'pd-img-placeholder';
+    placeholder.textContent = '💐';
+    imgBox.appendChild(placeholder);
   }
 
   // Reset qty and hide flow panel
@@ -306,6 +323,7 @@ function openProductModal(type, id, name, label, price, imgUrl, desc, stars, sto
   document.getElementById('pdFlowPanel').style.display = 'none';
 
   const buyBtn = document.getElementById('pdBuyBtn');
+  buyBtn.style.display = '';
   if (type === 'flower') {
     buyBtn.textContent = '🌹 Diseñar mi ramo';
     buyBtn.onclick = () => { window.location.href = '/bouquet/design/'; };
@@ -322,20 +340,22 @@ function openProductModal(type, id, name, label, price, imgUrl, desc, stars, sto
     openGc();
   };
 
-  // Hide main page content, show detail section
-  document.querySelectorAll('.tabs-wrap, .section, .banner-wrap, .services-bg, .about-strip').forEach(el => el.style.display = 'none');
+  // Focus the product detail without losing the previous catalog position.
+  document.body.classList.add('product-detail-open');
   const pdSec = document.getElementById('pdSection');
   pdSec.classList.add('visible');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  requestAnimationFrame(() => {
+    pdSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('pdInfoName').focus({ preventScroll: true });
+  });
 }
 
 function closePdSection() {
   document.getElementById('pdSection').classList.remove('visible');
-  document.querySelectorAll('.tabs-wrap, .section, .banner-wrap, .services-bg, .about-strip').forEach(el => el.style.display = '');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.body.classList.remove('product-detail-open');
+  requestAnimationFrame(() => window.scrollTo({ top: _homeScrollY, behavior: 'smooth' }));
 }
 
-let _pdQty = 1;
 function pdChangeQty(delta) {
   _pdQty = Math.max(1, _pdQty + delta);
   document.getElementById('pdQtyNum').textContent = _pdQty;
@@ -351,7 +371,7 @@ function hidePdFlowPanel() {
 
 function goToServices() {
   document.getElementById('pdSection').classList.remove('visible');
-  document.querySelectorAll('.tabs-wrap, .section, .banner-wrap, .services-bg, .about-strip').forEach(el => el.style.display = '');
+  document.body.classList.remove('product-detail-open');
   setTimeout(() => {
     const sec = document.getElementById('section-servicios');
     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });

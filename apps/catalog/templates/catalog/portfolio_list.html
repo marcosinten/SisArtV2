@@ -54,7 +54,7 @@
                 <tr style="border-bottom: 1px solid #f9f0f0;">
                     <td style="padding: 16px; width: 80px;">
                         {% if item.image %}
-                            <img src="{{ item.image.url }}" alt="{{ item.title }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                            <img src="{{ item.image.url }}" alt="{{ item.title }}" style="width: 50px; height: 50px; object-fit: cover; object-position: center top; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
                         {% else %}
                             <div style="width: 50px; height: 50px; background: #f0f0f0; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--muted);"><i data-lucide="image" style="width: 20px;"></i></div>
                         {% endif %}

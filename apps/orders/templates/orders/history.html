@@ -7,7 +7,11 @@
 <style>
     .order-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(201, 125, 125, 0.12) !important; }
     .btn-detail-order:hover { background: var(--rose) !important; color: white !important; border-color: var(--rose) !important; transform: scale(1.03); }
-    .order-card-img-wrap:hover img { transform: scale(1.08); }
+    .order-card-img-wrap { overflow: hidden; }
+    .order-card-img-wrap img { object-position: center top; transform-origin: center top; }
+    @media (hover: hover) and (pointer: fine) {
+        .order-card-img-wrap:hover img { transform: scale(1.08); }
+    }
 </style>
 <div class="container py-5" style="max-width: 1200px; margin: 0 auto; padding: 40px 20px;">
     <header class="mb-5" style="margin-bottom: 30px; text-align: center;">
@@ -45,7 +49,7 @@
             {% for order in orders %}
                 <div class="order-card" style="background: white; border: 1px solid var(--blush); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.3s, box-shadow 0.3s;">
                     <!-- Image Area -->
-                    <div style="width: 100%; height: 220px; background: #fcf9f5; position: relative; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center;">
+                    <div class="order-card-img-wrap" style="width: 100%; height: 220px; background: #fcf9f5; position: relative; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center;">
                         {% if order.item_image %}
                             <img src="{{ order.item_image.url }}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s;">
                         {% elif order.bouquet_image %}

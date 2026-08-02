@@ -16,7 +16,7 @@
             {% for item in bouquet.items.all %}
                 <div style="background: var(--cream); padding: 16px; border-radius: 12px; text-align: center;">
                     {% if item.flower.image %}
-                        <img src="{{ item.flower.image.url }}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 50%; margin-bottom: 8px;">
+                        <img src="{{ item.flower.image.url }}" style="width: 60px; height: 60px; object-fit: cover; object-position: center top; border-radius: 50%; margin-bottom: 8px;">
                     {% endif %}
                     <div style="font-size: 0.85rem; font-weight: 600;">{{ item.flower.name }}</div>
                     <div style="font-size: 0.75rem; color: var(--muted);">${{ item.price_snapshot }}</div>
@@ -27,8 +27,8 @@
 
     <div style="background: var(--text); color: white; padding: 32px; border-radius: 20px;">
         {% if bouquet.order.bouquet_image %}
-        <div style="text-align: center; margin-bottom: 24px; padding: 16px; background: white; border-radius: 12px;">
-            <img src="{{ bouquet.order.bouquet_image.url }}" alt="Imagen del Ramo" style="width: 100%; max-height: 250px; object-fit: contain;">
+        <div style="height: 250px; margin-bottom: 24px; background: white; border-radius: 12px; overflow: hidden;">
+            <img src="{{ bouquet.order.bouquet_image.url }}" alt="Imagen del Ramo" style="width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;">
         </div>
         {% endif %}
         

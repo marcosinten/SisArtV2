@@ -34,19 +34,19 @@
 </div>
 
 <!-- ── PRODUCT DETAIL SECTION (breadcrumb) ── -->
-<div id="pdSection">
-  <div class="pd-breadcrumb">
-    <span onclick="closePdSection()">Inicio</span>
+<div id="pdSection" aria-labelledby="pdInfoName">
+  <nav class="pd-breadcrumb" aria-label="Migas de pan">
+    <button type="button" class="pd-breadcrumb-link" onclick="closePdSection()">Inicio</button>
     <span class="sep" id="pdSep2" style="display:none">›</span>
-    <span id="pdBreadcrumbMid" style="display:none; color:var(--muted); cursor:pointer" onclick="goToServices()"></span>
+    <button type="button" class="pd-breadcrumb-link" id="pdBreadcrumbMid" style="display:none" onclick="goToServices()"></button>
     <span class="sep">›</span>
-    <span id="pdBreadcrumbLabel" style="color:var(--text);font-weight:600">Producto</span>
-  </div>
+    <span id="pdBreadcrumbLabel" aria-current="page">Producto</span>
+  </nav>
   <div class="pd-layout">
     <div class="pd-img-box" id="pdImgBox"></div>
-    <div>
+    <div class="pd-info">
       <div class="pd-info-label" id="pdInfoLabel"></div>
-      <h1 class="pd-info-name" id="pdInfoName"></h1>
+      <h1 class="pd-info-name" id="pdInfoName" tabindex="-1"></h1>
       <div class="pd-info-stars" id="pdInfoStars" style="display:none"></div>
       <div class="pd-info-price" id="pdInfoPrice"></div>
       <p class="pd-info-desc" id="pdInfoDesc" style="display:none"></p>
@@ -55,27 +55,27 @@
       <!-- CANTIDAD -->
       <div class="pd-qty-row" id="pdQtyRow">
         <span class="pd-qty-label">Cantidad:</span>
-        <button class="pd-qty-btn" onclick="pdChangeQty(-1)">&#x2212;</button>
-        <span class="pd-qty-num" id="pdQtyNum">1</span>
-        <button class="pd-qty-btn" onclick="pdChangeQty(1)">&#x2B;</button>
+        <button type="button" class="pd-qty-btn" aria-label="Reducir cantidad" onclick="pdChangeQty(-1)">&#x2212;</button>
+        <span class="pd-qty-num" id="pdQtyNum" aria-live="polite">1</span>
+        <button type="button" class="pd-qty-btn" aria-label="Aumentar cantidad" onclick="pdChangeQty(1)">&#x2B;</button>
       </div>
 
       <!-- COMPRAR AHORA -->
-      <button class="pd-buy-btn" id="pdBuyBtn">Comprar ahora</button>
+      <button type="button" class="pd-buy-btn" id="pdBuyBtn">Comprar ahora</button>
 
       <!-- PANEL DE ELECCION (oculto hasta hacer clic) -->
       <div class="pd-flow-panel" id="pdFlowPanel" style="display:none">
         <p class="pd-flow-title">¿Cómo quieres continuar?</p>
-        <button class="pd-flow-guest" id="pdFlowGuest">
+        <button type="button" class="pd-flow-guest" id="pdFlowGuest">
           🛍️ Continuar como invitado
         </button>
         <a href="/login/?next=/" class="pd-flow-login">
           🔓 Iniciar sesión
         </a>
-        <button class="pd-flow-cancel" onclick="hidePdFlowPanel()">Cancelar</button>
+        <button type="button" class="pd-flow-cancel" onclick="hidePdFlowPanel()">Cancelar</button>
       </div>
 
-      <button class="pd-back-btn" onclick="closePdSection()">← Volver al inicio</button>
+      <button type="button" class="pd-back-btn" onclick="closePdSection()">← Volver al inicio</button>
     </div>
   </div>
 </div>
@@ -184,7 +184,7 @@
                 ${{ bouquet.price|floatformat:2 }}
               {% endif %}
             </div>
-            <button class="card-info-btn" onclick="openProductModal('predesigned',{{ bouquet.id }},'{{ bouquet.name|escapejs }}','Ramo Catálogo','{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ bouquet.price|floatformat:2 }}{% endif %}','{% if bouquet.image %}{{ bouquet.image.url }}{% endif %}','{{ bouquet.description|escapejs }}','','{{ bouquet.stock }}')">
+            <button type="button" class="card-info-btn" aria-label="Ver detalles de {{ bouquet.name }}" onclick="openProductModal('predesigned',{{ bouquet.id }},'{{ bouquet.name|escapejs }}','Ramo Catálogo','{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ bouquet.price|floatformat:2 }}{% endif %}','{% if bouquet.image %}{{ bouquet.image.url }}{% endif %}','{{ bouquet.description|escapejs }}','','{{ bouquet.stock }}')">
               Más información
             </button>
         </div>
