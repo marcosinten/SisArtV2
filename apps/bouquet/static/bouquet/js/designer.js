@@ -352,6 +352,7 @@ function add(flowerData) {
         instanceNumber,
         el: container,
         tier,
+        visualTopOffset: mobileTopOffset,
         data: flowerData,
         x: 0,
         y: 0,
@@ -413,28 +414,49 @@ function getLogicalLimits(targetTier) {
     return { minS: Number(minS.toFixed(2)), maxS: Number(maxS.toFixed(2)) };
 }
 
+function getLogicalFlowerTop(state, stageHeight) {
+    const visualOffset = stageHeight * Number(state.visualTopOffset || 0) / 100;
+    return state.el.offsetTop + state.y - visualOffset;
+}
+
+function respectsLowerLayerBoundary(currentTop, nextTop, boundary) {
+    if (boundary === null) return true;
+    if (currentTop < boundary) return nextTop > currentTop;
+    return nextTop >= boundary;
+}
+
+function respectsUpperLayerBoundary(currentTop, nextTop, boundary) {
+    if (boundary === null) return true;
+    if (currentTop > boundary) return nextTop < currentTop;
+    return nextTop <= boundary;
+}
+
 function checkPositionConstraints(state, deltaY) {
-    const currentTop = state.el.offsetTop + state.y;
+    const stage = document.getElementById('stage');
+    if (!stage) return true;
+    const currentTop = getLogicalFlowerTop(state, stage.clientHeight);
+    const nextTop = currentTop + deltaY;
     const tops = { l: [], m: [], s: [] };
     flowers.forEach(flower => {
-        if (flower.el !== state.el) tops[flower.tier].push(flower.el.offsetTop + flower.y);
+        if (flower.el !== state.el) tops[flower.tier].push(getLogicalFlowerTop(flower, stage.clientHeight));
     });
     const minOf = values => values.length ? Math.min(...values) : null;
     const maxOf = values => values.length ? Math.max(...values) : null;
 
     if (state.tier === 'l') {
         const minMedium = minOf(tops.m);
-        if (minMedium !== null && currentTop + deltaY > minMedium - 15) return false;
+        return respectsUpperLayerBoundary(currentTop, nextTop, minMedium === null ? null : minMedium - 15);
     } else if (state.tier === 'm') {
         const maxLarge = maxOf(tops.l);
         const minSmall = minOf(tops.s);
-        if (maxLarge !== null && currentTop + deltaY < maxLarge + 15) return false;
-        if (minSmall !== null && currentTop + deltaY > minSmall - 15) return false;
+        const lowerBoundary = maxLarge === null ? null : maxLarge + 15;
+        const upperBoundary = minSmall === null ? null : minSmall - 15;
+        return respectsLowerLayerBoundary(currentTop, nextTop, lowerBoundary)
+            && respectsUpperLayerBoundary(currentTop, nextTop, upperBoundary);
     } else {
         const maxMedium = maxOf(tops.m);
-        if (maxMedium !== null && currentTop + deltaY < maxMedium + 15) return false;
+        return respectsLowerLayerBoundary(currentTop, nextTop, maxMedium === null ? null : maxMedium + 15);
     }
-    return true;
 }
 
 function transform(state) {
