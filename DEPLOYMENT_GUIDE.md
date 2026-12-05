@@ -39,7 +39,7 @@ Agrega estas 4 variables principales en la pestaña **Environment**:
 | Key / Clave | Value / Valor |
 |---|---|
 | `DJANGO_ENV` | `production` |
-| `CLOUDINARY_URL` | `cloudinary://515527241573746:muZr4eFOsOpYuF282hoss3MFFHg@dzfovowgt` |
+| `CLOUDINARY_URL` | *(Pega tu `CLOUDINARY_URL` desde el panel de Cloudinary)* |
 | `DJANGO_SECRET_KEY` | *(Ingresa una clave secreta larga y aleatoria)* |
 | `DATABASE_URL` | *(Pega la URL de tu PostgreSQL en Render o Supabase)* |
 | `ALLOWED_HOSTS` | `.onrender.com` |

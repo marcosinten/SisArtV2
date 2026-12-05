@@ -38,3 +38,10 @@ El sistema se organiza en aplicaciones Django desacopladas:
 -   **Iconografía**: Lucide Icons.
 -   **Procesamiento de Imágenes**: Pillow (PIL).
 -   **Interconectividad**: API de WhatsApp Business (formato URL).
+
+## Equipo
+
+Proyecto académico desarrollado en equipo en la UNEMI.
+
+- **Samira** ([gely25](https://github.com/gely25)): desarrollo de la aplicación.
+- **Marcos Chulde** ([marcosinten](https://github.com/marcosinten)): despliegue en producción en Render, archivos estáticos con WhiteNoise, imágenes en Cloudinary y envío de correos, además del diseño de interfaces.
