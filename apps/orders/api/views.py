@@ -20,6 +20,7 @@ class OrderCreateView(View):
         flowers_data = data.get('flowers', [])
         wrap_data = data.get('wrap_data')
         coupon_code = data.get('coupon_code')
+        wrapper_id = data.get('wrapper_id')
 
         if not user and not guest_data:
             return JsonResponse({'error': 'Se requieren datos de invitado o estar logueado.'}, status=400)
@@ -32,7 +33,8 @@ class OrderCreateView(View):
                 size_code=size_code,
                 flowers_data=flowers_data,
                 wrap_data=wrap_data,
-                coupon_code=coupon_code
+                coupon_code=coupon_code,
+                wrapper_id=wrapper_id
             )
             return JsonResponse({
                 'id': order.id,

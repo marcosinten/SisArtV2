@@ -27,6 +27,10 @@ urlpatterns = [
     path('flowers/update-prices/', views.BulkPriceUpdateView.as_view(), name='price_update'),
 
     # Portfolio
+    path('wrappers/', views.WrapperListView.as_view(), name='wrapper_list'),
+    path('wrappers/add/', views.WrapperCreateView.as_view(), name='wrapper_create'),
+    path('wrappers/<int:pk>/edit/', views.WrapperUpdateView.as_view(), name='wrapper_update'),
+    path('wrappers/<int:pk>/delete/', views.WrapperDeleteView.as_view(), name='wrapper_delete'),
     path('portfolio/', views.PortfolioItemListView.as_view(), name='portfolio_list'),
     path('portfolio/add/', views.PortfolioItemCreateView.as_view(), name='portfolio_create'),
     path('portfolio/<int:pk>/edit/', views.PortfolioItemUpdateView.as_view(), name='portfolio_update'),

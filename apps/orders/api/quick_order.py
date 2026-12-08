@@ -116,14 +116,14 @@ class QuickOrderCreateView(View):
         client_name = user.get_full_name() if user else (guest_data.get('name', 'Invitado') if guest_data else 'Invitado')
         
         size_name = product.size.name if product_type == 'predesigned' and hasattr(product, 'size') and product.size else ''
-        size_line = f"\n  Tamano: {size_name}" if size_name else ''
+        size_line = f"\n  Tamaño: {size_name}" if size_name else ''
 
         whatsapp_msg = (
-            f"Hola, soy {client_name} y me gustaria confirmar mi pedido.\n\n"
+            f"Hola, soy {client_name} y me gustaría confirmar mi pedido.\n\n"
             f"*{note}*{size_line}\n"
             f"  Cantidad: {quantity}\n"
             f"  Total: ${total_order_amount:.2f}\n\n"
-            f"Mi numero de pedido es el *#{order.id}*. Me podrias confirmar el pedido, por favor?"
+            f"Mi número de pedido es el *#{order.id}*. ¿Me podrías confirmar el pedido, por favor?"
         )
 
         return JsonResponse({

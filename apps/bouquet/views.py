@@ -1,7 +1,7 @@
 from django.views.generic import TemplateView, ListView, DetailView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin
-from apps.catalog.models import Flower, BouquetSize
+from apps.catalog.models import Flower, BouquetSize, Wrapper
 from apps.catalog.views import SellerRequiredMixin
 from .models import Bouquet
 
@@ -12,6 +12,7 @@ class BouquetDesignView(TemplateView):
         context = super().get_context_data(**kwargs)
         context['flowers'] = Flower.objects.filter(is_active=True).order_by('id')
         context['sizes'] = BouquetSize.objects.all()
+        context['wrappers'] = Wrapper.objects.filter(is_active=True)
         # Pasar whatsapp_number si existe en settings
         from django.conf import settings
         context['whatsapp_number'] = getattr(settings, 'WHATSAPP_NUMBER', '')

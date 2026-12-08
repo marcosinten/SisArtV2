@@ -268,3 +268,41 @@ class PortfolioItemDeleteView(LoginRequiredMixin, SellerRequiredMixin, DeleteVie
     model = PortfolioItem
     template_name = 'catalog/portfolio_confirm_delete.html'
     success_url = reverse_lazy('catalog:portfolio_list')
+
+
+# ── Envolturas ──────────────────────────────────────────────────────────────
+from django.contrib import messages
+from .forms import WrapperForm
+from .models import Wrapper
+
+
+class WrapperListView(LoginRequiredMixin, SellerRequiredMixin, ListView):
+    model = Wrapper
+    template_name = 'catalog/wrapper_list.html'
+    context_object_name = 'wrappers'
+
+
+class WrapperEditMixin(LoginRequiredMixin, SellerRequiredMixin):
+    model = Wrapper
+    form_class = WrapperForm
+    template_name = 'catalog/wrapper_form.html'
+    success_url = reverse_lazy('catalog:wrapper_list')
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f'Envoltura «{self.object.name}» guardada.')
+        return response
+
+
+class WrapperCreateView(WrapperEditMixin, CreateView):
+    pass
+
+
+class WrapperUpdateView(WrapperEditMixin, UpdateView):
+    pass
+
+
+class WrapperDeleteView(LoginRequiredMixin, SellerRequiredMixin, DeleteView):
+    model = Wrapper
+    template_name = 'catalog/wrapper_confirm_delete.html'
+    success_url = reverse_lazy('catalog:wrapper_list')

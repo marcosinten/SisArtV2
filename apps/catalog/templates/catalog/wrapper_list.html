@@ -1,0 +1,60 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Envolturas — Sisart{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/wrappers.css' %}?v={{ ASSET_V }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="wr-page">
+  <header class="wr-head">
+    <div>
+      <p class="sis-eyebrow">Diseñador de ramos</p>
+      <h1>Envolturas</h1>
+      <p class="wr-lead">Las fundas que tus clientes pueden elegir para su ramo. Sube una foto del ramo envuelto: el fondo se quita solo y tú pones el precio.</p>
+    </div>
+    <a href="{% url 'catalog:wrapper_create' %}" class="sis-btn sis-btn--primary"><i data-lucide="plus"></i> Nueva envoltura</a>
+  </header>
+
+  {% if messages %}
+  <div class="wr-messages" role="status">
+    {% for message in messages %}<p class="wr-msg"><i data-lucide="check-circle"></i> {{ message }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="wr-grid">
+    {% for w in wrappers %}
+    <article class="wr-card{% if not w.is_active %} is-off{% endif %}">
+      <a class="wr-card-img" href="{% url 'catalog:wrapper_update' w.pk %}" aria-label="Editar {{ w.name }}">
+        {% if w.image %}
+          <img src="{{ w.image.url }}" alt="" loading="lazy">
+        {% else %}
+          <img src="{% static 'bouquet/img/envoltura.png' %}" alt="" loading="lazy">
+        {% endif %}
+        {% if not w.is_active %}<span class="wr-badge">Oculta</span>{% endif %}
+        {% if w.is_classic %}<span class="wr-badge wr-badge--leaf">Incluida</span>{% endif %}
+      </a>
+      <div class="wr-card-body">
+        <div>
+          <h2>{{ w.name }}</h2>
+          <p class="wr-price">{% if w.price %}${{ w.price|floatformat:2 }}{% else %}Sin costo{% endif %}</p>
+        </div>
+        <div class="wr-card-actions">
+          <a href="{% url 'catalog:wrapper_update' w.pk %}" class="sis-btn sis-btn--light" aria-label="Editar {{ w.name }}"><i data-lucide="edit-2"></i> Editar</a>
+          <a href="{% url 'catalog:wrapper_delete' w.pk %}" class="wr-icon-btn" aria-label="Eliminar {{ w.name }}"><i data-lucide="trash-2"></i></a>
+        </div>
+      </div>
+    </article>
+    {% empty %}
+    <div class="wr-empty">
+      <i data-lucide="gift"></i>
+      <h2>Aún no hay envolturas</h2>
+      <p>Sube la foto de un ramo envuelto para que tus clientes puedan elegirlo.</p>
+      <a href="{% url 'catalog:wrapper_create' %}" class="sis-btn sis-btn--primary"><i data-lucide="plus"></i> Nueva envoltura</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

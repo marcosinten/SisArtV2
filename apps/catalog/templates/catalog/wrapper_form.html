@@ -1,0 +1,140 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Editar envoltura{% else %}Nueva envoltura{% endif %} — Sisart{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/wrappers.css' %}?v={{ ASSET_V }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="wr-page">
+  <header class="wr-head">
+    <div>
+      <a href="{% url 'catalog:wrapper_list' %}" class="sis-link wr-back">← Envolturas</a>
+      <h1>{% if object %}{{ object.name }}{% else %}Nueva envoltura{% endif %}</h1>
+    </div>
+  </header>
+
+  <form method="post" enctype="multipart/form-data" id="wrapperForm" class="wr-editor" novalidate
+        data-classic="{% if object and object.is_classic %}1{% else %}0{% endif %}"
+        data-cutout="{% if object.cutout %}{{ object.cutout.url }}{% endif %}"
+        data-classic-src="{% static 'bouquet/img/envoltura.png' %}"
+        data-static="{% get_static_prefix %}">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="wr-error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+    {% endif %}
+
+    <!-- 1 · FOTO -->
+    <section class="wr-panel wr-photo" aria-labelledby="stepPhoto" {% if object and object.is_classic %}hidden{% endif %}>
+      <h2 id="stepPhoto"><span class="wr-step">1</span> Foto sin fondo</h2>
+
+      <label class="wr-drop" id="wrDrop" for="wrFile">
+        <input type="file" id="wrFile" accept="image/*">
+        <i data-lucide="upload-cloud"></i>
+        <strong>{% if object.cutout %}Cambiar la foto{% else %}Sube la foto del ramo envuelto{% endif %}</strong>
+        <span>Ramo centrado, con buena luz y algo de margen alrededor. El fondo se quita en tu navegador, sin costo.</span>
+      </label>
+
+      <div class="wr-progress" id="wrProgress" hidden aria-live="polite">
+        <div class="wr-progress-bar"><span id="wrProgressBar"></span></div>
+        <p id="wrProgressText">Preparando…</p>
+      </div>
+
+      <div class="wr-canvas-wrap" id="wrCanvasWrap" hidden>
+        <canvas id="wrCanvas" aria-label="Recorte de la envoltura. Pinta encima para borrar o restaurar."></canvas>
+        <span class="wr-brush-cursor" id="wrCursor" aria-hidden="true"></span>
+      </div>
+
+      <div class="wr-tools" id="wrTools" hidden>
+        <div class="wr-seg" role="radiogroup" aria-label="Herramienta">
+          <button type="button" class="is-on" data-tool="erase" role="radio" aria-checked="true"><i data-lucide="eraser"></i> Borrar</button>
+          <button type="button" data-tool="restore" role="radio" aria-checked="false"><i data-lucide="magic-wand"></i> Restaurar</button>
+        </div>
+        <label class="wr-range">
+          <span>Pincel</span>
+          <input type="range" id="wrBrush" min="6" max="120" value="36">
+        </label>
+        <button type="button" class="sis-btn sis-btn--light" id="wrUndo" disabled><i data-lucide="arrow-left"></i> Deshacer</button>
+      </div>
+      <p class="wr-hint" id="wrToolHint" hidden>Pinta sobre los restos que sobren para borrarlos. Con «Restaurar» recuperas partes de la funda que se hayan borrado de más.</p>
+      <button type="button" class="wr-skip" id="wrSkip" hidden>Mi imagen ya no tiene fondo: usarla tal cual</button>
+
+      <input type="file" name="cutout_file" id="wrCutoutInput" hidden>
+      {% if form.cutout_file.errors %}<p class="wr-field-error">{{ form.cutout_file.errors.0 }}</p>{% endif %}
+    </section>
+
+    <!-- 2 · AJUSTE EN EL RAMO -->
+    <section class="wr-panel wr-fit" aria-labelledby="stepFit">
+      <h2 id="stepFit"><span class="wr-step">{% if object and object.is_classic %}1{% else %}2{% endif %}</span> Cómo se verá en el ramo</h2>
+      <div class="wr-stage" id="wrStage" aria-hidden="true">
+        <canvas class="wr-layer wr-back" id="wrBack" width="400" height="600"></canvas>
+        <div class="wr-flowers">
+          <img src="{% static 'img/hero/girasol.webp' %}" alt="" style="--x:44%;--y:25%;--r:-10deg">
+          <img src="{% static 'img/hero/tulipan.webp' %}" alt="" style="--x:56%;--y:24%;--r:9deg">
+          <img src="{% static 'img/hero/normal.webp' %}" alt="" style="--x:38%;--y:33%;--r:-22deg">
+          <img src="{% static 'img/hero/lirio.webp' %}" alt="" style="--x:62%;--y:33%;--r:20deg">
+          <img src="{% static 'img/hero/cayena.webp' %}" alt="" style="--x:50%;--y:36%;--r:0deg">
+        </div>
+        <canvas class="wr-layer wr-front" id="wrFront" width="400" height="600"></canvas>
+        <p class="wr-stage-empty" id="wrStageEmpty">Sube una foto para ver la vista previa</p>
+      </div>
+
+      <div class="wr-sliders">
+        <label class="wr-range" data-photo-only>
+          <span>Tamaño <output id="oScale"></output></span>
+          {{ form.scale }}
+        </label>
+        <label class="wr-range" data-photo-only>
+          <span>Altura <output id="oOffset"></output></span>
+          {{ form.offset_y }}
+        </label>
+        <label class="wr-range">
+          <span>Solapa delantera <output id="oTop"></output></span>
+          {{ form.front_top }}
+        </label>
+        <label class="wr-range">
+          <span>Profundidad de la V <output id="oDip"></output></span>
+          {{ form.front_dip }}
+        </label>
+      </div>
+      <p class="wr-hint">La solapa delantera tapa los tallos de las flores. Súbela o bájala hasta que las flores parezcan salir de la funda.</p>
+    </section>
+
+    <!-- 3 · DATOS -->
+    <section class="wr-panel wr-data" aria-labelledby="stepData">
+      <h2 id="stepData"><span class="wr-step">{% if object and object.is_classic %}2{% else %}3{% endif %}</span> Nombre y precio</h2>
+      <div class="wr-fields">
+        <label class="wr-field">
+          <span>Nombre</span>
+          {{ form.name }}
+          {% if form.name.errors %}<span class="wr-field-error">{{ form.name.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="wr-field">
+          <span>Precio (USD)</span>
+          <span class="wr-money">$ {{ form.price }}</span>
+          {% if form.price.errors %}<span class="wr-field-error">{{ form.price.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="wr-field">
+          <span>Orden en la lista</span>
+          {{ form.order }}
+        </label>
+        <label class="wr-check">
+          {{ form.is_active }}
+          <span>Visible para los clientes</span>
+        </label>
+      </div>
+      <div class="wr-submit">
+        <a href="{% url 'catalog:wrapper_list' %}" class="sis-btn sis-btn--light">Cancelar</a>
+        <button type="submit" class="sis-btn sis-btn--primary sis-btn--lg" id="wrSave"><i data-lucide="check"></i> Guardar envoltura</button>
+      </div>
+    </section>
+  </form>
+</div>
+{% endblock %}
+
+{% block dash_external_js %}
+<script type="module" src="{% static 'js/wrapper_editor.js' %}?v={{ ASSET_V }}"></script>
+{% endblock %}

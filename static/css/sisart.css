@@ -73,8 +73,13 @@ img, svg, video { max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { -webkit-user-select: none; user-select: none; }
 
-/* Títulos: Playfair en itálica, siempre igual */
+/* Neutraliza los globales del diseñador antiguo (styles.css): header centrado
+   con borde y h1 en Cinzel 24 px con espaciado, que se colaban en todo el panel */
+header { text-align: left; padding: 0; border-bottom: 0; }
+
+/* Títulos: Playfair, siempre igual */
 h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 3.4vw, 2.5rem); line-height: 1.12; }
 p { text-wrap: pretty; }
 
 ::selection { background: var(--blush); color: var(--text); }

@@ -3,14 +3,14 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 import base64
 import uuid
-from apps.catalog.models import Flower, BouquetSize
+from apps.catalog.models import Flower, BouquetSize, Wrapper
 from apps.bouquet.models import Bouquet, BouquetItem
 from apps.discounts.models import Coupon
 from apps.orders.models import Order
 from django.conf import settings
 from decimal import Decimal
 
-def create_order(request, *, user=None, guest_data=None, size_code, flowers_data, wrap_data=None, coupon_code=None):
+def create_order(request, *, user=None, guest_data=None, size_code, flowers_data, wrap_data=None, coupon_code=None, wrapper_id=None):
     """
     Orchestrates the order creation process with server-side price validation.
     """
@@ -58,9 +58,25 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
                 + "."
             )
 
+    # 2.5 Envoltura: debe existir y estar visible. Sin elección se usa la primera activa.
+    wrappers = Wrapper.objects.filter(is_active=True)
+    if wrapper_id not in (None, ''):
+        try:
+            wrapper = wrappers.get(pk=int(wrapper_id))
+        except (Wrapper.DoesNotExist, ValueError, TypeError):
+            raise ValidationError("La envoltura elegida ya no está disponible. Elige otra, por favor.")
+    else:
+        wrapper = wrappers.first()
+
     with transaction.atomic():
         # 3. Create Bouquet
-        bouquet = Bouquet.objects.create(size=size, user=user)
+        bouquet = Bouquet.objects.create(
+            size=size,
+            user=user,
+            wrapper=wrapper,
+            wrapper_name=wrapper.name if wrapper else '',
+            wrapper_price=wrapper.price if wrapper else Decimal('0.00'),
+        )
         
         total_flowers_price = Decimal('0.00')
         for f_data in flowers_data:
@@ -81,7 +97,7 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
             )
             total_flowers_price += flower.price
         
-        bouquet.total_price = size.base_price + total_flowers_price
+        bouquet.total_price = size.base_price + total_flowers_price + bouquet.wrapper_price
         bouquet.save()
 
         # 4. Handle Discount/Coupon Logic
@@ -185,17 +201,22 @@ def _generate_whatsapp_message(request, order):
         f"  - {name}: {count}" for name, count in flower_counts.items()
     )
 
+    wrapper_line = ''
+    if order.bouquet and order.bouquet.wrapper_name:
+        wrapper_line = f"  - Envoltura: {order.bouquet.wrapper_name} (${order.bouquet.wrapper_price:.2f})\n"
+
     price_lines = f"  Subtotal: ${order.total_amount:.2f}"
     if order.discount_amount > 0:
         price_lines += f"\n  Descuento: -${order.discount_amount:.2f}"
-    price_lines += f"\n  Total Final: ${order.final_amount:.2f}"
+    price_lines += f"\n  Total: ${order.final_amount:.2f}"
 
     msg = (
-        f"Hola, soy {client_name} y me gustaria confirmar mi pedido.\n\n"
-        f"*Ramo Personalizado - Tamano {size_name}*\n"
-        f"{flower_lines}\n\n"
+        f"Hola, soy {client_name} y me gustaría confirmar mi pedido.\n\n"
+        f"*Ramo personalizado · Tamaño {size_name}*\n"
+        f"{flower_lines}\n"
+        f"{wrapper_line}\n"
         f"{price_lines}\n\n"
-        f"Mi numero de pedido es el *#{order.id}*. Me podrias confirmar el pedido, por favor?"
+        f"Mi número de pedido es el *#{order.id}*. ¿Me podrías confirmar el pedido, por favor?"
     )
     return msg
 
@@ -216,8 +237,32 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
         # Light beige background
         base = Image.new('RGBA', (W, H), (253, 249, 244, 255))
 
+        wrapper = getattr(bouquet, 'wrapper', None)
+        front_top = (wrapper.front_top if wrapper else 40) / 100
+        front_dip = (wrapper.front_dip if wrapper else 68) / 100
+
+        # Envoltura subida por el vendedor: se usa tal cual (sin teñir)
+        def get_photo_wrap_layer():
+            if not wrapper or not wrapper.image:
+                return None
+            try:
+                url = getattr(wrapper.image, 'url', '')
+                if url.startswith('http'):
+                    import urllib.request
+                    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                    with urllib.request.urlopen(req, timeout=20) as response:
+                        return Image.open(io.BytesIO(response.read())).convert('RGBA')
+                with wrapper.image.open('rb') as fh:
+                    return Image.open(fh).convert('RGBA')
+            except Exception as exc:
+                print(f"No se pudo cargar la envoltura {wrapper.pk}: {exc}")
+                return None
+
         # Helper to load and process wrap color
         def get_wrap_layer(color_hex):
+            photo = get_photo_wrap_layer()
+            if photo is not None:
+                return photo
             if not color_hex: color_hex = "#e8dfcc"
             
             # The wrapper is a static asset not tracked in media on prod, load it from the static folder locally.
@@ -350,10 +395,10 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
             draw = ImageDraw.Draw(mask)
             w_pts, h_pts = front_img.size
             poly = [
-                (0, h_pts * 0.40),
-                (w_pts * 0.48, h_pts * 0.68),
-                (w_pts * 0.52, h_pts * 0.68),
-                (w_pts, h_pts * 0.40),
+                (0, h_pts * front_top),
+                (w_pts * 0.48, h_pts * front_dip),
+                (w_pts * 0.52, h_pts * front_dip),
+                (w_pts, h_pts * front_top),
                 (w_pts, h_pts),
                 (0, h_pts)
             ]

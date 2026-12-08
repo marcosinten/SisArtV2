@@ -1,0 +1,24 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Eliminar envoltura — Sisart{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/wrappers.css' %}?v={{ ASSET_V }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="wr-page wr-page--narrow">
+  <div class="wr-panel wr-confirm">
+    <span class="wr-confirm-icon"><i data-lucide="trash-2"></i></span>
+    <h1>¿Eliminar «{{ object.name }}»?</h1>
+    <p>Los clientes dejarán de verla en el diseñador. Los pedidos que ya la usaron conservan su nombre y su precio.</p>
+    <p class="wr-hint">Si solo quieres dejar de ofrecerla un tiempo, edítala y desmarca «Visible para los clientes».</p>
+    <form method="post" class="wr-confirm-actions">
+      {% csrf_token %}
+      <a href="{% url 'catalog:wrapper_list' %}" class="sis-btn sis-btn--light">Cancelar</a>
+      <button type="submit" class="sis-btn sis-btn--primary">Eliminar envoltura</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

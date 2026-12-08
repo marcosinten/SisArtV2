@@ -41,6 +41,8 @@ let CONFIG = {
 };
 
 let selectedSizeKey = null;
+let selectedWrapper = null;   // envoltura elegida (ver WRAPPERS en designer.html)
+let pendingWrapperId = null;
 let tier = 'l';
 let total = 0;
 let flowers = [];
@@ -65,6 +67,31 @@ let completionRedirectTimer = null;
 let completionRedirectUrl = null;
 
 const money = value => `$${Number(value || 0).toFixed(2)}`;
+
+// Cambia un precio contando hasta el nuevo valor (≈350 ms). Sin animación si
+// el usuario pidió reducir movimiento.
+function tweenMoney(el, to) {
+    if (!el) return;
+    const target = Number(to || 0);
+    const from = typeof el._sisValue === 'number' ? el._sisValue : target;
+    el._sisValue = target;
+    if (el._sisRaf) cancelAnimationFrame(el._sisRaf);
+    if (from === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.innerText = money(target);
+        return;
+    }
+    const start = performance.now();
+    const step = now => {
+        const t = Math.min(1, (now - start) / 350);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.innerText = money(from + (target - from) * eased);
+        if (t < 1) el._sisRaf = requestAnimationFrame(step);
+    };
+    el.classList.remove('price-bump');
+    void el.offsetWidth;
+    el.classList.add('price-bump');
+    el._sisRaf = requestAnimationFrame(step);
+}
 const isMobileDesigner = () => window.matchMedia('(max-width: 768px)').matches;
 const TIER_ORDER = ['l', 'm', 's'];
 const TIER_NAMES = { l: 'grandes', m: 'medianas', s: 'pequeñas' };
@@ -83,8 +110,12 @@ function getDisplayBasePrice() {
     return preset ? Number(preset.base || 0) : 0;
 }
 
+function getWrapperPrice() {
+    return selectedWrapper ? Number(selectedWrapper.price || 0) : 0;
+}
+
 function getDisplayTotal() {
-    return getDisplayBasePrice() + total;
+    return getDisplayBasePrice() + getWrapperPrice() + total;
 }
 
 function getTierCounts() {
@@ -124,9 +155,152 @@ function getCompositionErrorMessage(validation = getCompositionValidation()) {
 
 function selectSize(key) {
     selectedSizeKey = key;
-    document.querySelectorAll('.sz-card').forEach(card => card.classList.remove('selected'));
-    document.getElementById(`sz-${key}`)?.classList.add('selected');
+    document.querySelectorAll('#sizeScreen .sz-card').forEach(card => {
+        const on = card.id === `sz-${key}`;
+        card.classList.toggle('selected', on);
+        card.setAttribute('aria-checked', String(on));
+    });
     document.getElementById('szConfirmBtn')?.classList.add('ready');
+}
+
+/* ── Envolturas ── */
+const WRAPPER_LIST = (typeof WRAPPERS !== 'undefined' && Array.isArray(WRAPPERS)) ? WRAPPERS : [];
+
+function wrapperImage(wrapper) {
+    return (wrapper && wrapper.img) || (typeof CLASSIC_WRAP_SRC !== 'undefined' ? CLASSIC_WRAP_SRC : '');
+}
+
+function hideScreen(screen, after) {
+    if (!screen) { if (after) after(); return; }
+    screen.classList.add('hide');
+    window.setTimeout(() => {
+        screen.style.display = 'none';
+        screen.hidden = true;
+        if (after) after();
+    }, 450);
+}
+
+function showScreen(screen) {
+    if (!screen) return;
+    screen.hidden = false;
+    screen.style.display = '';
+    screen.classList.add('hide');
+    requestAnimationFrame(() => requestAnimationFrame(() => screen.classList.remove('hide')));
+    document.documentElement.classList.add('size-screen-open');
+    document.body.classList.add('size-screen-open');
+}
+
+function renderWrapperChoices() {
+    const grid = document.getElementById('wrapGrid');
+    if (!grid) return;
+    grid.replaceChildren();
+    WRAPPER_LIST.forEach(wrapper => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'sz-card';
+        card.id = `wr-${wrapper.id}`;
+        card.setAttribute('role', 'radio');
+        card.setAttribute('aria-checked', 'false');
+        card.addEventListener('click', () => selectWrapperChoice(wrapper.id));
+
+        const check = document.createElement('span');
+        check.className = 'sz-check';
+        check.setAttribute('aria-hidden', 'true');
+        if (window.SisIcons) check.appendChild(window.SisIcons.make('check'));
+
+        const visual = document.createElement('span');
+        visual.className = 'sz-visual';
+        visual.setAttribute('aria-hidden', 'true');
+        const img = document.createElement('img');
+        img.src = wrapperImage(wrapper);
+        img.alt = '';
+        img.loading = 'lazy';
+        visual.appendChild(img);
+
+        const name = document.createElement('span');
+        name.className = 'sz-name';
+        name.textContent = wrapper.name;
+        const price = document.createElement('span');
+        price.className = 'sz-price';
+        price.textContent = Number(wrapper.price) > 0 ? `+ ${money(wrapper.price)}` : 'Sin costo';
+
+        card.append(check, visual, name, price);
+        grid.appendChild(card);
+    });
+    const current = selectedWrapper ? selectedWrapper.id : (WRAPPER_LIST[0] && WRAPPER_LIST[0].id);
+    if (current != null) selectWrapperChoice(current);
+}
+
+function selectWrapperChoice(id) {
+    pendingWrapperId = id;
+    document.querySelectorAll('#wrapGrid .sz-card').forEach(card => {
+        const on = card.id === `wr-${id}`;
+        card.classList.toggle('selected', on);
+        card.setAttribute('aria-checked', String(on));
+    });
+    document.getElementById('wrapConfirmBtn')?.classList.add('ready');
+}
+
+function applyWrapper(wrapper) {
+    selectedWrapper = wrapper || null;
+    const stage = document.getElementById('stage');
+    const isPhoto = !!(wrapper && wrapper.img);
+    const src = wrapperImage(wrapper);
+    document.querySelectorAll('#wb .wrap-texture, #wf .wrap-texture').forEach(img => {
+        if (src && img.getAttribute('src') !== src) img.src = src;
+    });
+    stage?.classList.toggle('has-photo-wrap', isPhoto);
+    document.body.classList.toggle('photo-wrap', isPhoto);
+    const front = document.getElementById('wf');
+    if (front) {
+        front.style.setProperty('--ft', `${wrapper ? wrapper.ft : 40}%`);
+        front.style.setProperty('--fd', `${wrapper ? wrapper.fd : 68}%`);
+    }
+    updateWrapperSummaries();
+}
+
+function updateWrapperSummaries() {
+    document.querySelectorAll('[data-wrap-summary]').forEach(box => {
+        box.hidden = !selectedWrapper;
+        if (!selectedWrapper) return;
+        const img = box.querySelector('img');
+        if (img) img.src = wrapperImage(selectedWrapper);
+        const name = box.querySelector('[data-wrap-name]');
+        if (name) name.textContent = selectedWrapper.name;
+        const price = box.querySelector('[data-wrap-price]');
+        if (price) price.textContent = Number(selectedWrapper.price) > 0 ? money(selectedWrapper.price) : 'Sin costo';
+    });
+}
+
+function confirmWrapper() {
+    const wrapper = WRAPPER_LIST.find(w => w.id === pendingWrapperId) || WRAPPER_LIST[0] || null;
+    applyWrapper(wrapper);
+    const firstTime = !designStarted;
+    hideScreen(document.getElementById('wrapScreen'), () => {
+        document.documentElement.classList.remove('size-screen-open');
+        document.body.classList.remove('size-screen-open');
+    });
+    if (firstTime) startDesigning(); else updateUI();
+}
+
+function backToSize() {
+    hideScreen(document.getElementById('wrapScreen'), () => showScreen(document.getElementById('sizeScreen')));
+}
+
+function openWrapperScreen() {
+    if (isFinal) return;
+    renderWrapperChoices();
+    const back = document.getElementById('wrapBackBtn');
+    if (back) back.hidden = designStarted;
+    showScreen(document.getElementById('wrapScreen'));
+}
+
+let designStarted = false;
+function startDesigning() {
+    designStarted = true;
+    renderCatalog();
+    setDesktopInspectorNotice('');
+    updateUI();
 }
 
 function confirmSize() {
@@ -139,18 +313,17 @@ function confirmSize() {
     };
 
     const sizeScreen = document.getElementById('sizeScreen');
-    if (sizeScreen) {
-        sizeScreen.classList.add('hide');
-        window.setTimeout(() => {
-            sizeScreen.style.display = 'none';
-            document.documentElement.classList.remove('size-screen-open');
-            document.body.classList.remove('size-screen-open');
-        }, 800);
+    // Con más de una envoltura disponible, el paso 2 es elegirla
+    if (WRAPPER_LIST.length > 1) {
+        hideScreen(sizeScreen, () => openWrapperScreen());
+        return;
     }
-
-    renderCatalog();
-    setDesktopInspectorNotice('');
-    updateUI();
+    applyWrapper(WRAPPER_LIST[0] || null);
+    hideScreen(sizeScreen, () => {
+        document.documentElement.classList.remove('size-screen-open');
+        document.body.classList.remove('size-screen-open');
+    });
+    startDesigning();
 }
 
 function getSmartWrapBounds() {
@@ -238,7 +411,7 @@ function renderCatalog() {
     const list = document.getElementById('flist');
     if (!list) return;
 
-    const titles = { l: 'CAPA I: GRANDES', m: 'CAPA II: MEDIANAS', s: 'CAPA III: PEQUENAS' };
+    const titles = { l: 'Capa 1 · Flores grandes', m: 'Capa 2 · Flores medianas', s: 'Capa 3 · Flores pequeñas' };
     const title = document.getElementById('catTitle');
     if (title) title.innerText = titles[tier];
 
@@ -250,8 +423,10 @@ function renderCatalog() {
         list.dataset.renderedTier = tier;
 
         FLOWERS.filter(flower => flower.type === tier).forEach(flower => {
-            const card = document.createElement('div');
+            const card = document.createElement('button');
+            card.type = 'button';
             card.className = `fcard${isFull ? ' locked' : ''}`;
+            card.setAttribute('aria-label', `Añadir ${flower.name}, ${money(flower.p)}`);
 
             const image = document.createElement('img');
             image.src = flower.thumb;
@@ -331,7 +506,7 @@ function add(flowerData) {
 
     const angleBadge = document.createElement('div');
     angleBadge.className = 'angle-badge';
-    angleBadge.innerText = '0deg';
+    angleBadge.innerText = '0°';
 
     const touchRing = document.createElement('div');
     touchRing.className = 'mob-touch-ring';
@@ -366,11 +541,13 @@ function add(flowerData) {
     total += Number(flowerData.p);
     if (!isMobileDesigner()) setDesktopInspectorNotice('');
 
-    container.style.setProperty('--sx', '-200px');
-    container.style.setProperty('--sy', '200px');
-    container.style.setProperty('--s', slot.s);
-    container.style.setProperty('--r', `${slot.r}deg`);
-    container.style.animation = 'fly .5s ease-out forwards';
+    // La animación termina exactamente en la escala y el giro finales de la flor
+    // (antes usaba slot.s y al acabar saltaba a state.s).
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    container.style.setProperty('--s', state.s);
+    container.style.setProperty('--r', `${state.baseR + state.r}deg`);
+    transform(state);
+    if (!reduceMotion) container.style.animation = 'sisFlowerIn .56s cubic-bezier(.34, 1.4, .64, 1) both';
 
     window.setTimeout(() => {
         if (!states.has(container)) return;
@@ -378,7 +555,7 @@ function add(flowerData) {
         transform(state);
         if (!isMobileDesigner()) select(container);
         applySmartWrap(true);
-    }, 550);
+    }, reduceMotion ? 0 : 580);
 
     updateUI();
     return state;
@@ -465,7 +642,7 @@ function transform(state) {
     state.el.style.transform = `translate(-50%,-50%) translate(${state.x}px, ${state.y}px) scale(${state.s}) rotate(${state.baseR + state.r}deg)`;
     state.el.style.setProperty('--ring-rot', `${state.r}deg`);
     const badge = state.el.querySelector('.angle-badge');
-    if (badge) badge.innerText = `${Math.round(state.r)}deg`;
+    if (badge) badge.innerText = `${Math.round(state.r)}°`;
 }
 
 function syncScaleUI(state) {
@@ -578,7 +755,7 @@ function updateRotationUI(angle) {
     const value = document.getElementById('rotValText');
     if (dial) dial.style.transform = `rotate(${angle}deg)`;
     if (slider) slider.value = angle;
-    if (value) value.innerText = `${Math.round(angle)}deg`;
+    if (value) value.innerText = `${Math.round(angle)}°`;
     updateArc(angle);
     updateMobileRotationDial(angle);
 }
@@ -618,8 +795,8 @@ function updateMobileRotationDial(angle) {
     progress.setAttribute('d', normalized <= 0.001
         ? 'M20 130'
         : `M20 130 A120 120 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`);
-    value.value = `${Math.round(angle)}deg`;
-    value.textContent = `${Math.round(angle)}deg`;
+    value.value = `${Math.round(angle)}°`;
+    value.textContent = `${Math.round(angle)}°`;
     dial.setAttribute('aria-valuenow', String(Math.round(angle)));
 }
 
@@ -977,8 +1154,7 @@ function confirmDesktopFlowersDeletion() {
 }
 
 function renderDesktopSummary() {
-    const price = document.getElementById('pval');
-    if (price) price.innerText = money(getDisplayTotal());
+    tweenMoney(document.getElementById('pval'), getDisplayTotal());
     const basePrice = document.getElementById('desktopBasePrice');
     if (basePrice) basePrice.innerText = money(getDisplayBasePrice());
     const summary = document.getElementById('sum');
@@ -1271,7 +1447,7 @@ function renderMobFlowerBar() {
     const count = flowers.filter(flower => flower.tier === tier).length;
     const maximum = getMaxForTier(tier);
     const full = count >= maximum;
-    const titles = { l: 'CAPA I - GRANDES', m: 'CAPA II - MEDIANAS', s: 'CAPA III - PEQUENAS' };
+    const titles = { l: 'Capa 1 · Grandes', m: 'Capa 2 · Medianas', s: 'Capa 3 · Pequeñas' };
     const title = document.getElementById('mobDrawerLayerTitle');
     const progress = document.getElementById('mobDrawerLayerProgress');
     if (title) title.innerText = titles[tier];
@@ -1594,13 +1770,13 @@ function renderMobPriceDrawer() {
     const summaryTitle = document.getElementById('mobSummaryTitle');
     const confirmButton = document.getElementById('mobSummaryConfirmBtn');
     const layerNumbers = { l: 1, m: 2, s: 3 };
-    if (summaryTitle) summaryTitle.textContent = `CONFIRMAR CAPA ${layerNumbers[tier]}`;
+    if (summaryTitle) summaryTitle.textContent = `Confirmar capa ${layerNumbers[tier]}`;
     if (confirmButton) confirmButton.textContent = tier === 's' ? 'Confirmar ramo' : 'Confirmar y continuar';
 
     if (!flowers.length) {
         const empty = document.createElement('div');
         empty.className = 'mob-summary-row';
-        empty.textContent = 'Aun no has anadido flores';
+        empty.textContent = 'Aún no has añadido flores';
         list.appendChild(empty);
     } else {
         groupFlowers().forEach(group => {
@@ -1621,8 +1797,7 @@ function renderMobPriceDrawer() {
         });
     }
 
-    const drawerTotal = document.getElementById('mobDrawerTotal');
-    if (drawerTotal) drawerTotal.innerText = money(getDisplayTotal());
+    tweenMoney(document.getElementById('mobDrawerTotal'), getDisplayTotal());
 }
 
 function closeCompletedOrder() {
@@ -1701,7 +1876,7 @@ function finishOrder() {
 
     if (typeof IS_AUTHENTICATED !== 'undefined' && IS_AUTHENTICATED) {
         if (finishButton) {
-            finishButton.innerText = 'PROCESANDO...';
+            finishButton.innerText = 'Procesando…';
             finishButton.style.opacity = '0.7';
             finishButton.style.pointerEvents = 'none';
         }
@@ -1733,7 +1908,7 @@ function hideCheckoutModal() {
     isProcessing = false;
     const finishButton = document.getElementById('finishBtn');
     if (finishButton) {
-        finishButton.innerText = 'FINALIZAR DISENO';
+        finishButton.innerText = 'Finalizar diseño';
         finishButton.style.opacity = '1';
         finishButton.style.pointerEvents = 'auto';
     }
@@ -1786,6 +1961,7 @@ async function processOrder(isGuest, viaWhatsapp = false) {
         : '#e8dfcc';
     const orderData = {
         size_id: selectedSizeKey,
+        wrapper_id: selectedWrapper ? selectedWrapper.id : null,
         flowers: flowersData,
         wrap_data: {
             color: wrapColor,
@@ -1826,7 +2002,7 @@ async function processOrder(isGuest, viaWhatsapp = false) {
         isProcessing = false;
         const finishButton = document.getElementById('finishBtn');
         if (finishButton) {
-            finishButton.innerText = 'FINALIZAR DISENO';
+            finishButton.innerText = 'Finalizar diseño';
             finishButton.style.opacity = '1';
             finishButton.style.pointerEvents = 'auto';
         }
@@ -1835,7 +2011,7 @@ async function processOrder(isGuest, viaWhatsapp = false) {
             const whatsappButton = document.getElementById('btnProcessGuest');
             const systemButton = document.getElementById('btnProcessGuestSystem');
             if (whatsappButton) {
-                whatsappButton.innerText = 'Enviar Pedido (WhatsApp)';
+                whatsappButton.innerText = 'Enviar pedido por WhatsApp';
                 whatsappButton.disabled = false;
             }
             if (systemButton) systemButton.disabled = false;

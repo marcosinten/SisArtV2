@@ -4,7 +4,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 
-from .models import Flower
+from .models import Flower, Wrapper
 
 
 class FlowerForm(forms.ModelForm):
@@ -88,3 +88,105 @@ class FlowerForm(forms.ModelForm):
 
     def clean_image(self):
         return self._clean_image_field("image")
+
+
+class WrapperForm(forms.ModelForm):
+    """Envoltura: el recorte sin fondo llega ya procesado desde el navegador
+    (quitar fondo + borrador). Aquí se valida, se recorta al contorno y se genera
+    la versión normalizada para el lienzo."""
+    MAX_UPLOAD = 12 * 1024 * 1024
+
+    cutout_file = forms.ImageField(required=False, widget=forms.ClearableFileInput(attrs={'accept': 'image/png,image/webp'}))
+
+    class Meta:
+        model = Wrapper
+        fields = ['name', 'price', 'scale', 'offset_y', 'front_top', 'front_dip', 'is_active', 'order']
+        widgets = {
+            'name': forms.TextInput(attrs={'placeholder': 'Ej. Corazones rosa', 'maxlength': 80, 'autocomplete': 'off'}),
+            'price': forms.NumberInput(attrs={'min': 0, 'step': '0.01', 'inputmode': 'decimal'}),
+            'order': forms.NumberInput(attrs={'min': 0, 'step': 1, 'inputmode': 'numeric'}),
+            'scale': forms.NumberInput(attrs={'type': 'range', 'min': 0.6, 'max': 1.4, 'step': 0.01}),
+            'offset_y': forms.NumberInput(attrs={'type': 'range', 'min': -20, 'max': 20, 'step': 0.5}),
+            'front_top': forms.NumberInput(attrs={'type': 'range', 'min': 15, 'max': 70, 'step': 0.5}),
+            'front_dip': forms.NumberInput(attrs={'type': 'range', 'min': 30, 'max': 92, 'step': 0.5}),
+        }
+        labels = {
+            'name': 'Nombre',
+            'price': 'Precio',
+            'is_active': 'Visible para los clientes',
+            'order': 'Orden en la lista',
+        }
+
+    def clean_price(self):
+        price = self.cleaned_data.get('price')
+        if price is not None and price < 0:
+            raise forms.ValidationError('El precio no puede ser negativo.')
+        return price
+
+    def clean(self):
+        cleaned = super().clean()
+        for field, lo, hi in (('scale', 0.4, 1.6), ('offset_y', -30, 30), ('front_top', 10, 80), ('front_dip', 20, 95)):
+            value = cleaned.get(field)
+            if value is not None:
+                cleaned[field] = max(lo, min(hi, value))
+        if cleaned.get('front_top') is not None and cleaned.get('front_dip') is not None \
+                and cleaned['front_dip'] <= cleaned['front_top']:
+            cleaned['front_dip'] = min(95, cleaned['front_top'] + 5)
+        if not self.instance.pk and not cleaned.get('cutout_file'):
+            self.add_error(None, 'Sube la foto del ramo envuelto y espera a que se quite el fondo antes de guardar.')
+        return cleaned
+
+    def clean_cutout_file(self):
+        f = self.cleaned_data.get('cutout_file')
+        if not f:
+            return f
+        if f.size > self.MAX_UPLOAD:
+            raise forms.ValidationError('La imagen pesa demasiado (máximo 12 MB).')
+        from PIL import Image
+        try:
+            f.seek(0)
+            img = Image.open(f)
+            img.load()
+        except Exception:
+            raise forms.ValidationError('No se pudo leer la imagen. Prueba con otra foto.')
+        if 'A' not in img.getbands():
+            raise forms.ValidationError('La imagen no tiene fondo transparente. Quita el fondo antes de guardar.')
+        alpha = img.getchannel('A')
+        if not alpha.point(lambda a: 255 if a > 8 else 0).getbbox():
+            raise forms.ValidationError('La imagen quedó vacía. Restaura parte de la funda con el pincel.')
+        f.seek(0)
+        return f
+
+    def save(self, commit=True):
+        import io
+        from django.core.files.base import ContentFile
+        from PIL import Image
+
+        wrapper = super().save(commit=False)
+        upload = self.cleaned_data.get('cutout_file')
+        geometry_changed = any(k in self.changed_data for k in ('scale', 'offset_y'))
+
+        cutout_img = None
+        if upload:
+            upload.seek(0)
+            cutout_img = Image.open(upload).convert('RGBA')
+            bbox = cutout_img.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+            if bbox:
+                cutout_img = cutout_img.crop(bbox)
+            cutout_img.thumbnail((1400, 1400), Image.LANCZOS)
+            buf = io.BytesIO()
+            cutout_img.save(buf, 'WEBP', quality=92, method=5)
+            wrapper.cutout.save('recorte.webp', ContentFile(buf.getvalue()), save=False)
+        elif wrapper.cutout and (geometry_changed or not wrapper.image):
+            with wrapper.cutout.open('rb') as fh:
+                cutout_img = Image.open(fh).convert('RGBA')
+
+        if cutout_img is not None:
+            canvas = wrapper.normalize(cutout_img, wrapper.scale, wrapper.offset_y)
+            buf = io.BytesIO()
+            canvas.save(buf, 'WEBP', quality=88, method=5)
+            wrapper.image.save('envoltura.webp', ContentFile(buf.getvalue()), save=False)
+
+        if commit:
+            wrapper.save()
+        return wrapper

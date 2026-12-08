@@ -4,6 +4,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'bouquet/css/designer.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'bouquet/css/designer-atelier.css' %}?v={{ ASSET_V }}">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
 
 <script>
@@ -27,6 +28,13 @@
         {% endfor %}
     };
     
+    var WRAPPERS = [
+        {% for w in wrappers %}
+        { id: {{ w.id }}, name: "{{ w.name|escapejs }}", price: {{ w.price|stringformat:".2f" }}, img: "{% if w.image %}{{ w.image.url|escapejs }}{% endif %}", ft: {{ w.front_top|stringformat:".2f" }}, fd: {{ w.front_dip|stringformat:".2f" }} }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+    var CLASSIC_WRAP_SRC = 'https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png';
+
     var CSRF_TOKEN = "{{ csrf_token }}";
     var IS_AUTHENTICATED = "{{ user.is_authenticated|yesno:'true,false' }}" === "true";
     var WA_NUMBER = "{{ whatsapp_number }}";
@@ -48,42 +56,76 @@
 </script>
 {% endblock %}
 
+{% block body_class %} page-designer{% endblock %}
+
 {% block content %}
 <div id="sizeScreen" aria-labelledby="sizeScreenTitle">
   <a class="sz-close" href="{% url 'home' %}" aria-label="Cerrar el selector de tamaño y salir del diseñador">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
   </a>
-  <div class="sz-brand" style="font-family: var(--serif); font-style: italic; color: var(--rose);">Sisart</div>
-  <h2 class="sz-title" id="sizeScreenTitle">Selecciona el tamaño de tu ramo</h2>
-  <p class="sz-subtitle">Elige una composición para comenzar a diseñar</p>
+  <div class="picker-steps" aria-label="Paso 1 de 3">
+    <span class="is-on"><b>1</b> Tamaño</span><i></i>
+    <span><b>2</b> Envoltura</span><i></i>
+    <span><b>3</b> Flores</span>
+  </div>
+  <h1 class="sz-title" id="sizeScreenTitle">¿De qué tamaño será tu ramo?</h1>
+  <p class="sz-subtitle">El tamaño define cuántas flores lleva cada capa. Podrás elegir la envoltura en el siguiente paso.</p>
 
-  <div class="sz-grid">
+  <div class="sz-grid" role="radiogroup" aria-labelledby="sizeScreenTitle">
     {% for size in sizes %}
-    <div class="sz-card" id="sz-{{ size.code }}" onclick="selectSize('{{ size.code }}')">
-      <div class="sz-icon">💐</div>
-      <div class="sz-name">{{ size.name }}</div>
-      <div class="sz-desc">Una composición equilibrada para tus momentos especiales.</div>
-      <div class="sz-pills">
+    <button type="button" class="sz-card" id="sz-{{ size.code }}" role="radio" aria-checked="false" onclick="selectSize('{{ size.code }}')">
+      <span class="sz-check" aria-hidden="true"><i data-lucide="check"></i></span>
+      <span class="sz-visual{% if size.code == 'personalizado' %} sz-visual--custom{% endif %}" aria-hidden="true">
         {% if size.code == 'personalizado' %}
-        <div style="font-size: 0.65rem; color: #a05c5c; margin-bottom: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Mínimo uno de:</div>
-        <div style="display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap;">
-            <span class="sz-pill" style="background: #fff5f5; border-color: #ffcccc; color: #a05c5c; margin: 0;">1 Grandes</span>
-            <span style="font-size: 0.8rem; color: #cca0a0; font-weight: bold;">/</span>
-            <span class="sz-pill" style="background: #fff5f5; border-color: #ffcccc; color: #a05c5c; margin: 0;">2 Medianas</span>
-            <span style="font-size: 0.8rem; color: #cca0a0; font-weight: bold;">/</span>
-            <span class="sz-pill" style="background: #fff5f5; border-color: #ffcccc; color: #a05c5c; margin: 0;">3 Pequeñas</span>
-        </div>
+          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:30%">
+          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:40%">
+          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:30%">
+        {% elif size.code == 'grande' %}
+          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:62%">
+        {% elif size.code == 'mediano' %}
+          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:50%">
         {% else %}
-        <span class="sz-pill">{{ size.max_large }} grandes</span>
-        <span class="sz-pill">{{ size.max_medium }} medianas</span>
-        <span class="sz-pill">{{ size.max_small }} pequeñas</span>
+          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:38%">
         {% endif %}
-      </div>
-    </div>
+      </span>
+      <span class="sz-name">{{ size.name }}</span>
+      <span class="sz-desc">{% if size.code == 'grande' %}El más lleno: tres capas completas de flores.{% elif size.code == 'mediano' %}Equilibrado, ideal para regalar.{% elif size.code == 'personalizado' %}Tú decides cuántas flores lleva.{% else %}Un detalle sencillo y bonito.{% endif %}</span>
+      <span class="sz-pills">
+        {% if size.code == 'personalizado' %}
+          <span class="sz-pills-label">Mínimo:</span>
+          <span class="sz-pill">1 grande</span><span class="sz-pill">o 2 medianas</span><span class="sz-pill">o 3 pequeñas</span>
+        {% else %}
+          <span class="sz-pill">{{ size.max_large }} grande{{ size.max_large|pluralize }}</span>
+          <span class="sz-pill">{{ size.max_medium }} mediana{{ size.max_medium|pluralize }}</span>
+          <span class="sz-pill">{{ size.max_small }} pequeña{{ size.max_small|pluralize }}</span>
+        {% endif %}
+      </span>
+    </button>
     {% endfor %}
   </div>
 
-  <button class="sz-confirm" id="szConfirmBtn" onclick="confirmSize()">Comenzar diseño →</button>
+  <div class="picker-bar">
+    <button type="button" class="sz-confirm" id="szConfirmBtn" onclick="confirmSize()">Continuar <span aria-hidden="true">→</span></button>
+  </div>
+</div>
+
+<!-- Paso 2: envoltura -->
+<div id="wrapScreen" aria-labelledby="wrapScreenTitle" hidden>
+  <a class="sz-close" href="{% url 'home' %}" aria-label="Salir del diseñador">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </a>
+  <div class="picker-steps" aria-label="Paso 2 de 3">
+    <span class="is-done"><b>1</b> Tamaño</span><i></i>
+    <span class="is-on"><b>2</b> Envoltura</span><i></i>
+    <span><b>3</b> Flores</span>
+  </div>
+  <h1 class="sz-title" id="wrapScreenTitle">Elige la envoltura</h1>
+  <p class="sz-subtitle">El papel y el lazo que envuelven tu ramo. Su precio se suma al total.</p>
+  <div class="sz-grid" id="wrapGrid" role="radiogroup" aria-labelledby="wrapScreenTitle"></div>
+  <div class="picker-bar">
+    <button type="button" class="sz-back" id="wrapBackBtn" onclick="backToSize()">← Tamaño</button>
+    <button type="button" class="sz-confirm" id="wrapConfirmBtn" onclick="confirmWrapper()">Elegir flores <span aria-hidden="true">→</span></button>
+  </div>
 </div>
 
 <div class="app">
@@ -223,11 +265,11 @@
 
           <div class="dial-wrap">
             <div class="dial" id="dial"><div class="dial-dot"></div></div>
-            <div style="font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:5px">Dial de Giro</div>
+            <div class="dial-label">Arrastra para girar</div>
           </div>
 
           <div class="scale-box" style="margin-top:12px">
-            <div class="scale-row"><span>ÁNGULO</span><span id="rotValText">0°</span></div>
+            <div class="scale-row"><span>Giro</span><span id="rotValText">0°</span></div>
             <div class="rot-bar-row">
               <button class="rot-step-btn" onclick="stepRot(-5)" title="-5°">−</button>
               <input type="range" id="fRot" min="-180" max="180" step="1" value="0" style="flex:1">
@@ -236,12 +278,12 @@
           </div>
 
           <div class="scale-box" style="margin-top:15px">
-            <div class="scale-row"><span>ESCALA</span><span id="scaleValText">1.0x</span></div>
+            <div class="scale-row"><span>Tamaño</span><span id="scaleValText">1.0x</span></div>
             <input type="range" id="fScale" min="0.4" max="1.7" step="0.01" value="1">
           </div>
 
-          <button class="reset-btn" style="margin-top:10px" onclick="resetSelected()">RESTABLECER POSICIÓN</button>
-          <button class="delete-btn" id="deleteBtn" onclick="removeSelected()">✕ ELIMINAR ESTA FLOR</button>
+          <button class="reset-btn" style="margin-top:10px" onclick="resetSelected()">Restablecer posición</button>
+          <button class="delete-btn" id="deleteBtn" onclick="removeSelected()">Quitar esta flor</button>
           </div>
         </div>
 
@@ -273,6 +315,12 @@
         </button>
     </div>
     <div id="sum" class="sum-list"></div>
+    <div class="wrap-summary" data-wrap-summary hidden>
+      <img src="" alt="">
+      <span><small>Envoltura</small><span data-wrap-name></span></span>
+      <strong data-wrap-price></strong>
+      <button type="button" onclick="openWrapperScreen()" data-wrap-change>Cambiar</button>
+    </div>
     <div class="price-box">
       <div class="desktop-base-price-row">
         <span>Base del ramo</span>
@@ -281,8 +329,8 @@
       <span class="desktop-total-label">Total estimado</span>
       <div class="price-val" id="pval">$0.00</div>
     </div>
-    <button class="act-btn" id="nextBtn" onclick="step()">CONTINUAR →</button>
-    <button class="act-btn on" id="finishBtn" style="display:none; background:var(--rose); color:#ffffff; box-shadow:0 10px 20px rgba(201,125,125,0.4);" onclick="finishOrder()">FINALIZAR DISEÑO ✓</button>
+    <button class="act-btn" id="nextBtn" onclick="step()">Continuar →</button>
+    <button class="act-btn on" id="finishBtn" style="display:none; background:var(--rose); color:#ffffff; box-shadow:0 10px 20px rgba(201,125,125,0.4);" onclick="finishOrder()">Finalizar diseño</button>
   </div>
 
   <section class="desktop-delete-panel" id="desktopDeletePanel" aria-labelledby="desktopDeleteTitle">
@@ -339,6 +387,12 @@
     </button>
   </div>
   <div id="mobSumList" class="mob-sum-list"></div>
+  <div class="wrap-summary" data-wrap-summary hidden>
+    <img src="" alt="">
+    <span><small>Envoltura</small><span data-wrap-name></span></span>
+    <strong data-wrap-price></strong>
+    <button type="button" onclick="openWrapperScreen()" data-wrap-change>Cambiar</button>
+  </div>
   <div class="mob-drawer-footer">
     <span>Total</span>
     <span id="mobDrawerTotal" class="mob-drawer-total-val">$0.00</span>
