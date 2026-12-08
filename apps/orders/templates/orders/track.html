@@ -4,7 +4,7 @@
 {% block title %}Seguimiento de Pedido | Sisart{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/track.css' %}?v={% now 'U' %}">
+    <link rel="stylesheet" href="{% static 'css/track.css' %}?v={{ ASSET_V }}">
 {% endblock %}
 {% block content %}
 <div class="track-wrap">

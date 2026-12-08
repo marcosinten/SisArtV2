@@ -4,7 +4,7 @@
 {% block title %}Mi Panel — Sisart{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/client_dashboard.css' %}?v={% now 'U' %}">
+<link rel="stylesheet" href="{% static 'css/client_dashboard.css' %}?v={{ ASSET_V }}">
 {% endblock %}
 
 {% block dash_content %}

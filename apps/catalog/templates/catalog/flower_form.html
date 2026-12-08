@@ -194,7 +194,7 @@
     </div>
 </div>
 
-<link rel="stylesheet" href="{% static 'css/flower_form.css' %}?v={% now 'U' %}">
+<link rel="stylesheet" href="{% static 'css/flower_form.css' %}?v={{ ASSET_V }}">
 
-<script src="{% static 'js/flower_form.js' %}?v={% now 'U' %}"></script>
+<script src="{% static 'js/flower_form.js' %}?v={{ ASSET_V }}"></script>
 {% endblock %}

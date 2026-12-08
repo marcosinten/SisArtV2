@@ -5,7 +5,7 @@
 {% block title %}Catálogo de Productos — Sisart{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/client_catalog.css' %}?v={% now 'U' %}">
+<link rel="stylesheet" href="{% static 'css/client_catalog.css' %}?v={{ ASSET_V }}">
 {% endblock %}
 
 {% block dash_content %}
@@ -137,5 +137,5 @@
 {% endblock %}
 
 {% block dash_external_js %}
-<script src="{% static 'js/client_catalog.js' %}?v={% now 'U' %}"></script>
+<script src="{% static 'js/client_catalog.js' %}?v={{ ASSET_V }}"></script>
 {% endblock %}

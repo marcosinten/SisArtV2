@@ -3,7 +3,7 @@
 {% load discount_tags %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'bouquet/css/designer.css' %}?v={% now 'U' %}">
+<link rel="stylesheet" href="{% static 'bouquet/css/designer.css' %}?v={{ ASSET_V }}">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
 
 <script>

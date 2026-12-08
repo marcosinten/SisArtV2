@@ -6,18 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Sisart — Detalles que duran para siempre{% endblock %}</title>
     
-    <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Base Styles -->
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v={% now 'U' %}">
-    
-    <!-- Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    
-    <link rel="stylesheet" href="{% static 'css/base.css' %}?v={% now 'U' %}">
-    
+    <meta name="theme-color" content="#FBF7F4">
+    <meta name="description" content="{% block meta_description %}Sisart, floristería artesanal en Guayaquil: ramos hechos a mano y un diseñador para crear el tuyo flor a flor.{% endblock %}">
+
+    <!-- Fuentes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+
+    <!-- Estilos -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v={{ ASSET_V }}">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v={{ ASSET_V }}">
+    <link rel="stylesheet" href="{% static 'css/sisart.css' %}?v={{ ASSET_V }}">
+
+    <!-- Iconos (Phosphor duotono, sprite local) -->
+    <script>window.SISART_STATIC = "{% get_static_prefix %}";</script>
+    <script src="{% static 'js/sisart-icons.js' %}?v={{ ASSET_V }}"></script>
+
     <script>
         window.SISART_CONFIG = {
             whatsappNumber: "{{ whatsapp_number }}",
@@ -27,13 +32,14 @@
 
     {% block extra_head %}{% endblock %}
 </head>
-<body class="{% if user.is_authenticated %}authenticated{% endif %}">
+<body class="{% if user.is_authenticated %}authenticated{% endif %}{% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
     {% if not user.is_authenticated %}
         {% include 'partials/navbar.html' %}
     {% endif %}
 
-    <div class="page-wrap">
+    <main class="page-wrap" id="contenido">
         {% block sidebar_layout %}
             <div class="{% if user.is_authenticated %}page-with-sidebar{% endif %}">
                 {% if user.is_authenticated %}
@@ -44,16 +50,16 @@
                 </div>
             </div>
         {% endblock %}
-    </div>
+    </main>
 
     <footer>
-        <div style="font-family: var(--serif); font-size: 1.5rem; color: #fff; font-style: italic; margin-bottom: 20px;">Sisart</div>
+        <div class="footer-logo">Sis<span>art</span></div>
         <p>&copy; {% now "Y" %} — Detalles que duran para siempre</p>
     </footer>
 
     {% block extra_js %}{% endblock %}
 
-    <script src="{% static 'js/base.js' %}?v={% now 'U' %}"></script>
+    <script src="{% static 'js/base.js' %}?v={{ ASSET_V }}"></script>
 
 </body>
 </html>

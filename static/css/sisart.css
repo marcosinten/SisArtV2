@@ -1,0 +1,215 @@
+/* ==========================================================================
+   Sisart · Atelier floral — sistema visual común
+   Se carga después de styles.css y base.css: redefine los tokens que ya usa
+   todo el proyecto (--rose, --cream, --text…) y corrige los globales.
+   Animaciones: solo transform y opacity (fluidas en móviles de gama baja).
+   ========================================================================== */
+
+:root {
+  /* Paleta */
+  --rose:      #A9545C;   /* acento principal · texto blanco 5.1:1 */
+  --rose-dk:   #8C424A;
+  --rose-lt:   #F8EEEC;
+  --blush:     #F0DCD9;
+  --cream:     #FBF7F4;   /* fondo papel */
+  --surface:   #F3EAE6;
+  --gold:      #C9A55A;
+  --leaf:      #3F5A45;   /* verde tallo */
+  --leaf-lt:   #E7EEE8;
+  --text:      #2D2323;
+  --muted:     #7A6666;   /* 5:1 sobre crema */
+  --line:      #EADBD7;
+  --white:     #FFFFFF;
+
+  /* Tipografía */
+  --serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --sans:  'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Forma */
+  --max-w:  1200px;
+  --gutter: clamp(20px, 5vw, 48px);
+  --radius: 16px;
+  --r-sm:   10px;
+  --r-lg:   24px;
+  --r-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(45, 35, 35, .06), 0 2px 8px rgba(45, 35, 35, .04);
+  --shadow-md: 0 10px 30px -12px rgba(110, 50, 56, .22);
+  --shadow-lg: 0 30px 60px -24px rgba(110, 50, 56, .30);
+
+  /* Movimiento */
+  --ease:        cubic-bezier(.22, 1, .36, 1);   /* salida suave (ease-out-quint) */
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1); /* pequeño rebote */
+  --t-fast: 160ms;
+  --t-base: 260ms;
+  --t-slow: 600ms;
+}
+
+/* ── Scroll en el documento, no dentro de <body> (styles.css fijaba height:100%) ── */
+html {
+  background: var(--cream);
+  height: auto;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+body {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  font-family: var(--sans);
+  background: var(--cream);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+img, svg, video { max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { -webkit-user-select: none; user-select: none; }
+
+/* Títulos: Playfair en itálica, siempre igual */
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; }
+p { text-wrap: pretty; }
+
+::selection { background: var(--blush); color: var(--text); }
+
+/* Foco visible y accesible */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Enlace para saltar al contenido */
+.skip-link {
+  position: fixed; left: 16px; top: 12px; z-index: 20000;
+  padding: 10px 16px; border-radius: var(--r-sm);
+  background: var(--text); color: #fff; text-decoration: none; font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform var(--t-base) var(--ease);
+}
+.skip-link:focus { transform: none; }
+
+/* ── Iconos Phosphor (duotono) ── */
+.sis-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.22em;
+  fill: currentColor;
+  --duo-o: .22;
+  overflow: visible;
+}
+
+/* ── Botones: un solo sistema ── */
+.btn, .sis-btn {
+  --btn-bg: transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: var(--r-pill);
+  font-family: var(--sans); font-size: .9rem; font-weight: 600; letter-spacing: .01em;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition:
+    transform var(--t-fast) var(--ease),
+    background-color var(--t-base) var(--ease),
+    border-color var(--t-base) var(--ease),
+    color var(--t-base) var(--ease),
+    box-shadow var(--t-base) var(--ease);
+  will-change: transform;
+}
+.btn:active, .sis-btn:active { transform: scale(.97); transition-duration: 80ms; }
+.btn[disabled], .sis-btn[disabled], .sis-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; }
+
+.btn-fill, .sis-btn--primary {
+  color: #fff !important;
+  background: var(--rose) !important;
+  border-color: var(--rose) !important;
+  box-shadow: 0 6px 16px -8px rgba(169, 84, 92, .7);
+}
+.btn-ghost, .sis-btn--ghost {
+  color: var(--rose);
+  background: transparent;
+  border-color: var(--blush);
+}
+.sis-btn--light {
+  color: var(--text);
+  background: #fff;
+  border-color: var(--line);
+}
+.sis-btn--lg { min-height: 52px; padding: 14px 28px; font-size: 1rem; }
+.sis-btn .sis-icon { width: 1.25em; height: 1.25em; }
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-fill:hover, .sis-btn--primary:hover {
+    background: var(--rose-dk) !important;
+    border-color: var(--rose-dk) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px -10px rgba(140, 66, 74, .8);
+  }
+  .btn-ghost:hover, .sis-btn--ghost:hover { background: var(--rose-lt); border-color: var(--rose); }
+  .sis-btn--light:hover { border-color: var(--rose); color: var(--rose); }
+  .sis-btn .sis-arrow { transition: transform var(--t-base) var(--ease); }
+  .sis-btn:hover .sis-arrow { transform: translateX(3px); }
+}
+
+/* ── Enlace con subrayado que se dibuja ── */
+.sis-link {
+  color: var(--rose); font-weight: 600; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size var(--t-base) var(--ease);
+  padding-bottom: 2px;
+}
+@media (hover: hover) { .sis-link:hover { background-size: 100% 1.5px; } }
+
+/* ── Antetítulo ── */
+.sis-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--sans);
+  font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--rose);
+}
+
+/* ── Pie de página ── */
+footer {
+  background: var(--text) !important;
+  color: rgba(255, 255, 255, .72) !important;
+  text-align: center;
+  padding: 48px var(--gutter) calc(40px + env(safe-area-inset-bottom)) !important;
+  font-size: .85rem;
+}
+footer p { color: rgba(255, 255, 255, .72); }
+.footer-logo { font-family: var(--serif); font-style: italic; font-size: 1.7rem; color: #fff; margin-bottom: 10px; }
+.footer-logo span { color: #E8B9BE; }
+
+/* ── Aparición suave (solo encabezados de sección en páginas públicas) ── */
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.reveal.visible { opacity: 1; transform: none; }
+.reveal.d1 { transition-delay: 80ms; }
+.reveal.d2 { transition-delay: 160ms; }
+.reveal.d3 { transition-delay: 240ms; }
+/* En los paneles (usuario con sesión) el contenido aparece al instante */
+body.authenticated .reveal { opacity: 1; transform: none; transition: none; }
+
+/* ── Respeto a "reducir movimiento" ── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .reveal { opacity: 1 !important; transform: none !important; }
+}

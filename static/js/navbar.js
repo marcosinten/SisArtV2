@@ -1,56 +1,59 @@
-document.addEventListener('DOMContentLoaded', function() {
-  const navLinks = document.querySelectorAll('.nav-links-wrap a');
-  
-  function updateActiveLink() {
-    const currentPath = window.location.pathname;
-    const currentHash = window.location.hash;
+/* Navegación pública: enlace activo, sombra al hacer scroll y menú móvil */
+(function () {
+  var nav = document.getElementById('sisNav');
+  var links = document.getElementById('navLinksWrap');
+  var btn = document.getElementById('navHamburgerBtn');
+  if (!nav || !links) return;
 
-    navLinks.forEach(link => {
-      const linkHref = link.getAttribute('href');
-      link.classList.remove('active');
-
-      if (linkHref === '/' && currentPath === '/' && !currentHash) {
-          // Explicitly Home (Inicio) only if no hash
-          link.classList.add('active');
-      } else if (linkHref.includes('#') && currentHash && linkHref.endsWith(currentHash)) {
-          // Matching hash (e.g. #grid-servicios)
-          link.classList.add('active');
-      } else if (!linkHref.includes('#') && linkHref !== '/' && currentPath.startsWith(linkHref)) {
-          // Matching other paths (e.g. /designer/)
-          link.classList.add('active');
-      }
+  /* Enlace activo según ruta y ancla */
+  var items = links.querySelectorAll('a[data-nav]');
+  function updateActive() {
+    var path = location.pathname, hash = location.hash;
+    items.forEach(function (a) {
+      var key = a.getAttribute('data-nav'), on = false;
+      if (key === 'home') on = path === '/' && !hash;
+      else if (key === 'catalog') on = path === '/' && hash === '#ramos-catalog';
+      else if (key === 'services') on = path === '/' && hash === '#servicios-adicionales';
+      else if (key === 'designer') on = path.indexOf('/bouquet/') === 0;
+      else if (key === 'track') on = path.indexOf('/orders/track') === 0;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   }
+  window.addEventListener('hashchange', updateActive);
+  updateActive();
 
-  // Listen for hash changes (clicking nav links or manual hash entry)
-  window.addEventListener('hashchange', updateActiveLink);
-  // Initial check
-  updateActiveLink();
-  
-  // Also handle click for immediate feedback (smooth scroll triggers hashchange later)
-  navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      setTimeout(updateActiveLink, 50);
-      // Auto-cerrar menú hamburguesa al hacer clic en un enlace en celular
-      if (window.innerWidth <= 900) {
-        toggleNavMenu(false);
-      }
+  /* Borde y sombra solo cuando la página ya se desplazó */
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      nav.classList.toggle('is-scrolled', window.scrollY > 8);
+      ticking = false;
     });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* Menú móvil */
+  function setMenu(open) {
+    links.classList.toggle('open', open);
+    document.body.classList.toggle('nav-open', open);
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    }
+  }
+  window.toggleNavMenu = function (force) {
+    setMenu(typeof force === 'boolean' ? force : !links.classList.contains('open'));
+  };
+  if (btn) btn.addEventListener('click', function () { window.toggleNavMenu(); });
+  items.forEach(function (a) {
+    a.addEventListener('click', function () { setMenu(false); setTimeout(updateActive, 60); });
   });
-});
-
-window.toggleNavMenu = function(forceState) {
-  const linksWrap = document.getElementById('navLinksWrap');
-  const backdrop = document.getElementById('navMenuBackdrop');
-  if (!linksWrap) return;
-  
-  const shouldOpen = typeof forceState === 'boolean' ? forceState : !linksWrap.classList.contains('open');
-  
-  if (shouldOpen) {
-    linksWrap.classList.add('open');
-    if (backdrop) backdrop.classList.add('active');
-  } else {
-    linksWrap.classList.remove('open');
-    if (backdrop) backdrop.classList.remove('active');
-  }
-};
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && links.classList.contains('open')) { setMenu(false); btn && btn.focus(); }
+  });
+  window.addEventListener('resize', function () { if (window.innerWidth > 960) setMenu(false); });
+})();
