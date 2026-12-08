@@ -73,6 +73,9 @@ class FlowerForm(forms.ModelForm):
         if not isinstance(uploaded_file, UploadedFile):
             return uploaded_file
 
+        if uploaded_file.size > 12 * 1024 * 1024:
+            raise ValidationError('La imagen pesa demasiado (máximo 12 MB).', code='file_too_large')
+
         extension = Path(uploaded_file.name).suffix.lower()
         image_format = getattr(getattr(uploaded_file, "image", None), "format", "").upper()
         if extension not in self.ALLOWED_EXTENSIONS or image_format not in self.ALLOWED_FORMATS:

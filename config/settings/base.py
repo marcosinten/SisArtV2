@@ -16,7 +16,9 @@ if env_file.exists():
     environ.Env.read_env(env_file)
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = env('DJANGO_SECRET_KEY', default='django-insecure-prod-fallback-key-sisart-123')
+# Sin valor por defecto público: en local se usa una clave solo para desarrollo
+# y en producción (pro.py) es obligatorio definir DJANGO_SECRET_KEY.
+SECRET_KEY = env('DJANGO_SECRET_KEY', default='') or 'dev-only-insecure-key-no-usar-en-produccion'
 
 # Database configuration:
 # 1. Si existe la variable DATABASE_URL en Render/Server, se usa PostgreSQL/MySQL.
@@ -142,3 +144,8 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='sisarte8@gmail.com')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = f'Sisart <{EMAIL_HOST_USER}>'
+
+# Límites de subida: peticiones JSON/formulario de hasta 3 MB en memoria y
+# como mucho 300 campos (evita peticiones gigantes contra el servidor)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 3 * 1024 * 1024
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 300

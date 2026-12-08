@@ -611,3 +611,5 @@
         padding: 60px 20px;
     }
 }
+.modal-img-empty { display: grid; place-items: center; width: 100%; height: 100%; color: var(--rose); }
+.modal-img-empty .sis-icon { width: 72px; height: 72px; opacity: .5; }

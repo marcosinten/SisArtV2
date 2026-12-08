@@ -12,8 +12,7 @@ POST /orders/quick-order/
 import json
 from django.http import JsonResponse
 from django.views import View
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
+from .validation import BadRequest, clean_guest, clean_int, count_order, order_rate_limited
 from decimal import Decimal
 import uuid
 
@@ -22,19 +21,28 @@ from apps.bouquet.models import Bouquet, BouquetItem
 from apps.catalog.models import Promotion, Service, PreDesignedBouquet, BouquetSize
 
 
-@method_decorator(csrf_exempt, name='dispatch')
 class QuickOrderCreateView(View):
+    """Compra rápida de un producto del catálogo. Protegido por CSRF y con
+    límite de pedidos por IP."""
+
     def post(self, request, *args, **kwargs):
+        if order_rate_limited(request):
+            return JsonResponse({'error': 'Has enviado muchos pedidos seguidos. Espera unos minutos.'}, status=429)
         try:
             data = json.loads(request.body)
-        except json.JSONDecodeError:
+            if not isinstance(data, dict):
+                raise ValueError
+        except (json.JSONDecodeError, ValueError, UnicodeDecodeError):
             return JsonResponse({'error': 'JSON inválido'}, status=400)
 
-        product_type = data.get('product_type')
-        product_id = data.get('product_id')
-        quantity = int(data.get('quantity', 1))
-        guest_data = data.get('guest_data')
         user = request.user if request.user.is_authenticated else None
+        product_type = data.get('product_type')
+        try:
+            product_id = clean_int(data.get('product_id'), 'producto', minimum=1)
+            quantity = clean_int(data.get('quantity', 1), 'cantidad', minimum=1, maximum=50)
+            guest_data = None if user else clean_guest(data.get('guest_data'))
+        except BadRequest as exc:
+            return JsonResponse({'error': str(exc)}, status=400)
 
         if not user and not guest_data:
             return JsonResponse({'error': 'Se requieren datos de invitado o estar logueado.'}, status=400)
@@ -126,6 +134,7 @@ class QuickOrderCreateView(View):
             f"Mi número de pedido es el *#{order.id}*. ¿Me podrías confirmar el pedido, por favor?"
         )
 
+        count_order(request)
         return JsonResponse({
             'id': order.id,
             'status': 'success',

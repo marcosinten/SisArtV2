@@ -12,10 +12,18 @@ let currentItem = null;
         document.getElementById('qtyNum').innerText = '1';
 
         const imgBox = document.getElementById('modalImgBox');
+        imgBox.replaceChildren();
         if (data.img && data.img !== 'None') {
-            imgBox.innerHTML = `<img src="${data.img}" alt="${data.name}">`;
+            // Construido con el DOM: el nombre nunca se interpreta como HTML
+            const img = document.createElement('img');
+            img.src = data.img;
+            img.alt = data.name || '';
+            imgBox.appendChild(img);
         } else {
-            imgBox.innerHTML = `<div style="font-size:6rem; opacity:0.1;">💐</div>`;
+            const empty = document.createElement('div');
+            empty.className = 'modal-img-empty';
+            if (window.SisIcons) empty.appendChild(window.SisIcons.make('flower-2'));
+            imgBox.appendChild(empty);
         }
 
         // Toggle flow based on type

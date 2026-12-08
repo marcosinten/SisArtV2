@@ -1,3 +1,4 @@
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.generic import ListView, DetailView, View
@@ -54,7 +55,7 @@ class OrderStatusUpdateView(LoginRequiredMixin, SellerRequiredMixin, View):
             messages.error(request, 'Estado no válido.')
             
         referer = request.META.get('HTTP_REFERER')
-        if referer:
+        if referer and url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
             return redirect(referer)
         return redirect('orders:management_list')
 
@@ -101,11 +102,18 @@ class OrderDetailView(DetailView):
 
     def get(self, request, *args, **kwargs):
         try:
-            return super().get(request, *args, **kwargs)
+            self.object = self.get_object()
         except (ValidationError, ValueError, Http404):
             return render(request, self.template_name, {
                 'error': 'El código de seguimiento ingresado no es válido o el pedido no existe.'
             })
+        order, user = self.object, request.user
+        # Pedido de un cliente registrado: solo su dueño o el vendedor pueden verlo
+        if order.user and not (user.is_authenticated and (order.user == user or user.is_staff)):
+            return render(request, self.template_name, {
+                'error': 'Este pedido pertenece a una cuenta. Inicia sesión con esa cuenta para ver su seguimiento.'
+            }, status=403)
+        return self.render_to_response(self.get_context_data(object=self.object))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -118,7 +126,6 @@ class OrderDetailView(DetailView):
         is_staff = user.is_authenticated and user.is_staff
         
         if not is_owner and not is_staff:
-            # Silently redirect to home or show error if they try to peek at others' orders
             context['unauthorized'] = True
             
         if is_staff:

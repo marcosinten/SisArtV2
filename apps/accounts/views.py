@@ -17,14 +17,40 @@ from django.utils.text import slugify
 from django.views import View
 from django.views.generic import CreateView, UpdateView
 
+from config import ratelimit
 from .forms import UserLoginForm, UserProfileUpdateForm, UserSignUpForm
 from .models import User
+
+# Fuerza bruta: por cuenta+IP y por IP sola, en ventanas de 15 minutos
+LOGIN_WINDOW = 15 * 60
+LOGIN_LIMIT_PER_ACCOUNT = 8
+LOGIN_LIMIT_PER_IP = 30
+LOGIN_LOCKED_MESSAGE = 'Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.'
 
 
 class AjaxLoginView(LoginView):
     authentication_form = UserLoginForm
 
+    def _limit_keys(self):
+        ip = ratelimit.client_ip(self.request)
+        username = (self.request.POST.get('username') or '').strip().lower()
+        return ip, f'{ip}|{username}'
+
+    def post(self, request, *args, **kwargs):
+        ip, account = self._limit_keys()
+        if ratelimit.is_limited('login', account, LOGIN_LIMIT_PER_ACCOUNT, LOGIN_WINDOW) \
+                or ratelimit.is_limited('login-ip', ip, LOGIN_LIMIT_PER_IP, LOGIN_WINDOW):
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'error', 'errors': {
+                    '__all__': [{'message': LOGIN_LOCKED_MESSAGE, 'code': 'rate_limited'}]
+                }}, status=429)
+            form = self.get_form()
+            form.add_error(None, LOGIN_LOCKED_MESSAGE)
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        return super().post(request, *args, **kwargs)
+
     def form_valid(self, form):
+        ratelimit.reset('login', self._limit_keys()[1])
         response = super().form_valid(form)
         if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
             return JsonResponse({
@@ -34,12 +60,25 @@ class AjaxLoginView(LoginView):
         return response
 
     def form_invalid(self, form):
+        ip, account = self._limit_keys()
+        ratelimit.hit('login', account, LOGIN_WINDOW)
+        ratelimit.hit('login-ip', ip, LOGIN_WINDOW)
         if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
             return JsonResponse({
                 'status': 'error',
                 'errors': form.errors.get_json_data()
             }, status=400)
         return super().form_invalid(form)
+
+
+def _lookup_limited(request):
+    """Las comprobaciones de usuario/correo libres permiten enumerar cuentas:
+    se limitan a 60 por minuto y por IP."""
+    ip = ratelimit.client_ip(request)
+    if ratelimit.is_limited('lookup', ip, 60, 60):
+        return True
+    ratelimit.hit('lookup', ip, 60)
+    return False
 
 
 class SignUpView(CreateView):
@@ -118,6 +157,8 @@ class UserProfileUpdateView(LoginRequiredMixin, UpdateView):
 
 
 def check_username(request):
+    if _lookup_limited(request):
+        return JsonResponse({'error': 'Demasiadas consultas. Espera un minuto.'}, status=429)
     username = request.GET.get('username', '').strip()
     first_name = slugify(request.GET.get('first_name', '')).replace('-', '')[:60]
     last_name = slugify(request.GET.get('last_name', '')).replace('-', '')[:60]
@@ -192,6 +233,8 @@ def check_username(request):
 
 
 def check_email(request):
+    if _lookup_limited(request):
+        return JsonResponse({'error': 'Demasiadas consultas. Espera un minuto.'}, status=429)
     email = request.GET.get('email', None)
     if email is None or email.strip() == '':
         return JsonResponse({'is_taken': False})
