@@ -89,6 +89,32 @@ class FlowerForm(forms.ModelForm):
     def clean_image(self):
         return self._clean_image_field("image")
 
+    def save(self, commit=True):
+        """Recorta al contorno las imágenes nuevas y limita su tamaño, para que
+        todas las flores encajen igual en el lienzo y en la portada."""
+        import io
+        from django.core.files.base import ContentFile
+        from PIL import Image
+
+        flower = super().save(commit=False)
+        for field_name in self.IMAGE_FIELDS:
+            upload = self.cleaned_data.get(field_name)
+            if not isinstance(upload, UploadedFile):
+                continue
+            upload.seek(0)
+            img = Image.open(upload).convert("RGBA")
+            bbox = img.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+            if bbox:
+                img = img.crop(bbox)
+            img.thumbnail((1400, 1400), Image.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, "WEBP", quality=90, method=5)
+            stem = Path(upload.name).stem or field_name
+            getattr(flower, field_name).save(f"{stem}.webp", ContentFile(buf.getvalue()), save=False)
+        if commit:
+            flower.save()
+        return flower
+
 
 class WrapperForm(forms.ModelForm):
     """Envoltura: el recorte sin fondo llega ya procesado desde el navegador

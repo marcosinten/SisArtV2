@@ -343,7 +343,7 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
   // Punto de aterrizaje: la parte alta del girasol
   function landingSpot() {
     var s = stage.getBoundingClientRect();
-    var g = stage.querySelector('.h-flower[src*="girasol"]') || stage.querySelector('.h-flower');
+    var g = stage.querySelector('.h-flower[data-flower*="girasol"]') || stage.querySelector('.h-flower');
     var r = g.getBoundingClientRect();
     return { x: r.left - s.left + r.width * 0.5, y: r.top - s.top + r.height * 0.07 };
   }

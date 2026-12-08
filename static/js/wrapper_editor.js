@@ -215,7 +215,7 @@ function init() {
     if (isClassic) return { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H };
     const [x0, y0, x1, y1] = BOX, bw = x1 - x0, bh = y1 - y0;
     const scale = Math.max(0.4, Math.min(1.6, Number(els.scale.value) || 1));
-    const fit = Math.min(bw / src.width, bh / src.height) * scale;
+    const fit = Math.min(Math.min(bw / src.width, bh / src.height) * scale, CANVAS_W / src.width, CANVAS_H / src.height);
     const w = src.width * fit, h = src.height * fit;
     return { x: x0 + (bw - w) / 2, y: y1 - h + (Number(els.offset.value) || 0) / 100 * CANVAS_H, w, h };
   }
@@ -239,7 +239,16 @@ function init() {
     fctx.restore();
   }
 
+  // Las flores bajan o suben con la solapa delantera, igual que en el diseñador
+  function shiftFlowers() {
+    const flowersBox = form.querySelector('.wr-flowers');
+    if (!flowersBox) return;
+    const shift = ((Number(els.top.value) || 40) - 40) * 600 / 650; // % del lienzo → % del escenario
+    flowersBox.style.transform = `translateY(${shift.toFixed(2)}%)`;
+  }
+
   function outputs() {
+    shiftFlowers();
     const set = (id, v) => { const o = $(id); if (o) o.textContent = v; };
     if (els.scale) set('oScale', Math.round(Number(els.scale.value) * 100) + ' %');
     if (els.offset) set('oOffset', (Number(els.offset.value) > 0 ? '+' : '') + Number(els.offset.value) + ' %');

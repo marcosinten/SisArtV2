@@ -414,3 +414,7 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
 ::view-transition-group(sis-wrap) { animation-duration: .6s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
 ::view-transition-old(sis-wrap), ::view-transition-new(sis-wrap) { animation-duration: .6s; }
+
+/* Capa de flores del tamaño del lienzo, para poder desplazarla según la boca
+   de cada envoltura sin cambiar la posición relativa de las flores */
+#flowers { position: absolute; inset: 0; z-index: 10; pointer-events: none; }

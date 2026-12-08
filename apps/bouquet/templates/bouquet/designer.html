@@ -30,7 +30,7 @@
     
     var WRAPPERS = [
         {% for w in wrappers %}
-        { id: {{ w.id }}, name: "{{ w.name|escapejs }}", price: {{ w.price|stringformat:".2f" }}, img: "{% if w.image %}{{ w.image.url|escapejs }}{% endif %}", ft: {{ w.front_top|stringformat:".2f" }}, fd: {{ w.front_dip|stringformat:".2f" }} }{% if not forloop.last %},{% endif %}
+        { id: {{ w.id }}, name: "{{ w.name|escapejs }}", price: {{ w.price|stringformat:".2f" }}, img: "{% if w.image %}{{ w.image.url|escapejs }}{% endif %}", ft: {{ w.front_top|stringformat:".2f" }}, fd: {{ w.front_dip|stringformat:".2f" }}, shift: {{ w.flower_shift|stringformat:".2f" }} }{% if not forloop.last %},{% endif %}
         {% endfor %}
     ];
     var CLASSIC_WRAP_SRC = 'https://res.cloudinary.com/dzfovowgt/image/upload/v1774992683/media/envoltura_v2.png';

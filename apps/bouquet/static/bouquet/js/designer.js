@@ -277,6 +277,13 @@ function applyWrapper(wrapper) {
         front.style.setProperty('--ft', `${wrapper ? wrapper.ft : 40}%`);
         front.style.setProperty('--fd', `${wrapper ? wrapper.fd : 68}%`);
     }
+    // Las flores bajan/suben para salir de la boca de esta funda
+    // (el lienzo de la envoltura mide el 92 % del alto del escenario)
+    const flowersLayer = document.getElementById('flowers');
+    if (flowersLayer) {
+        const shift = wrapper && wrapper.shift ? Number(wrapper.shift) * 600 / 650 : 0;
+        flowersLayer.style.transform = shift ? `translateY(${shift.toFixed(2)}%)` : '';
+    }
     updateWrapperSummaries();
 }
 

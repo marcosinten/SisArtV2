@@ -70,6 +70,12 @@
 }
 .h-wrap--back { z-index: 1; filter: brightness(.9); }
 .h-wrap--front { z-index: 3; clip-path: polygon(0 34%, 47.5% 70%, 51.6% 70%, 100% 34%, 100% 100%, 0 100%); }
+/* Envoltura subida por el vendedor: lienzo 800×1200 con márgenes transparentes */
+.h-wrap--photo { width: 80%; bottom: -7.8%; }
+.h-wrap--photo.h-wrap--back { filter: brightness(.92); }
+.h-wrap--photo.h-wrap--front { clip-path: polygon(0 var(--ft, 40%), 48% var(--fd, 68%), 52% var(--fd, 68%), 100% var(--ft, 40%), 100% 100%, 0 100%); }
+.step-visual--sizes img.is-photo { width: calc(34% * var(--s)); margin-bottom: -6%; }
+.step-visual--wraps img.is-photo { width: 52%; margin-bottom: -8%; }
 .h-flowers { position: absolute; inset: 0; z-index: 2; }
 .h-flower {
   position: absolute; left: var(--x); top: var(--y); height: var(--h); width: auto;

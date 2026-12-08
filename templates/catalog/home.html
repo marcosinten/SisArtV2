@@ -1,6 +1,7 @@
 {% extends 'layouts/base.html' %}
 {% load static %}
 {% load discount_tags %}
+{% load sisart_tags %}
 
 {% block title %}Sisart — Ramos hechos a mano en Guayaquil{% endblock %}
 {% block body_class %} page-home{% endblock %}
@@ -76,17 +77,31 @@
     <!-- Ramo compuesto con las flores y la envoltura reales del diseñador -->
     <div class="hero-stage" aria-hidden="true">
       <div class="hero-halo"></div>
+      {% if hero_wrapper %}
+      <img class="h-wrap h-wrap--back h-wrap--photo" src="{{ hero_wrapper.image.url|cld:'f_auto,q_auto,w_800' }}" alt="" width="800" height="1200" fetchpriority="high">
+      {% else %}
       <img class="h-wrap h-wrap--back" src="{% static 'img/hero/envoltura.webp' %}" alt="" width="740" height="900" fetchpriority="high">
-      <div class="h-flowers">
+      {% endif %}
+      <div class="h-flowers"{% if hero_flower_shift %} style="transform: translateY({{ hero_flower_shift }}%)"{% endif %}>
+        {% if hero_flowers %}
+        {% for slot in hero_flowers %}
+        <img class="h-flower" src="{{ slot.flower.image.url|cld:'f_auto,q_auto,h_640' }}" alt="" style="--x:{{ slot.x }}%;--y:{{ slot.y }}%;--h:{{ slot.h }}%;--r:{{ slot.r }}deg;--d:{{ slot.d }}" data-flower="{{ slot.flower.name|lower }}">
+        {% endfor %}
+        {% else %}
         <img class="h-flower" src="{% static 'img/hero/lirio.webp' %}" alt="" style="--x:30%;--y:6%;--h:46%;--r:-14deg;--d:0" width="394" height="640">
         <img class="h-flower" src="{% static 'img/hero/tulipan.webp' %}" alt="" style="--x:70%;--y:4%;--h:48%;--r:12deg;--d:1" width="270" height="640">
-        <img class="h-flower" src="{% static 'img/hero/girasol.webp' %}" alt="" style="--x:51%;--y:0%;--h:50%;--r:-2deg;--d:2" width="301" height="640">
+        <img class="h-flower" src="{% static 'img/hero/girasol.webp' %}" alt="" style="--x:51%;--y:0%;--h:50%;--r:-2deg;--d:2" width="301" height="640" data-flower="girasol">
         <img class="h-flower" src="{% static 'img/hero/fantasia.webp' %}" alt="" style="--x:36%;--y:15%;--h:42%;--r:-24deg;--d:3" width="472" height="640">
         <img class="h-flower" src="{% static 'img/hero/normal.webp' %}" alt="" style="--x:63%;--y:14%;--h:42%;--r:20deg;--d:4" width="423" height="640">
         <img class="h-flower" src="{% static 'img/hero/anemona.webp' %}" alt="" style="--x:47%;--y:20%;--h:40%;--r:-8deg;--d:5" width="313" height="640">
         <img class="h-flower" src="{% static 'img/hero/cayena.webp' %}" alt="" style="--x:57%;--y:22%;--h:38%;--r:6deg;--d:6" width="226" height="640">
+        {% endif %}
       </div>
+      {% if hero_wrapper %}
+      <img class="h-wrap h-wrap--front h-wrap--photo" src="{{ hero_wrapper.image.url|cld:'f_auto,q_auto,w_800' }}" alt="" width="800" height="1200" style="--ft:{{ hero_wrapper.front_top }}%;--fd:{{ hero_wrapper.front_dip }}%">
+      {% else %}
       <img class="h-wrap h-wrap--front" src="{% static 'img/hero/envoltura.webp' %}" alt="" width="740" height="900">
+      {% endif %}
       <div class="bf bf--a" data-butterfly="a"><div class="bf-tilt">
         <svg class="bf-wing bf-wing--l" viewBox="0 0 48 62" preserveAspectRatio="xMaxYMid meet"><g transform="translate(48 0) scale(-1 1)"><use href="#bfWing" width="48" height="62"/></g></svg>
         <svg class="bf-wing bf-wing--r" viewBox="0 0 48 62" preserveAspectRatio="xMinYMid meet"><use href="#bfWing" width="48" height="62"/></svg>
@@ -241,9 +256,15 @@
     <ol class="steps">
       <li class="step">
         <div class="step-visual step-visual--sizes" aria-hidden="true">
+          {% if hero_wrapper %}
+          <img class="is-photo" src="{{ hero_wrapper.image.url|cld:'f_auto,q_auto,w_400' }}" alt="" loading="lazy" style="--s:.55">
+          <img class="is-photo" src="{{ hero_wrapper.image.url|cld:'f_auto,q_auto,w_400' }}" alt="" loading="lazy" style="--s:.75">
+          <img class="is-photo" src="{{ hero_wrapper.image.url|cld:'f_auto,q_auto,w_400' }}" alt="" loading="lazy" style="--s:1">
+          {% else %}
           <img src="{% static 'img/hero/envoltura.webp' %}" alt="" loading="lazy" style="--s:.55">
           <img src="{% static 'img/hero/envoltura.webp' %}" alt="" loading="lazy" style="--s:.75">
           <img src="{% static 'img/hero/envoltura.webp' %}" alt="" loading="lazy" style="--s:1">
+          {% endif %}
         </div>
         <span class="step-num">1</span>
         <h3>Elige el tamaño</h3>
@@ -251,7 +272,7 @@
       </li>
       <li class="step">
         <div class="step-visual step-visual--wraps" aria-hidden="true">
-          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" loading="lazy">
+          {% if hero_wrapper %}<img class="is-photo" src="{{ hero_wrapper.image.url|cld:'f_auto,q_auto,w_400' }}" alt="" loading="lazy">{% else %}<img src="{% static 'img/hero/envoltura.webp' %}" alt="" loading="lazy">{% endif %}
         </div>
         <span class="step-num">2</span>
         <h3>Elige la envoltura</h3>
@@ -259,10 +280,14 @@
       </li>
       <li class="step">
         <div class="step-visual step-visual--flowers" aria-hidden="true">
+          {% if hero_flowers %}
+          {% for slot in hero_flowers|slice:":4" %}<img src="{{ slot.flower.image.url|cld:'f_auto,q_auto,h_320' }}" alt="" loading="lazy">{% endfor %}
+          {% else %}
           <img src="{% static 'img/hero/tulipan.webp' %}" alt="" loading="lazy">
           <img src="{% static 'img/hero/girasol.webp' %}" alt="" loading="lazy">
           <img src="{% static 'img/hero/normal.webp' %}" alt="" loading="lazy">
           <img src="{% static 'img/hero/lirio.webp' %}" alt="" loading="lazy">
+          {% endif %}
         </div>
         <span class="step-num">3</span>
         <h3>Coloca tus flores</h3>

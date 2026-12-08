@@ -65,12 +65,13 @@
                     <span class="flower-upload-kicker">Imágenes del diseñador</span>
                     <h2>Una imagen para cada superficie</h2>
                 </div>
-                <p>Usa PNG o WebP. Se recomienda fondo transparente para integrar correctamente cada flor.</p>
+                <p>Sube fotos normales del móvil: el fondo se quita automáticamente en tu navegador y la flor queda recortada.</p>
             </div>
 
             <div class="flower-upload-grid">
                 <section class="flower-upload-card{% if form.thumbnail.errors %} has-error{% endif %}"
-                         data-image-card
+                         data-image-card="thumbnail"
+                         data-file-base="vista-superior"
                          data-required="{% if object %}false{% else %}true{% endif %}"
                          data-required-message="Debes subir una vista superior de la flor."
                          data-has-existing="{% if form.initial.thumbnail %}true{% else %}false{% endif %}">
@@ -103,18 +104,24 @@
                         <span class="flower-drop-icon"><i data-lucide="upload-cloud" aria-hidden="true"></i></span>
                         <span class="flower-drop-copy">
                             <strong>Selecciona o arrastra la vista superior</strong>
-                            <small>PNG o WebP, preferiblemente con fondo transparente.</small>
+                            <small>Foto del móvil (JPG, PNG o WebP). El fondo se quita solo.</small>
                         </span>
                         <input type="file"
                                name="{{ form.thumbnail.html_name }}"
                                id="{{ form.thumbnail.id_for_label }}"
                                class="flower-upload-input"
-                               accept=".png,.webp,image/png,image/webp">
+                               accept="image/*">
                     </label>
+
+                    <p class="flower-upload-status" data-upload-status hidden><i data-lucide="loader" aria-hidden="true"></i> <span></span></p>
 
                     <button type="button" class="flower-change-image" data-change-image>
                         <i data-lucide="refresh-cw" aria-hidden="true"></i>
                         <span>{% if form.initial.thumbnail %}Cambiar imagen{% else %}Seleccionar imagen{% endif %}</span>
+                    </button>
+                    <button type="button" class="flower-change-image flower-head-from-full" data-head-from-full disabled>
+                        <i data-lucide="scan" aria-hidden="true"></i>
+                        <span>Sacar de la flor completa</span>
                     </button>
 
                     <div class="flower-upload-error" data-upload-error role="alert" aria-live="polite" {% if not form.thumbnail.errors %}hidden{% endif %}>
@@ -124,7 +131,9 @@
                 </section>
 
                 <section class="flower-upload-card{% if form.image.errors %} has-error{% endif %}"
-                         data-image-card
+                         data-image-card="image"
+                         data-file-base="flor-completa"
+                         data-existing-url="{% if form.initial.image %}{{ form.initial.image.url }}{% endif %}"
                          data-required="{% if object %}false{% else %}true{% endif %}"
                          data-required-message="Debes subir una imagen de la flor completa."
                          data-has-existing="{% if form.initial.image %}true{% else %}false{% endif %}">
@@ -165,14 +174,16 @@
                         <span class="flower-drop-icon"><i data-lucide="upload-cloud" aria-hidden="true"></i></span>
                         <span class="flower-drop-copy">
                             <strong>Selecciona o arrastra la flor completa</strong>
-                            <small>PNG o WebP, preferiblemente con fondo transparente.</small>
+                            <small>Foto del móvil (JPG, PNG o WebP). El fondo se quita solo.</small>
                         </span>
                         <input type="file"
                                name="{{ form.image.html_name }}"
                                id="{{ form.image.id_for_label }}"
                                class="flower-upload-input"
-                               accept=".png,.webp,image/png,image/webp">
+                               accept="image/*">
                     </label>
+
+                    <p class="flower-upload-status" data-upload-status hidden><i data-lucide="loader" aria-hidden="true"></i> <span></span></p>
 
                     <button type="button" class="flower-change-image" data-change-image>
                         <i data-lucide="refresh-cw" aria-hidden="true"></i>

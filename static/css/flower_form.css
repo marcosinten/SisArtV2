@@ -691,3 +691,15 @@
         text-align: center;
     }
 }
+
+/* Quitar fondo automático */
+.flower-upload-status {
+  display: flex; align-items: center; gap: 8px; margin: 10px 0 0;
+  font-size: .9rem; font-weight: 600; color: var(--rose);
+}
+.flower-upload-status[hidden] { display: none; }
+.flower-upload-status .sis-icon { width: 18px; height: 18px; animation: flowerSpin 1s linear infinite; }
+@keyframes flowerSpin { to { transform: rotate(360deg); } }
+.flower-upload-card.is-processing .flower-drop-zone { opacity: .55; pointer-events: none; }
+.flower-head-from-full { margin-top: 8px; }
+.flower-head-from-full:disabled { opacity: .5; cursor: not-allowed; }

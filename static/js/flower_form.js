@@ -10,16 +10,22 @@ function stepPrice(btn, amount) {
 }
 
 function getFlowerImageError(file) {
-    const allowedTypes = ['image/png', 'image/webp'];
-    const hasAllowedExtension = /\.(png|webp)$/i.test(file.name);
-    const hasAllowedType = !file.type || allowedTypes.includes(file.type.toLowerCase());
-
-    if (!hasAllowedExtension || !hasAllowedType) {
-        return 'Formato no permitido. Selecciona una imagen PNG o WebP.';
+    if (file.type && !file.type.startsWith('image/')) {
+        return 'Ese archivo no es una imagen. Sube una foto JPG, PNG o WebP.';
     }
-
     return '';
 }
+
+/* Quitar el fondo en el navegador (módulo compartido con envolturas) */
+let bgModulePromise = null;
+function loadBgModule() {
+    if (!bgModulePromise) {
+        const base = window.SISART_STATIC || '/static/';
+        bgModulePromise = import(`${base}js/bg-removal.js`);
+    }
+    return bgModulePromise;
+}
+let pendingProcesses = 0;
 
 function initializeFlowerImageCard(card) {
     const input = card.querySelector('input[type="file"]');
@@ -46,6 +52,52 @@ function initializeFlowerImageCard(card) {
         card.classList.remove('has-error');
     }
 
+    const statusBox = card.querySelector('[data-upload-status]');
+    function setStatus(text) {
+        if (!statusBox) return;
+        statusBox.hidden = !text;
+        statusBox.querySelector('span').textContent = text || '';
+        card.classList.toggle('is-processing', !!text);
+    }
+
+    // Cualquier foto -> sin fondo, recortada al contorno y en WebP
+    async function processFile(file) {
+        if (!file) return;
+        const validationError = getFlowerImageError(file);
+        if (validationError) { showError(validationError); return; }
+        clearError();
+        pendingProcesses++;
+        setStatus('Preparando la foto…');
+        try {
+            const mod = await loadBgModule();
+            const cutout = await mod.removeBackground(file, text => setStatus(text));
+            if (!cutout) throw new Error('vacía');
+            const base = (card.dataset.fileBase || 'flor') + '-' + Date.now();
+            const processed = await mod.canvasToFile(cutout, base);
+            processed.sisProcessed = true;
+            card.sisCutout = cutout;
+            const transfer = new DataTransfer();
+            transfer.items.add(processed);
+            input.files = transfer.files;
+            previewFile(processed);
+            card.dispatchEvent(new CustomEvent('sis:cutout', { bubbles: true, detail: { canvas: cutout } }));
+        } catch (error) {
+            console.error(error);
+            input.value = '';
+            showError('No se pudo quitar el fondo. Revisa tu conexión o prueba con otra foto (flor centrada y con buena luz).');
+        } finally {
+            pendingProcesses--;
+            setStatus('');
+        }
+    }
+    card.sisSetFile = (file, canvas) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        card.sisCutout = canvas;
+        previewFile(file);
+    };
+
     function previewFile(file) {
         if (!file) return;
 
@@ -70,7 +122,10 @@ function initializeFlowerImageCard(card) {
         reader.readAsDataURL(file);
     }
 
-    input.addEventListener('change', () => previewFile(input.files[0]));
+    input.addEventListener('change', () => {
+        const file = input.files[0];
+        if (file && !file.sisProcessed) processFile(file);
+    });
     changeButton.addEventListener('click', () => input.click());
     dropZone.addEventListener('keydown', event => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -100,10 +155,7 @@ function initializeFlowerImageCard(card) {
             return;
         }
 
-        const transfer = new DataTransfer();
-        transfer.items.add(files[0]);
-        input.files = transfer.files;
-        previewFile(files[0]);
+        processFile(files[0]);
     });
 
     return {
@@ -111,6 +163,7 @@ function initializeFlowerImageCard(card) {
         dropZone,
         isValid() {
             if (hasClientError) return false;
+            if (card.classList.contains('is-processing')) return false;
 
             const isRequired = card.dataset.required === 'true';
             const hasExistingImage = card.dataset.hasExisting === 'true';
@@ -135,6 +188,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const imageCards = [...document.querySelectorAll('[data-image-card]')]
         .map(initializeFlowerImageCard);
+
+    // Vista superior a partir de la flor completa (la cabeza de la flor)
+    const headButton = document.querySelector('[data-head-from-full]');
+    const thumbCard = document.querySelector('[data-image-card="thumbnail"]');
+    const fullCard = document.querySelector('[data-image-card="image"]');
+    if (headButton && thumbCard && fullCard) {
+        const refresh = () => { headButton.disabled = !fullCard.sisCutout && !fullCard.dataset.existingUrl; };
+        fullCard.addEventListener('sis:cutout', refresh);
+        refresh();
+        headButton.addEventListener('click', async () => {
+            const mod = await loadBgModule();
+            let full = fullCard.sisCutout;
+            if (!full && fullCard.dataset.existingUrl) {
+                try {
+                    const img = await new Promise((resolve, reject) => {
+                        const i = new Image(); i.crossOrigin = 'anonymous';
+                        i.onload = () => resolve(i); i.onerror = reject; i.src = fullCard.dataset.existingUrl;
+                    });
+                    full = mod.toCanvas(img);
+                    full.getContext('2d').getImageData(0, 0, 1, 1);
+                } catch (e) { full = null; }
+            }
+            if (!full) return;
+            const head = mod.cropHead(full);
+            const file = await mod.canvasToFile(head, 'vista-superior-' + Date.now());
+            file.sisProcessed = true;
+            thumbCard.sisSetFile(file, head);
+        });
+    }
     const form = document.querySelector('[data-flower-form]');
 
     if (form) {
@@ -144,6 +226,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!controller.isValid() && !firstInvalidCard) firstInvalidCard = controller;
             });
 
+            if (pendingProcesses > 0) {
+                event.preventDefault();
+                return;
+            }
             if (firstInvalidCard) {
                 event.preventDefault();
                 firstInvalidCard.card.scrollIntoView({ behavior: 'smooth', block: 'center' });

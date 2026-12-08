@@ -134,6 +134,12 @@ class Wrapper(models.Model):
     def is_classic(self):
         return not self.image
 
+    @property
+    def flower_shift(self):
+        """Cuánto bajan las flores (en % del lienzo) para salir de la boca de
+        esta funda. La clásica tiene la solapa al 40 %."""
+        return round((self.front_top or 40) - 40, 2)
+
     @classmethod
     def normalize(cls, cutout, scale=1.0, offset_y=0.0):
         """Coloca el recorte (PIL RGBA) en el lienzo estándar. Devuelve PIL RGBA."""
@@ -146,6 +152,8 @@ class Wrapper(models.Model):
         bw, bh = x1 - x0, y1 - y0
         scale = max(0.4, min(1.6, float(scale or 1)))
         fit = min(bw / img.width, bh / img.height) * scale
+        # Nunca más grande que el lienzo: si no, los bordes se cortarían en recto
+        fit = min(fit, cls.CANVAS[0] / img.width, cls.CANVAS[1] / img.height)
         nw, nh = max(1, round(img.width * fit)), max(1, round(img.height * fit))
         img = img.resize((nw, nh), Image.LANCZOS)
         canvas = Image.new('RGBA', cls.CANVAS, (0, 0, 0, 0))

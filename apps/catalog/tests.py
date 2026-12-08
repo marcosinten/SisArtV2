@@ -114,3 +114,22 @@ class OrderWithWrapperTests(TestCase):
         self.assertEqual(resp.status_code, 201)
         from apps.orders.models import Order
         self.assertEqual(Order.objects.get(id=resp.json()['id']).bouquet.wrapper.name, 'Clásica')
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class FlowerUploadTests(TestCase):
+    def setUp(self):
+        self.seller = User.objects.create_user('vend2', 'v2@example.com', 'x-Pass-123', role=User.SELLER)
+        self.client.force_login(self.seller)
+
+    def test_uploaded_flower_images_are_trimmed_webp(self):
+        data = {'name': 'Rosa real', 'tier': 'l', 'price': '9.00', 'is_active': 'on',
+                'image': png_upload(size=(300, 400), name='flor-completa-1.png'),
+                'thumbnail': png_upload(size=(300, 400), name='vista-superior-1.png')}
+        resp = self.client.post('/catalog/flowers/add/', data)
+        self.assertEqual(resp.status_code, 302, getattr(resp, 'context', None) and resp.context['form'].errors)
+        flower = Flower.objects.get(name='Rosa real')
+        img = Image.open(flower.image.path)
+        self.assertEqual(img.format, 'WEBP')
+        self.assertEqual(img.size, (180, 300))  # solo la zona visible
+        self.assertIn('flor-completa', flower.image.name)

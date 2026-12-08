@@ -5,7 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib import messages
 from django.db.models import F
 from .forms import FlowerForm
-from .models import Flower, Service, Promotion, PreDesignedBouquet, BouquetSize
+from .models import Flower, Service, Promotion, PreDesignedBouquet, BouquetSize, Wrapper
 
 class SellerRequiredMixin(UserPassesTestMixin):
     def test_func(self):
@@ -30,6 +30,36 @@ class HomeView(TemplateView):
         context['services'] = Service.objects.all()
         context['predesigned_bouquets'] = PreDesignedBouquet.objects.filter(is_active=True)
         context['promotions'] = Promotion.objects.filter(is_active=True)
+
+        # Ramo del hero con las flores reales del inventario (destacadas primero).
+        # Cada flor ocupa un hueco fijo de la composición.
+        hero_slots = [
+            {'x': 30, 'y': 6, 'h': 46, 'r': -14},
+            {'x': 70, 'y': 4, 'h': 48, 'r': 12},
+            {'x': 51, 'y': 0, 'h': 50, 'r': -2},
+            {'x': 36, 'y': 15, 'h': 42, 'r': -24},
+            {'x': 63, 'y': 14, 'h': 42, 'r': 20},
+            {'x': 47, 'y': 20, 'h': 40, 'r': -8},
+            {'x': 57, 'y': 22, 'h': 38, 'r': 6},
+        ]
+        # Solo fotos reales subidas con el recorte automático (llegan recortadas
+        # al contorno y con nombre «flor-completa-…»); si aún no hay al menos 4,
+        # se mantiene el ramo de la portada tal cual.
+        real_flowers = list(
+            Flower.objects.filter(is_active=True, image__icontains='flor-completa')
+            .order_by('-is_featured', 'tier', 'id')[:len(hero_slots)]
+        )
+        if len(real_flowers) >= 4:
+            # La más vistosa (destacada) va en el centro, arriba
+            order = [2, 1, 0, 4, 3, 5, 6]
+            context['hero_flowers'] = [
+                dict(hero_slots[order[i]], flower=f, d=i) for i, f in enumerate(real_flowers)
+            ]
+        hero_wrapper = Wrapper.objects.filter(is_active=True).exclude(image='').first()
+        context['hero_wrapper'] = hero_wrapper
+        # En la portada el lienzo de la envoltura mide el 96 % del alto del ramo
+        if hero_wrapper and hero_wrapper.flower_shift:
+            context['hero_flower_shift'] = f'{hero_wrapper.flower_shift * 0.96:.2f}'
         return context
 
 class CatalogIndexView(LoginRequiredMixin, SellerRequiredMixin, TemplateView):
