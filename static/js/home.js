@@ -322,3 +322,144 @@ function handleServiceContact(serviceName) {
 }
 function closeStaticService() { closeModal('ssOverlay'); }
 function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('ssOverlay')) closeStaticService(); }
+
+/* ==========================================================================
+   Mariposas del hero
+   Las trayectorias se calculan en cada vuelta con el tamaño real del ramo y se
+   reproducen con Web Animations (transform), que el navegador ejecuta en la
+   gráfica: el hilo principal queda libre incluso en móviles modestos.
+   ========================================================================== */
+(function butterflies() {
+  var stage = document.querySelector('.hero-stage');
+  var hero = document.querySelector('.hero');
+  if (!stage || !hero || !stage.animate) return;
+  var A = stage.querySelector('[data-butterfly="a"]');
+  var B = stage.querySelector('[data-butterfly="b"]');
+  var LOW = document.documentElement.classList.contains('low-power');
+  var running = [];
+
+  function track(anim) { running.push(anim); anim.finished.catch(function () {}).then(function () { running = running.filter(function (a) { return a !== anim; }); }); return anim; }
+
+  // Punto de aterrizaje: la parte alta del girasol
+  function landingSpot() {
+    var s = stage.getBoundingClientRect();
+    var g = stage.querySelector('.h-flower[src*="girasol"]') || stage.querySelector('.h-flower');
+    var r = g.getBoundingClientRect();
+    return { x: r.left - s.left + r.width * 0.5, y: r.top - s.top + r.height * 0.07 };
+  }
+
+  // Curva Catmull-Rom → keyframes de transform (posición + rumbo + leve vaivén)
+  function pathFrames(points, landUpright) {
+    var frames = [], N = 36, i, t, seg, p0, p1, p2, p3, u, x, y, px, py, heading;
+    var pts = [points[0]].concat(points, [points[points.length - 1]]);
+    for (i = 0; i <= N; i++) {
+      t = i / N * (pts.length - 3);
+      seg = Math.min(Math.floor(t), pts.length - 4);
+      u = t - seg;
+      p0 = pts[seg]; p1 = pts[seg + 1]; p2 = pts[seg + 2]; p3 = pts[seg + 3];
+      x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * u + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u * u + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u * u * u);
+      y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * u + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * u * u + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * u * u * u);
+      y += Math.sin(i * 1.7) * 3;
+      frames.push({ x: x, y: y });
+    }
+    return frames.map(function (f, k) {
+      var prev = frames[Math.max(0, k - 1)], next = frames[Math.min(frames.length - 1, k + 1)];
+      heading = Math.atan2(next.y - prev.y, next.x - prev.x) * 180 / Math.PI + 90;
+      if (heading > 180) heading -= 360;
+      heading = Math.max(-70, Math.min(70, heading)); // nunca boca abajo
+      if (landUpright && k > frames.length * 0.82) heading = heading * (frames.length - 1 - k) / (frames.length * 0.18);
+      return { transform: 'translate(' + f.x.toFixed(1) + 'px,' + f.y.toFixed(1) + 'px) rotate(' + heading.toFixed(1) + 'deg)' };
+    });
+  }
+
+  function flap(bf, rate) {
+    var r = bf.querySelector('.bf-wing--r'), l = bf.querySelector('.bf-wing--l');
+    var opts = { duration: 150, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' };
+    var a1 = track(r.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(74deg)' }], opts));
+    var a2 = track(l.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-74deg)' }], opts));
+    a1.playbackRate = a2.playbackRate = rate || 1;
+    return [a1, a2];
+  }
+  function setRate(wings, rate) { wings.forEach(function (a) { a.updatePlaybackRate ? a.updatePlaybackRate(rate) : (a.playbackRate = rate); }); }
+
+  function fly(bf, points, duration, upright) {
+    bf.style.opacity = '1';
+    return track(bf.animate(pathFrames(points, upright), { duration: duration, easing: 'linear', fill: 'forwards' })).finished;
+  }
+
+  // Mariposa rosa: entra, revolotea, se posa en el girasol, descansa y se va
+  function cycleA(wings) {
+    var w = stage.clientWidth, h = stage.clientHeight, land = landingSpot();
+    setRate(wings, 1);
+    return fly(A, [
+      { x: w * 1.15, y: -h * 0.06 }, { x: w * 0.86, y: h * 0.22 }, { x: w * 0.64, y: h * 0.1 },
+      { x: w * 0.78, y: -h * 0.02 }, { x: land.x + 6, y: land.y - 22 }, { x: land.x, y: land.y }
+    ], 5200, true).then(function () {
+      setRate(wings, 0.1); // abre y cierra las alas despacio, posada
+      return wait(3600);
+    }).then(function () {
+      setRate(wings, 1);
+      var p = landingSpot();
+      return fly(A, [
+        { x: p.x, y: p.y }, { x: p.x - w * 0.12, y: p.y - h * 0.08 }, { x: w * 0.22, y: h * 0.06 },
+        { x: w * 0.05, y: h * 0.3 }, { x: -w * 0.25, y: h * 0.12 }
+      ], 4200, false);
+    }).then(function () { A.style.opacity = '0'; return wait(2600); }).then(function () { return cycleA(wings); });
+  }
+
+  // Mariposa dorada: revoloteo continuo por la izquierda del ramo
+  function cycleB() {
+    var w = stage.clientWidth, h = stage.clientHeight, pts = [], i, rnd = Math.random;
+    var last = B._last || { x: -w * 0.2, y: h * 0.45 };
+    pts.push(last);
+    for (i = 0; i < 4; i++) pts.push({ x: w * (0.04 + rnd() * 0.4), y: h * (0.12 + rnd() * 0.5) });
+    B._last = pts[pts.length - 1];
+    return fly(B, pts, 6400 + rnd() * 1800, false).then(cycleB);
+  }
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function perchStill() { // "Reducir movimiento": una mariposa quieta posada
+    var p = landingSpot();
+    A.style.opacity = '1';
+    A.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+  }
+
+  function start() {
+    if (REDUCED) {
+      // Esperar a que las flores estén en su sitio antes de medir
+      setTimeout(perchStill, 150);
+      window.addEventListener('resize', perchStill);
+      return;
+    }
+    var wingsA = flap(A);
+    cycleA(wingsA);
+    if (!LOW && B) setTimeout(function () { flap(B, 1.15); cycleB(); }, 2400);
+  }
+
+  // Empieza cuando las flores ya han caído en la envoltura
+  var begun = false;
+  function begin() { if (begun) return; begun = true; setTimeout(start, REDUCED ? 0 : 1900); }
+  if (document.documentElement.classList.contains('is-loaded')) begin();
+  else new MutationObserver(function (m, obs) {
+    if (document.documentElement.classList.contains('is-loaded')) { obs.disconnect(); begin(); }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+  // Pausar todo cuando el hero no está en pantalla
+  new IntersectionObserver(function (entries) {
+    var visible = entries[0].isIntersecting;
+    hero.classList.toggle('is-paused', !visible);
+    running.forEach(function (a) { visible ? a.play() : a.pause(); });
+  }, { threshold: 0.05 }).observe(hero);
+})();
+
+/* ── Flores favoritas: se revelan girando una vez ── */
+(function flipReveal() {
+  var grids = document.querySelectorAll('[data-flip-reveal]');
+  if (!grids.length) return;
+  if (REDUCED || !('IntersectionObserver' in window)) { grids.forEach(function (g) { g.classList.add('is-revealed'); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-revealed'); io.unobserve(e.target); } });
+  }, { threshold: 0.35 });
+  grids.forEach(function (g) { io.observe(g); });
+})();

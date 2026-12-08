@@ -409,3 +409,8 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
 }
 .rl-clear:active { transform: scale(.97); }
 @media (hover: hover) { .rl-clear:hover { border-color: var(--rose); } }
+
+/* View Transitions del diseñador */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+::view-transition-group(sis-wrap) { animation-duration: .6s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+::view-transition-old(sis-wrap), ::view-transition-new(sis-wrap) { animation-duration: .6s; }

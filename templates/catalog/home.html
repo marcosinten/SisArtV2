@@ -13,8 +13,46 @@
 
 {% block content %}
 
+<!-- Mariposas y pétalos: vectores dibujados a mano (sin imágenes generadas) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="bfRose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6CDD2"/><stop offset=".55" stop-color="#D98A93"/><stop offset="1" stop-color="#A9545C"/>
+    </linearGradient>
+    <linearGradient id="bfGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBE7C2"/><stop offset=".6" stop-color="#E9B66E"/><stop offset="1" stop-color="#C98A3E"/>
+    </linearGradient>
+    <linearGradient id="petalGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBE3E6"/><stop offset="1" stop-color="#E7A9B0"/>
+    </linearGradient>
+    <!-- Ala derecha (el cuerpo está en x=0); la izquierda es la misma reflejada -->
+    <symbol id="bfWing" viewBox="0 0 48 62" overflow="visible">
+      <path d="M0 26 C5 9 18 -1 34 2 C47 4 49 17 40 25 C31 32 14 31 0 29 Z" fill="var(--bf-fill)"/>
+      <path d="M0 31 C11 31 25 35 29 46 C32 56 22 62 13 58 C6 55 2 45 0 36 Z" fill="var(--bf-fill)" opacity=".92"/>
+      <path d="M1 27 C10 20 22 12 36 7 M1 28 C12 26 25 24 40 21 M1 32 C10 38 18 46 22 55" fill="none" stroke="var(--bf-vein)" stroke-width=".9" stroke-linecap="round" opacity=".55"/>
+      <path d="M34 2 C47 4 49 17 40 25" fill="none" stroke="var(--bf-edge)" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+      <circle cx="38" cy="9" r="2.1" fill="#fff" opacity=".9"/><circle cx="43" cy="15" r="1.5" fill="#fff" opacity=".85"/>
+      <circle cx="21" cy="52" r="2.4" fill="#fff" opacity=".7"/>
+    </symbol>
+    <symbol id="petal" viewBox="0 0 20 28">
+      <path d="M10 0 C17 6 20 15 16 22 C13 27 7 27 4 22 C0 15 3 6 10 0 Z" fill="url(#petalGrad)"/>
+      <path d="M10 3 C10 10 10 17 10 24" stroke="#fff" stroke-width=".8" opacity=".55" fill="none"/>
+    </symbol>
+  </defs>
+</svg>
+
 <!-- ═══ HERO ═══ -->
 <section class="hero" aria-labelledby="heroTitle">
+  <div class="hero-petals" aria-hidden="true">
+    <svg class="petal" style="--x:8%;--d:0s;--t:11s;--dx:14vw;--s:.9"><use href="#petal"/></svg>
+    <svg class="petal" style="--x:22%;--d:-4s;--t:13s;--dx:-8vw;--s:.7"><use href="#petal"/></svg>
+    <svg class="petal" style="--x:38%;--d:-7s;--t:10s;--dx:10vw;--s:1"><use href="#petal"/></svg>
+    <svg class="petal" style="--x:52%;--d:-2s;--t:14s;--dx:-12vw;--s:.8"><use href="#petal"/></svg>
+    <svg class="petal" style="--x:64%;--d:-9s;--t:12s;--dx:9vw;--s:.65"><use href="#petal"/></svg>
+    <svg class="petal" style="--x:78%;--d:-5s;--t:15s;--dx:-10vw;--s:.95"><use href="#petal"/></svg>
+    <svg class="petal" style="--x:90%;--d:-11s;--t:12.5s;--dx:-14vw;--s:.75"><use href="#petal"/></svg>
+    <svg class="petal" style="--x:70%;--d:-1s;--t:16s;--dx:6vw;--s:.6"><use href="#petal"/></svg>
+  </div>
   <div class="hero-wrap">
     <div class="hero-copy">
       <h1 class="hero-title" id="heroTitle">
@@ -49,6 +87,16 @@
         <img class="h-flower" src="{% static 'img/hero/cayena.webp' %}" alt="" style="--x:57%;--y:22%;--h:38%;--r:6deg;--d:6" width="226" height="640">
       </div>
       <img class="h-wrap h-wrap--front" src="{% static 'img/hero/envoltura.webp' %}" alt="" width="740" height="900">
+      <div class="bf bf--a" data-butterfly="a"><div class="bf-tilt">
+        <svg class="bf-wing bf-wing--l" viewBox="0 0 48 62" preserveAspectRatio="xMaxYMid meet"><g transform="translate(48 0) scale(-1 1)"><use href="#bfWing" width="48" height="62"/></g></svg>
+        <svg class="bf-wing bf-wing--r" viewBox="0 0 48 62" preserveAspectRatio="xMinYMid meet"><use href="#bfWing" width="48" height="62"/></svg>
+        <span class="bf-body"></span>
+      </div></div>
+      <div class="bf bf--b" data-butterfly="b"><div class="bf-tilt">
+        <svg class="bf-wing bf-wing--l" viewBox="0 0 48 62" preserveAspectRatio="xMaxYMid meet"><g transform="translate(48 0) scale(-1 1)"><use href="#bfWing" width="48" height="62"/></g></svg>
+        <svg class="bf-wing bf-wing--r" viewBox="0 0 48 62" preserveAspectRatio="xMinYMid meet"><use href="#bfWing" width="48" height="62"/></svg>
+        <span class="bf-body"></span>
+      </div></div>
     </div>
   </div>
 </section>
@@ -237,10 +285,11 @@
       </div>
       <a href="{% url 'bouquet:design' %}" class="sis-link">Úsalas en tu ramo</a>
     </header>
-    <div class="card-grid card-grid--flowers">
+    <div class="card-grid card-grid--flowers flip-reveal" data-flip-reveal>
       {% for flower in featured_flowers|slice:":4" %}
       {% get_discount_info flower as disc %}
-      <button type="button" class="product-card product-card--flower" onclick="openProductModal('flower', '{{ flower.id }}', '{{ flower.name|escapejs }}', '{{ flower.get_tier_display|escapejs }}', '{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ flower.price|floatformat:2 }}{% endif %}', '{% if flower.image %}{{ flower.image.url }}{% endif %}', '', null, '')">
+      <button type="button" class="product-card product-card--flower" style="--fd: {% cycle '0ms' '70ms' '160ms' '220ms' %}" onclick="openProductModal('flower', '{{ flower.id }}', '{{ flower.name|escapejs }}', '{{ flower.get_tier_display|escapejs }}', '{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ flower.price|floatformat:2 }}{% endif %}', '{% if flower.image %}{{ flower.image.url }}{% endif %}', '', null, '')">
+        <span class="card-back" aria-hidden="true"><i data-lucide="flower-2"></i><span class="card-back-logo">Sis<span>art</span></span></span>
         <span class="card-img">
           {% if disc.has_discount %}<span class="discount-badge">{{ disc.discount_label }}</span>{% endif %}
           {% if flower.image %}<img src="{{ flower.image.url }}" alt="{{ flower.name }}" loading="lazy" decoding="async">{% else %}<span class="card-img-empty"><i data-lucide="flower"></i></span>{% endif %}

@@ -19,6 +19,16 @@
     <link rel="stylesheet" href="{% static 'css/base.css' %}?v={{ ASSET_V }}">
     <link rel="stylesheet" href="{% static 'css/sisart.css' %}?v={{ ASSET_V }}">
 
+    <!-- Modo ligero: equipos con poca memoria, pocos núcleos o ahorro de datos
+         reciben menos partículas y sin desenfoques (ver sisart.css / home.css) -->
+    <script>
+      (function () {
+        var n = navigator, c = n.connection || {};
+        var low = (n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4) || c.saveData;
+        if (low) document.documentElement.classList.add('low-power');
+      })();
+    </script>
+
     <!-- Iconos (Phosphor duotono, sprite local) -->
     <script>window.SISART_STATIC = "{% get_static_prefix %}";</script>
     <script src="{% static 'js/sisart-icons.js' %}?v={{ ASSET_V }}"></script>

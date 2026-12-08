@@ -170,6 +170,27 @@ function wrapperImage(wrapper) {
     return (wrapper && wrapper.img) || (typeof CLASSIC_WRAP_SRC !== 'undefined' ? CLASSIC_WRAP_SRC : '');
 }
 
+const CAN_VIEW_TRANSITION = typeof document.startViewTransition === 'function'
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Cambio de pantalla con View Transitions: el navegador interpola entre el
+// estado anterior y el nuevo (y "vuela" los elementos con el mismo nombre).
+function screenSwap(update) {
+    if (!CAN_VIEW_TRANSITION) return false;
+    const vt = document.startViewTransition(update);
+    vt.finished.finally(() => {
+        document.querySelectorAll('[data-vt]').forEach(el => { el.style.viewTransitionName = ''; el.removeAttribute('data-vt'); });
+    });
+    return true;
+}
+
+function setScreenNow(screen, visible) {
+    if (!screen) return;
+    screen.classList.toggle('hide', !visible);
+    screen.hidden = !visible;
+    screen.style.display = visible ? '' : 'none';
+}
+
 function hideScreen(screen, after) {
     if (!screen) { if (after) after(); return; }
     screen.classList.add('hide');
@@ -274,17 +295,38 @@ function updateWrapperSummaries() {
 
 function confirmWrapper() {
     const wrapper = WRAPPER_LIST.find(w => w.id === pendingWrapperId) || WRAPPER_LIST[0] || null;
-    applyWrapper(wrapper);
     const firstTime = !designStarted;
-    hideScreen(document.getElementById('wrapScreen'), () => {
+    const wrapScreen = document.getElementById('wrapScreen');
+    const finish = () => {
         document.documentElement.classList.remove('size-screen-open');
         document.body.classList.remove('size-screen-open');
-    });
+    };
+    const cardImg = document.querySelector(`#wr-${pendingWrapperId} .sz-visual img`);
+    const stageWrap = document.getElementById('wb');
+    if (CAN_VIEW_TRANSITION && cardImg && stageWrap) {
+        cardImg.style.viewTransitionName = 'sis-wrap';
+        cardImg.setAttribute('data-vt', '');
+        screenSwap(() => {
+            cardImg.style.viewTransitionName = '';
+            stageWrap.style.viewTransitionName = 'sis-wrap';
+            stageWrap.setAttribute('data-vt', '');
+            applyWrapper(wrapper);
+            setScreenNow(wrapScreen, false);
+            finish();
+            if (firstTime) startDesigning(); else updateUI();
+        });
+        return;
+    }
+    applyWrapper(wrapper);
+    hideScreen(wrapScreen, finish);
     if (firstTime) startDesigning(); else updateUI();
 }
 
 function backToSize() {
-    hideScreen(document.getElementById('wrapScreen'), () => showScreen(document.getElementById('sizeScreen')));
+    const wrapScreen = document.getElementById('wrapScreen');
+    const sizeScreen = document.getElementById('sizeScreen');
+    if (screenSwap(() => { setScreenNow(wrapScreen, false); setScreenNow(sizeScreen, true); })) return;
+    hideScreen(wrapScreen, () => showScreen(sizeScreen));
 }
 
 function openWrapperScreen() {
@@ -292,7 +334,11 @@ function openWrapperScreen() {
     renderWrapperChoices();
     const back = document.getElementById('wrapBackBtn');
     if (back) back.hidden = designStarted;
-    showScreen(document.getElementById('wrapScreen'));
+    const wrapScreen = document.getElementById('wrapScreen');
+    document.documentElement.classList.add('size-screen-open');
+    document.body.classList.add('size-screen-open');
+    if (screenSwap(() => setScreenNow(wrapScreen, true))) return;
+    showScreen(wrapScreen);
 }
 
 let designStarted = false;
@@ -315,7 +361,14 @@ function confirmSize() {
     const sizeScreen = document.getElementById('sizeScreen');
     // Con más de una envoltura disponible, el paso 2 es elegirla
     if (WRAPPER_LIST.length > 1) {
-        hideScreen(sizeScreen, () => openWrapperScreen());
+        renderWrapperChoices();
+        const back = document.getElementById('wrapBackBtn');
+        if (back) back.hidden = designStarted;
+        const swapped = screenSwap(() => {
+            setScreenNow(sizeScreen, false);
+            setScreenNow(document.getElementById('wrapScreen'), true);
+        });
+        if (!swapped) hideScreen(sizeScreen, () => openWrapperScreen());
         return;
     }
     applyWrapper(WRAPPER_LIST[0] || null);

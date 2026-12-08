@@ -7,6 +7,7 @@
   border-bottom: 1px solid transparent;
   transition: border-color var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease);
 }
+.low-power .sis-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cream); }
 .sis-nav.is-scrolled {
   border-bottom-color: var(--line);
   box-shadow: 0 8px 24px -18px rgba(110, 50, 56, .35);
