@@ -52,8 +52,8 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
 .picker-steps i { width: 24px; height: 1px; background: var(--line); }
 
 #sizeScreen .sz-title, #wrapScreen .sz-title {
-  font-family: var(--serif) !important; font-style: italic; font-weight: 400 !important;
-  font-size: clamp(2rem, 4.6vw, 3rem) !important; letter-spacing: -0.01em !important;
+  font-family: var(--serif) !important; font-style: normal; font-weight: 500 !important;
+  font-size: clamp(1.9rem, 4.2vw, 2.7rem) !important; letter-spacing: -0.01em !important;
   color: var(--text) !important; text-align: center; line-height: 1.1; margin: 0;
 }
 #sizeScreen .sz-subtitle, #wrapScreen .sz-subtitle {
@@ -147,10 +147,15 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
   font-family: var(--sans) !important; font-size: 1rem !important; font-weight: 600; letter-spacing: 0 !important; text-transform: none !important;
   background: var(--rose) !important; border: 0 !important; color: #fff !important;
   box-shadow: 0 10px 24px -12px rgba(140, 66, 74, .8) !important;
-  opacity: .45; pointer-events: none;
-  transition: opacity var(--t-base) var(--ease), transform var(--t-fast) var(--ease), background-color var(--t-base) var(--ease) !important;
+  pointer-events: none;
+  transition: opacity var(--t-base) var(--ease), transform var(--t-fast) var(--ease), background-color var(--t-base) var(--ease), color var(--t-base) var(--ease) !important;
 }
-#sizeScreen .sz-confirm.ready, #wrapScreen .sz-confirm.ready { opacity: 1; pointer-events: auto; }
+/* Desactivado: fondo sólido y texto legible (antes opacidad .45, contraste 1.9:1) */
+#sizeScreen .sz-confirm:not(.ready), #wrapScreen .sz-confirm:not(.ready) {
+  background: var(--surface) !important; color: var(--muted) !important; box-shadow: none !important;
+}
+#sizeScreen .sz-confirm, #wrapScreen .sz-confirm { opacity: 1 !important; }
+#sizeScreen .sz-confirm.ready, #wrapScreen .sz-confirm.ready { pointer-events: auto; }
 #sizeScreen .sz-confirm.ready:active, #wrapScreen .sz-confirm.ready:active { transform: scale(.97); }
 @media (hover: hover) { #sizeScreen .sz-confirm.ready:hover, #wrapScreen .sz-confirm.ready:hover { background: var(--rose-dk) !important; } }
 .sz-back {
@@ -285,6 +290,7 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
   opacity: .4;
   transition: opacity var(--t-base) var(--ease), transform var(--t-fast) var(--ease), background-color var(--t-base) var(--ease) !important;
 }
+.act-btn:not(.on) { opacity: 1 !important; background: var(--surface) !important; color: var(--muted) !important; box-shadow: none !important; }
 .act-btn.on { opacity: 1 !important; }
 .act-btn.on:active { transform: scale(.97); }
 @media (hover: hover) { .act-btn.on:hover { background: var(--rose-dk) !important; } }
@@ -356,7 +362,7 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
   background: #fff !important; box-shadow: var(--shadow-lg) !important; max-width: 440px !important; width: calc(100% - 32px) !important;
   text-align: left !important; animation: pickerIn .35s var(--ease) both;
 }
-.checkout-modal-box h3 { font-family: var(--serif) !important; font-style: italic; font-weight: 400 !important; font-size: 1.8rem !important; color: var(--text) !important; letter-spacing: 0 !important; text-transform: none !important; }
+.checkout-modal-box h3 { font-family: var(--serif) !important; font-weight: 500 !important; font-size: 1.8rem !important; color: var(--text) !important; letter-spacing: 0 !important; text-transform: none !important; }
 .checkout-modal-box > p { color: var(--muted) !important; font-size: .95rem !important; line-height: 1.6; margin: 8px 0 18px !important; }
 #modalButtons { display: grid !important; gap: 10px !important; }
 #modalButtons button, .checkout-secondary, .checkout-cancel {
@@ -386,8 +392,20 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
 }
 .mob-nav-action, .mob-next-action { -webkit-tap-highlight-color: transparent; }
 .mob-nav-action:active, .mob-next-action:not(:disabled):active { transform: scale(.94); }
-.mob-action-label, .mob-next-action span { font-family: var(--sans) !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+.mob-action-label, .mob-next-action span { font-family: var(--sans) !important; font-weight: 600 !important; letter-spacing: 0 !important; font-size: 11.5px !important; }
+.mob-price-badge { font-size: 11.5px !important; font-weight: 700 !important; }
+.desktop-inspector-tab, .desktop-clear-link { font-size: 12px !important; }
+.checkout-modal-box h2 { font-family: var(--serif) !important; font-weight: 500 !important; font-size: 1.7rem !important; color: var(--text) !important; }
 #mobDrawerLayerTitle, #mobSummaryTitle, .mob-drawer-title {
   font-family: var(--sans) !important; letter-spacing: 0 !important; text-transform: none !important;
   font-size: 1rem !important; font-weight: 700 !important; color: var(--text) !important;
 }
+
+.rl > span { font-family: var(--sans); font-size: .85rem; font-weight: 700; color: var(--text); letter-spacing: 0; text-transform: none; }
+.rl-clear {
+  min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+  color: var(--rose); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: border-color var(--t-base) var(--ease), transform var(--t-fast) var(--ease);
+}
+.rl-clear:active { transform: scale(.97); }
+@media (hover: hover) { .rl-clear:hover { border-color: var(--rose); } }

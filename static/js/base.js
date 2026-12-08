@@ -47,3 +47,17 @@ lucide.createIcons();
                 if (window.innerWidth > 900) setSidebarMenu(false);
             });
         }
+
+
+/* TABLAS DEL PANEL: en móvil se muestran como tarjetas (ver sisart.css).
+   Copia el título de cada columna en data-label de sus celdas. */
+document.querySelectorAll('.dash-main table, .main-container table').forEach(table => {
+    const heads = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
+    if (!heads.length) return;
+    table.classList.add('sis-table');
+    table.querySelectorAll('tbody tr').forEach(row => {
+        Array.from(row.children).forEach((cell, i) => {
+            if (!cell.hasAttribute('colspan') && heads[i]) cell.setAttribute('data-label', heads[i]);
+        });
+    });
+});

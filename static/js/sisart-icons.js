@@ -30,10 +30,14 @@
   var NS = 'http://www.w3.org/2000/svg';
   var SPRITE = (window.SISART_STATIC || '/static/') + 'img/icons.svg';
 
+  // Iconos de una sola línea: sin la capa de color de fondo del duotono
+  var LINE = { 'plus': 1, 'minus': 1, 'x': 1, 'check': 1, 'arrow-right': 1, 'arrow-left': 1,
+    'chevron-right': 1, 'chevron-left': 1, 'chevron-down': 1, 'menu': 1, 'trending-up': 1, 'refresh-cw': 1 };
+
   function make(name, cls) {
     var ph = MAP[name] || name;
     var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', ((cls || '') + ' sis-icon').trim());
+    svg.setAttribute('class', ((cls || '') + ' sis-icon' + (LINE[name] ? ' sis-icon--line' : '')).trim());
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
     svg.setAttribute('data-icon', name);
@@ -50,9 +54,9 @@
       var el = nodes[i];
       var icon = make(el.getAttribute('data-lucide'), el.getAttribute('class'));
       var size = sizeFrom(el);
-      var color = el.style && el.style.color;
-      if (size) { icon.style.width = size; icon.style.height = size; }
-      if (color) icon.style.color = color;
+      // Conserva los estilos en línea (posición, márgenes, color…)
+      if (el.style && el.style.cssText) icon.style.cssText = el.style.cssText;
+      if (size) { icon.style.width = el.style.width || size; icon.style.height = el.style.height || size; }
       if (el.id) icon.id = el.id;
       el.replaceWith(icon);
     }

@@ -181,7 +181,7 @@
 
     <div class="adj-controls" id="controls">
       <div class="adj-header" id="controlsHeader">
-        <h3 class="adj-title" id="adjTitle">Herramientas</h3>
+        <h2 class="adj-title" id="adjTitle">Herramientas</h2>
         <div class="adj-actions">
           <button class="adj-btn" onclick="toggleMinimize()" title="Minimizar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -317,9 +317,7 @@
 
     <div class="rl" style="display: flex; justify-content: space-between; align-items: center;">
         <span>Composición</span>
-        <button onclick="clearBouquet()" style="background: none; border: 1.5px solid #e0c0c0; color: #a06060; font-size: 0.65rem; padding: 4px 10px; border-radius: 6px; cursor: pointer; text-transform: uppercase; font-weight: 700; transition: all 0.2s;">
-            Limpiar Ramo
-        </button>
+        <button type="button" class="rl-clear" onclick="clearBouquet()">Limpiar ramo</button>
     </div>
     <div id="sum" class="sum-list"></div>
     <div class="wrap-summary" data-wrap-summary hidden>
@@ -487,7 +485,7 @@
     <button class="checkout-modal-close" type="button" onclick="hideCheckoutModal()" aria-label="Cerrar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
-    <h3 id="checkoutTitle">Tu ramo está listo</h3>
+    <h2 id="checkoutTitle">Tu ramo está listo</h2>
     <p>Envíanos el pedido por WhatsApp y te confirmamos la entrega. Tu diseño queda guardado.</p>
 
     <div class="modal-buttons" id="modalButtons">
@@ -511,7 +509,7 @@
 <div id="clearModal" class="modal-overlay" style="display:none;">
     <div class="modal-box" style="max-width:350px; text-align: center;">
         <div style="font-size:32px; margin-bottom:15px;">🗑️</div>
-        <h3 style="margin-bottom:10px; font-family: var(--serif);">¿Limpiar Ramo?</h3>
+        <h3 style="margin-bottom:10px; font-family: var(--serif);">¿Limpiar el ramo?</h3>
         <p style="font-size:0.9rem; color:#666; margin-bottom:20px; font-family: var(--sans);">Esta acción eliminará todas las flores que has añadido y no se puede deshacer.</p>
         
         <div class="modal-buttons" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">

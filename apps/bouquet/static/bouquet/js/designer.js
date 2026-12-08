@@ -547,7 +547,7 @@ function add(flowerData, opts = {}) {
     container.style.setProperty('--s', state.s);
     container.style.setProperty('--r', `${state.baseR + state.r}deg`);
     transform(state);
-    if (!reduceMotion) container.style.animation = 'sisFlowerIn .56s cubic-bezier(.34, 1.4, .64, 1) both';
+    if (!reduceMotion) container.style.animation = 'sisFlowerIn .56s cubic-bezier(.3, 1.18, .6, 1) both';
 
     window.setTimeout(() => {
         if (!states.has(container)) return;

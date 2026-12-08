@@ -39,7 +39,7 @@
   /* Movimiento */
   --ease:        cubic-bezier(.22, 1, .36, 1);   /* salida suave (ease-out-quint) */
   --ease-in-out: cubic-bezier(.65, 0, .35, 1);
-  --ease-spring: cubic-bezier(.34, 1.4, .64, 1); /* pequeño rebote */
+  --ease-spring: cubic-bezier(.3, 1.18, .6, 1); /* pequeño rebote */
   --t-fast: 160ms;
   --t-base: 260ms;
   --t-slow: 600ms;
@@ -78,7 +78,7 @@ button { -webkit-user-select: none; user-select: none; }
 header { text-align: left; padding: 0; border-bottom: 0; }
 
 /* Títulos: Playfair, siempre igual */
-h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; color: inherit; text-wrap: balance; }
 h1 { font-size: clamp(1.9rem, 3.4vw, 2.5rem); line-height: 1.12; }
 p { text-wrap: pretty; }
 
@@ -113,6 +113,7 @@ p { text-wrap: pretty; }
   --duo-o: .22;
   overflow: visible;
 }
+.sis-icon--line { --duo-o: 0; }
 
 /* ── Botones: un solo sistema ── */
 .btn, .sis-btn {
@@ -217,4 +218,56 @@ body.authenticated .reveal { opacity: 1; transform: none; transition: none; }
     transition-delay: 0ms !important;
   }
   .reveal { opacity: 1 !important; transform: none !important; }
+}
+
+/* ==========================================================================
+   Paneles (vendedor y cliente) en móvil
+   Las plantillas usan estilos en línea; aquí se adaptan sin tocarlas una a una.
+   ========================================================================== */
+@media (max-width: 760px) {
+  body.authenticated .dash-main { padding: 20px 16px 40px !important; }
+
+  /* Cabeceras: título arriba, acciones debajo a todo el ancho */
+  body.authenticated .dash-main header[style*="flex"] {
+    flex-direction: column !important; align-items: stretch !important; gap: 16px !important;
+  }
+  body.authenticated .dash-main header[style*="flex"] > a,
+  body.authenticated .dash-main header[style*="flex"] > div:last-child:not(:first-child) {
+    width: 100%;
+  }
+  body.authenticated .dash-main header[style*="flex"] > div:last-child:not(:first-child) { display: flex; flex-wrap: wrap; gap: 10px; }
+  body.authenticated .dash-main header[style*="flex"] > div:last-child:not(:first-child) > a { flex: 1 1 140px; justify-content: center; }
+
+  /* Filtros: un campo por fila */
+  body.authenticated .dash-main form[method="GET"],
+  body.authenticated .dash-main form[method="get"] {
+    flex-direction: column !important; align-items: stretch !important; min-width: 0 !important; width: 100%;
+  }
+  body.authenticated .dash-main form[method="GET"] > *,
+  body.authenticated .dash-main form[method="get"] > * { width: 100% !important; min-width: 0 !important; flex: none !important; }
+  body.authenticated .dash-main form[method="GET"] input,
+  body.authenticated .dash-main form[method="GET"] select,
+  body.authenticated .dash-main form[method="GET"] button,
+  body.authenticated .dash-main form[method="GET"] a { width: 100% !important; min-height: 46px; font-size: 16px; }
+  body.authenticated .dash-main div[style*="min-width: 300px"] { min-width: 0 !important; }
+
+  /* Tablas → tarjetas. sis-table la marca base.js y copia el título de cada columna. */
+  table.sis-table, table.sis-table tbody, table.sis-table tr, table.sis-table td { display: block; width: 100%; }
+  table.sis-table thead { display: none; }
+  table.sis-table tr {
+    padding: 14px 16px !important; border-bottom: 1px solid var(--line) !important;
+  }
+  table.sis-table td {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 6px 0 !important; border: 0 !important; text-align: right; min-width: 0;
+  }
+  table.sis-table td[data-label]::before {
+    content: attr(data-label); flex: 0 0 auto; max-width: 45%;
+    text-align: left; font-size: .78rem; font-weight: 600; color: var(--muted);
+  }
+  table.sis-table td > * { min-width: 0; overflow-wrap: break-word; }
+  table.sis-table td[colspan] { display: block; text-align: center; }
+  table.sis-table td[colspan]::before { display: none; }
+  table.sis-table td:first-child[data-label="Imagen"] { justify-content: flex-start; }
+  table.sis-table td:first-child[data-label="Imagen"]::before { display: none; }
 }
