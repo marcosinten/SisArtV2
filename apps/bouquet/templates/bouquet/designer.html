@@ -71,6 +71,13 @@
   <h1 class="sz-title" id="sizeScreenTitle">¿De qué tamaño será tu ramo?</h1>
   <p class="sz-subtitle">El tamaño define cuántas flores lleva cada capa. Podrás elegir la envoltura en el siguiente paso.</p>
 
+  <div class="draft-banner" id="draftBanner" role="status" hidden>
+    <i data-lucide="flower-2"></i>
+    <span data-draft-text>Tienes un ramo sin terminar.</span>
+    <button type="button" class="draft-resume" data-draft-resume>Continuar mi ramo</button>
+    <button type="button" class="draft-discard" data-draft-discard>Empezar de nuevo</button>
+  </div>
+
   <div class="sz-grid" role="radiogroup" aria-labelledby="sizeScreenTitle">
     {% for size in sizes %}
     <button type="button" class="sz-card" id="sz-{{ size.code }}" role="radio" aria-checked="false" onclick="selectSize('{{ size.code }}')">
@@ -446,22 +453,22 @@
 <div class="mob-action-bar" id="mobActionBar">
   <button class="mob-nav-action" id="mobFabDelete" type="button" onclick="toggleMobDeleteDrawer()" aria-label="Eliminar flores del ramo">
     <span class="mob-action-count" id="mobDeleteCount">0</span>
-    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="17" r="3"/><circle cx="12" cy="10" r="4"/><circle cx="19" cy="15" r="4"/><circle cx="16" cy="22" r="4"/><circle cx="8" cy="22" r="4"/><circle cx="5" cy="15" r="4"/><path d="M12 20v8M22 9h7M24 9V6h3v3M23 11l1 9h4l1-9"/></svg>
+    <i data-lucide="trash-2" class="mob-ico"></i>
     <span class="mob-action-label">Eliminar</span>
   </button>
   <button class="mob-nav-action" id="mobFabFlower" type="button" onclick="toggleMobFlowerDrawer()" aria-label="Añadir flores">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="17" r="3"/><circle cx="13" cy="10" r="4"/><circle cx="20" cy="15" r="4"/><circle cx="17" cy="22" r="4"/><circle cx="9" cy="22" r="4"/><circle cx="6" cy="15" r="4"/><path d="M13 20v8M22 4v8M18 8h8"/></svg>
+    <i data-lucide="flower-2" class="mob-ico"></i>
     <span class="mob-action-label">Añadir</span>
   </button>
   <button class="mob-nav-action" id="mobFabSelect" type="button" onclick="toggleMobSelectDrawer()" aria-label="Editar una flor del ramo">
     <span class="mob-action-count" id="mobSelectCount">0</span>
-    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="17" r="3"/><circle cx="13" cy="10" r="4"/><circle cx="20" cy="15" r="4"/><circle cx="17" cy="22" r="4"/><circle cx="9" cy="22" r="4"/><circle cx="6" cy="15" r="4"/><path d="M13 20v8M20 11l7-7 2 2-7 7-4 1 2-3Z"/></svg>
+    <i data-lucide="edit-2" class="mob-ico"></i>
     <span class="mob-action-label">Editar</span>
   </button>
   <div class="mob-next-slot">
     <span class="mob-price-badge" id="mobPriceBadge">$0.00</span>
     <button class="mob-next-action" id="mobNextBtn" type="button" onclick="requestMobileStepConfirmation()" disabled aria-label="Revisar y continuar">
-      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 14h18M16 7l7 7-7 7"/></svg>
+      <i data-lucide="arrow-right" class="mob-ico"></i>
       <span id="mobNextLabel">Continuar</span>
     </button>
   </div>
@@ -475,26 +482,27 @@
 </div>
 
 <!-- Checkout Modal -->
-<div id="checkoutModal" class="modal-overlay" style="display:none;">
+<div id="checkoutModal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
   <div class="modal-box checkout-modal-box">
-    <button class="checkout-modal-close" type="button" onclick="hideCheckoutModal()" aria-label="Cerrar completar pedido">
+    <button class="checkout-modal-close" type="button" onclick="hideCheckoutModal()" aria-label="Cerrar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
-    <h3>Completa tu Pedido</h3>
-    <p>Para enviar tu diseño, por favor identifícate o continúa como invitado. Ambos guardarán tu diseño en el sistema.</p>
-    
+    <h3 id="checkoutTitle">Tu ramo está listo</h3>
+    <p>Envíanos el pedido por WhatsApp y te confirmamos la entrega. Tu diseño queda guardado.</p>
+
     <div class="modal-buttons" id="modalButtons">
-       <button onclick="window.location.href='/accounts/login/?next=/bouquet/design/'">Tengo Cuenta</button>
-       <button class="on" onclick="showGuestForm()">Como Invitado</button>
+       <button type="button" class="on" onclick="showGuestForm()">Continuar sin cuenta</button>
+       <button type="button" onclick="goToLoginKeepingDesign()">Iniciar sesión</button>
     </div>
-    
-    <div id="guestForm" style="display:none; text-align:left; margin-top:15px;">
-       <label>Tu Nombre:</label>
-       <input type="text" id="guestName" placeholder="Ej. Ana Pérez" class="guest-input" style="margin-bottom:15px;" required>
-       
-       <button class="act-btn on" onclick="processOrder(true, true)" id="btnProcessGuest" style="width:100%">Enviar Pedido (WhatsApp)</button>
-       <button class="act-btn" onclick="processOrder(true, false)" id="btnProcessGuestSystem" style="width:100%; margin-top:10px; background: #fafafa; color: #4a4a4a; border: 1px solid #ccc; font-weight: 600;">Solo Guardar y Ver Ticket</button>
-       <button class="reset-btn" onclick="hideCheckoutModal()" style="width:100%; margin-top:10px; background: #fff; color: #a0a0a0; border: none; text-decoration: underline;">Cancelar</button>
+
+    <div id="guestForm" style="display:none;">
+       <label class="guest-label" for="guestName">Tu nombre</label>
+       <input type="text" id="guestName" placeholder="Ej. Ana Pérez" class="guest-input" autocomplete="name" required>
+       <p class="guest-error" id="guestNameError" hidden>Escribe tu nombre para enviar el pedido.</p>
+
+       <button type="button" class="act-btn on checkout-wa" onclick="processOrder(true, true)" id="btnProcessGuest">Enviar pedido por WhatsApp</button>
+       <button type="button" class="checkout-secondary" onclick="processOrder(true, false)" id="btnProcessGuestSystem">Solo guardar y ver el seguimiento</button>
+       <button type="button" class="checkout-cancel" onclick="hideCheckoutModal()">Seguir editando</button>
     </div>
   </div>
 </div>

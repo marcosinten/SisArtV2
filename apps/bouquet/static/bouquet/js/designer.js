@@ -465,7 +465,7 @@ function createInstanceBadge(instanceNumber) {
     return badge;
 }
 
-function add(flowerData) {
+function add(flowerData, opts = {}) {
     const count = flowers.filter(flower => flower.tier === tier).length;
     if (count >= getMaxForTier(tier)) return null;
 
@@ -543,7 +543,7 @@ function add(flowerData) {
 
     // La animación termina exactamente en la escala y el giro finales de la flor
     // (antes usaba slot.s y al acabar saltaba a state.s).
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = opts.instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     container.style.setProperty('--s', state.s);
     container.style.setProperty('--r', `${state.baseR + state.r}deg`);
     transform(state);
@@ -553,8 +553,8 @@ function add(flowerData) {
         if (!states.has(container)) return;
         container.style.animation = 'none';
         transform(state);
-        if (!isMobileDesigner()) select(container);
-        applySmartWrap(true);
+        if (!isMobileDesigner() && !opts.instant) select(container);
+        applySmartWrap(!opts.instant);
     }, reduceMotion ? 0 : 580);
 
     updateUI();
@@ -1284,6 +1284,7 @@ function updateMobileUI() {
 }
 
 function updateUI() {
+    scheduleDraftSave();
     renderDesktopSummary();
     updateNavigationUI();
     renderCatalog();
@@ -1900,6 +1901,109 @@ function showGuestForm() {
     const form = document.getElementById('guestForm');
     if (buttons) buttons.style.display = 'none';
     if (form) form.style.display = 'block';
+    window.setTimeout(() => document.getElementById('guestName')?.focus(), 30);
+}
+
+/* ── Borrador del diseño (localStorage) ──
+   Se guarda mientras el cliente diseña. Si inicia sesión, recarga o vuelve más
+   tarde, puede continuar donde lo dejó. Se borra al crear el pedido. */
+const DRAFT_KEY = 'sisart-design-draft';
+const DRAFT_MAX_AGE = 3 * 24 * 60 * 60 * 1000;
+let draftTimer = null;
+let restoringDraft = false;
+
+function scheduleDraftSave() {
+    if (restoringDraft || !designStarted || isFinal) return;
+    window.clearTimeout(draftTimer);
+    draftTimer = window.setTimeout(saveDraft, 300);
+}
+
+function saveDraft() {
+    if (!designStarted || !selectedSizeKey) return;
+    try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+            v: 1,
+            t: Date.now(),
+            size: selectedSizeKey,
+            wrapperId: selectedWrapper ? selectedWrapper.id : null,
+            tier,
+            flowers: flowers.map(f => ({
+                id: f.data.id, tier: f.tier, x: f.x, y: f.y, s: f.s, r: f.r, baseR: f.baseR,
+                left: f.el.style.left, top: f.el.style.top
+            }))
+        }));
+    } catch (e) { /* modo privado o sin espacio: no pasa nada */ }
+}
+
+function readDraft() {
+    try {
+        const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+        if (!draft || draft.v !== 1 || !SIZE_PRESETS[draft.size]) return null;
+        if (Date.now() - draft.t > DRAFT_MAX_AGE || !draft.flowers?.length) return null;
+        return draft;
+    } catch (e) { return null; }
+}
+
+function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* nada */ }
+}
+
+function restoreDraft(draft) {
+    restoringDraft = true;
+    selectSize(draft.size);
+    const preset = SIZE_PRESETS[draft.size];
+    CONFIG = {
+        l: { n: preset.l, slots: ALL_SLOTS.l.slice(0, preset.l) },
+        m: { n: preset.m, slots: ALL_SLOTS.m.slice(0, preset.m) },
+        s: { n: preset.s, slots: ALL_SLOTS.s.slice(0, preset.s) }
+    };
+    applyWrapper(WRAPPER_LIST.find(w => w.id === draft.wrapperId) || WRAPPER_LIST[0] || null);
+    ['sizeScreen', 'wrapScreen'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.style.display = 'none'; el.hidden = true; el.classList.add('hide'); }
+    });
+    document.documentElement.classList.remove('size-screen-open');
+    document.body.classList.remove('size-screen-open');
+    designStarted = true;
+
+    draft.flowers.forEach(saved => {
+        const data = FLOWERS.find(f => f.id === saved.id);
+        if (!data) return; // la flor ya no está disponible
+        tier = saved.tier;
+        const state = add(data, { instant: true });
+        if (!state) return;
+        Object.assign(state, { x: saved.x || 0, y: saved.y || 0, s: saved.s || state.s, r: saved.r || 0, baseR: saved.baseR || 0 });
+        if (saved.left) state.el.style.left = saved.left;
+        if (saved.top) state.el.style.top = saved.top;
+        transform(state);
+    });
+    restoringDraft = false;
+    switchStep(draft.tier || 'l');
+    applySmartWrap(false);
+    saveDraft();
+}
+
+function setupDraftResume() {
+    const draft = readDraft();
+    if (!draft) return;
+    if (new URLSearchParams(location.search).get('restore') === '1') {
+        restoreDraft(draft);
+        history.replaceState(null, '', location.pathname);
+        return;
+    }
+    const banner = document.getElementById('draftBanner');
+    if (!banner) return;
+    const count = draft.flowers.length;
+    const text = banner.querySelector('[data-draft-text]');
+    if (text) text.textContent = `Tienes un ramo ${draft.size === 'personalizado' ? 'personalizado' : draft.size} con ${count} flor${count === 1 ? '' : 'es'} sin terminar.`;
+    banner.hidden = false;
+    banner.querySelector('[data-draft-resume]')?.addEventListener('click', () => restoreDraft(draft));
+    banner.querySelector('[data-draft-discard]')?.addEventListener('click', () => { clearDraft(); banner.hidden = true; });
+}
+
+function goToLoginKeepingDesign() {
+    saveDraft();
+    window.location.href = '/accounts/login/?next=' + encodeURIComponent('/bouquet/design/?restore=1');
 }
 
 function hideCheckoutModal() {
@@ -1925,11 +2029,18 @@ async function processOrder(isGuest, viaWhatsapp = false) {
 
     let guestData = null;
     if (isGuest) {
-        const name = document.getElementById('guestName')?.value.trim();
+        const nameInput = document.getElementById('guestName');
+        const nameError = document.getElementById('guestNameError');
+        const name = nameInput?.value.trim();
         if (!name) {
-            alert('Por favor indica tu nombre.');
+            nameInput?.setAttribute('aria-invalid', 'true');
+            nameInput?.setAttribute('aria-describedby', 'guestNameError');
+            if (nameError) nameError.hidden = false;
+            nameInput?.focus();
             return;
         }
+        nameInput?.removeAttribute('aria-invalid');
+        if (nameError) nameError.hidden = true;
         guestData = { name, email: null, phone: 'N/A' };
         const whatsappButton = document.getElementById('btnProcessGuest');
         const systemButton = document.getElementById('btnProcessGuestSystem');
@@ -1986,7 +2097,8 @@ async function processOrder(isGuest, viaWhatsapp = false) {
         const finalView = document.getElementById('finalView');
         if (finalView && stage) finalView.innerHTML = stage.innerHTML;
         document.getElementById('doneOv')?.classList.add('show');
-        if (!IS_AUTHENTICATED && result.whatsapp_message) {
+        clearDraft();
+        if (!IS_AUTHENTICATED && viaWhatsapp && result.whatsapp_message) {
             const number = typeof WA_NUMBER !== 'undefined' && WA_NUMBER ? WA_NUMBER : '593985991149';
             completionRedirectUrl = `https://wa.me/${number}?text=${encodeURIComponent(result.whatsapp_message)}`;
         } else if (!IS_AUTHENTICATED) {
@@ -2018,7 +2130,6 @@ async function processOrder(isGuest, viaWhatsapp = false) {
         }
     }
 
-    void viaWhatsapp;
 }
 
 function bindDesktopDial() {
@@ -2309,9 +2420,14 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', handleViewportChange);
     renderCatalog();
     updateUI();
+    setupDraftResume();
 });
 
 Object.assign(window, {
+    openWrapperScreen,
+    confirmWrapper,
+    backToSize,
+    goToLoginKeepingDesign,
     selectSize,
     confirmSize,
     step,
