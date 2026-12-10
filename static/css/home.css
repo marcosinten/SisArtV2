@@ -366,7 +366,7 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
   .section { padding: 56px 0; }
   .section + .section--steps { padding-top: 56px; }
   .section-head { margin-bottom: 20px; gap: 14px; }
-  .hero { min-height: auto; padding-top: 12px; }
+  .hero { min-height: auto; padding-top: 64px; }
   .hero-title { margin: 12px 0 16px; }
   .hero-ctas { margin-top: 24px; }
   .hero-wrap { grid-template-columns: 1fr; gap: 8px; }

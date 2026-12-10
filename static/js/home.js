@@ -348,17 +348,25 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
     return { x: r.left - s.left + r.width * 0.5, y: r.top - s.top + r.height * 0.07 };
   }
 
-  // Curva Catmull-Rom → keyframes de transform (posición + rumbo + leve vaivén)
-  // Altura mínima dentro del hero: .hero recorta lo que sale por arriba, y en
-  // móvil el ramo está pegado al borde superior (la mariposa se "cortaba").
-  function minY() {
+  // Zona segura: el hero recorta lo que sale de él (overflow: hidden) y en móvil
+  // el ramo queda cerca de los bordes. Se mide el centro de la mariposa, así que
+  // se deja medio ancho girado (~40 px) más aire para que ningún borde la toque.
+  var EDGE = 52;
+  function bounds() {
     var s = stage.getBoundingClientRect(), hr = hero.getBoundingClientRect();
-    return hr.top - s.top + 30;
+    var narrow = s.width < hr.width * 0.7; // móvil: el ramo no ocupa todo el ancho
+    return {
+      top: hr.top - s.top + EDGE,
+      left: narrow ? hr.left - s.left + EDGE : -Infinity,
+      right: narrow ? hr.left + hero.clientWidth - s.left - EDGE : Infinity
+    };
   }
 
-  function pathFrames(points, landUpright) {
-    var floor = minY();
-    var frames = [], N = 36, i, t, seg, p0, p1, p2, p3, u, x, y, px, py, heading;
+  // Curva Catmull-Rom → keyframes de transform (posición + rumbo + leve vaivén).
+  // fade: aparece/desaparece en los extremos en vez de cortarse contra el borde.
+  function pathFrames(points, landUpright, fade) {
+    var box = bounds();
+    var frames = [], N = 36, i, t, seg, p0, p1, p2, p3, u, x, y, heading;
     var pts = [points[0]].concat(points, [points[points.length - 1]]);
     for (i = 0; i <= N; i++) {
       t = i / N * (pts.length - 3);
@@ -368,7 +376,7 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
       x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * u + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u * u + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u * u * u);
       y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * u + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * u * u + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * u * u * u);
       y += Math.sin(i * 1.7) * 3;
-      frames.push({ x: x, y: Math.max(floor, y) });
+      frames.push({ x: Math.min(box.right, Math.max(box.left, x)), y: Math.max(box.top, y) });
     }
     return frames.map(function (f, k) {
       var prev = frames[Math.max(0, k - 1)], next = frames[Math.min(frames.length - 1, k + 1)];
@@ -376,7 +384,14 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
       if (heading > 180) heading -= 360;
       heading = Math.max(-70, Math.min(70, heading)); // nunca boca abajo
       if (landUpright && k > frames.length * 0.82) heading = heading * (frames.length - 1 - k) / (frames.length * 0.18);
-      return { transform: 'translate(' + f.x.toFixed(1) + 'px,' + f.y.toFixed(1) + 'px) rotate(' + heading.toFixed(1) + 'deg)' };
+      var kf = { transform: 'translate(' + f.x.toFixed(1) + 'px,' + f.y.toFixed(1) + 'px) rotate(' + heading.toFixed(1) + 'deg)' };
+      if (fade) {
+        var o = 1, last = frames.length - 1;
+        if (fade.in) o = Math.min(o, k / 5);
+        if (fade.out) o = Math.min(o, (last - k) / 5);
+        kf.opacity = Math.max(0, Math.min(1, o));
+      }
+      return kf;
     });
   }
 
@@ -390,9 +405,9 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
   }
   function setRate(wings, rate) { wings.forEach(function (a) { a.updatePlaybackRate ? a.updatePlaybackRate(rate) : (a.playbackRate = rate); }); }
 
-  function fly(bf, points, duration, upright) {
+  function fly(bf, points, duration, upright, fade) {
     bf.style.opacity = '1';
-    return track(bf.animate(pathFrames(points, upright), { duration: duration, easing: 'linear', fill: 'forwards' })).finished;
+    return track(bf.animate(pathFrames(points, upright, fade), { duration: duration, easing: 'linear', fill: 'forwards' })).finished;
   }
 
   // Mariposa rosa: entra, revolotea, se posa en el girasol, descansa y se va
@@ -402,7 +417,7 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
     return fly(A, [
       { x: w * 1.15, y: -h * 0.06 }, { x: w * 0.86, y: h * 0.22 }, { x: w * 0.64, y: h * 0.1 },
       { x: w * 0.78, y: -h * 0.02 }, { x: land.x + 6, y: land.y - 22 }, { x: land.x, y: land.y }
-    ], 5200, true).then(function () {
+    ], 5200, true, { in: true }).then(function () {
       setRate(wings, 0.1); // abre y cierra las alas despacio, posada
       return wait(3600);
     }).then(function () {
@@ -411,18 +426,18 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
       return fly(A, [
         { x: p.x, y: p.y }, { x: p.x - w * 0.12, y: p.y - h * 0.08 }, { x: w * 0.22, y: h * 0.06 },
         { x: w * 0.05, y: h * 0.3 }, { x: -w * 0.25, y: h * 0.12 }
-      ], 4200, false);
+      ], 4200, false, { out: true });
     }).then(function () { A.style.opacity = '0'; return wait(2600); }).then(function () { return cycleA(wings); });
   }
 
   // Mariposa dorada: revoloteo continuo por la izquierda del ramo
   function cycleB() {
     var w = stage.clientWidth, h = stage.clientHeight, pts = [], i, rnd = Math.random;
-    var last = B._last || { x: -w * 0.2, y: h * 0.45 };
+    var first = !B._last, last = B._last || { x: -w * 0.2, y: h * 0.45 };
     pts.push(last);
     for (i = 0; i < 4; i++) pts.push({ x: w * (0.04 + rnd() * 0.4), y: h * (0.12 + rnd() * 0.5) });
     B._last = pts[pts.length - 1];
-    return fly(B, pts, 6400 + rnd() * 1800, false).then(cycleB);
+    return fly(B, pts, 6400 + rnd() * 1800, false, first ? { in: true } : null).then(cycleB);
   }
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
