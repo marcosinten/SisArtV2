@@ -462,7 +462,7 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
 .bf-body::after  { right: 0; transform: rotate(24deg);  transform-origin: bottom; }
 .low-power .bf--b { display: none; }
 
-/* Parallax del ramo al hacer scroll: solo donde el navegador lo calcula
+/* Parallax del ramo al hacer scroll (el texto no se mueve ni se desvanece): solo donde el navegador lo calcula
    fuera del hilo principal (animation-timeline). Sin soporte: estático. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -471,13 +471,7 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
       animation-timeline: scroll(root);
       animation-range: 0 90vh;
     }
-    .hero-copy {
-      animation: heroCopyAway linear both;
-      animation-timeline: scroll(root);
-      animation-range: 10vh 75vh;
-    }
     @keyframes heroFlowersRise { to { translate: 0 -8%; } }
-    @keyframes heroCopyAway { to { translate: 0 -48px; opacity: .15; } }
   }
 }
 
