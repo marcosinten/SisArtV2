@@ -89,4 +89,24 @@ def clean_wrap_data(wrap_data):
         'x': clean_float(wrap_data.get('x'), 'envoltura', -500, 500, default=0.0),
         'y': clean_float(wrap_data.get('y'), 'envoltura', -500, 500, default=0.0),
         'layout': 'mobile' if wrap_data.get('layout') == 'mobile' else 'desktop',
+        'box': _clean_box(wrap_data.get('box')),
+        'stage_w': clean_float(wrap_data.get('stage_w'), 'lienzo', 0, 3000, default=0.0),
+        'stage_h': clean_float(wrap_data.get('stage_h'), 'lienzo', 0, 3000, default=0.0),
     }
+
+
+def _clean_box(box):
+    """Posición real de la envoltura en el lienzo (en % del lienzo), para que
+    la foto del pedido coincida con lo que el cliente vio en pantalla."""
+    if not isinstance(box, dict):
+        return None
+    try:
+        cleaned = {
+            'x': clean_float(box.get('x'), 'envoltura', -100, 100),
+            'y': clean_float(box.get('y'), 'envoltura', -100, 100),
+            'w': clean_float(box.get('w'), 'envoltura', 10, 300),
+            'h': clean_float(box.get('h'), 'envoltura', 10, 300),
+        }
+    except BadRequest:
+        return None
+    return cleaned

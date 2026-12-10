@@ -1,13 +1,19 @@
 /* ── Navegación pública · Atelier floral ── */
 .sis-nav {
   position: sticky; top: 0; z-index: 1000;
-  background: rgba(251, 247, 244, .92);
-  -webkit-backdrop-filter: saturate(1.4) blur(12px);
-  backdrop-filter: saturate(1.4) blur(12px);
   border-bottom: 1px solid transparent;
   transition: border-color var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease);
 }
-.low-power .sis-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cream); }
+/* El desenfoque va en una capa aparte: un backdrop-filter en la propia barra
+   convertiría el menú móvil (position: fixed) en hijo de una caja de 64 px. */
+.sis-nav::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: rgba(251, 247, 244, .92);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+.low-power .sis-nav::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cream); }
+.sis-nav:has(.nav-links-wrap.open)::before { background: var(--cream); }
 .sis-nav.is-scrolled {
   border-bottom-color: var(--line);
   box-shadow: 0 8px 24px -18px rgba(110, 50, 56, .35);

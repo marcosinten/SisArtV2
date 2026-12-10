@@ -410,3 +410,12 @@
     @media (max-width: 1000px) {
         .hero-account-row { grid-template-columns: 1fr; }
     }
+/* Móvil: tarjetas más compactas (en mazo, ver card-deck.js) */
+@media (max-width: 760px) {
+    .welcome-header h1 { font-size: 1.9rem; }
+    .hero-banner { padding: 24px; }
+    .hero-banner h2 { font-size: 1.6rem; line-height: 1.15; }
+    .hero-banner p { font-size: .9rem; }
+    .account-card { padding: 22px; }
+    .shortcut-card { min-height: 120px; }
+}

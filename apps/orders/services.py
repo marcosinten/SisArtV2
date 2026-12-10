@@ -210,15 +210,34 @@ def _generate_whatsapp_message(request, order):
         price_lines += f"\n  Descuento: -${order.discount_amount:.2f}"
     price_lines += f"\n  Total: ${order.final_amount:.2f}"
 
+    photo_line = ''
+    photo_url = design_photo_url(request, order)
+    if photo_url:
+        photo_line = f"Foto de mi diseño: {photo_url}\n\n"
+
     msg = (
         f"Hola, soy {client_name} y me gustaría confirmar mi pedido.\n\n"
         f"*Ramo personalizado · Tamaño {size_name}*\n"
         f"{flower_lines}\n"
         f"{wrapper_line}\n"
         f"{price_lines}\n\n"
+        f"{photo_line}"
         f"Mi número de pedido es el *#{order.id}*. ¿Me podrías confirmar el pedido, por favor?"
     )
     return msg
+
+
+def design_photo_url(request, order):
+    """URL absoluta de la foto del ramo diseñado (Cloudinary ya la da absoluta)."""
+    if not order.bouquet_image:
+        return ''
+    try:
+        url = order.bouquet_image.url
+    except Exception:
+        return ''
+    if url.startswith('http'):
+        return url
+    return request.build_absolute_uri(url) if request is not None else url
 
 
 def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
@@ -234,6 +253,13 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
         # Match frontend 400x650 aspect ratio (1.625)
         # Using 600x975 (600 * 1.625 = 975)
         W, H = 600, 975
+        # Si el diseñador envía el tamaño real del lienzo, la foto conserva su
+        # proporción (en móvil el lienzo es más alargado que en escritorio)
+        stage_w = float(wrap_data.get('stage_w') or 0) if wrap_data else 0
+        stage_h = float(wrap_data.get('stage_h') or 0) if wrap_data else 0
+        if stage_w >= 150 and stage_h >= 150:
+            H = int(max(780, min(1300, W * stage_h / stage_w)))
+        box = wrap_data.get('box') if wrap_data else None
         # Light beige background
         base = Image.new('RGBA', (W, H), (253, 249, 244, 255))
 
@@ -291,7 +317,16 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
         wrap_img = get_wrap_layer(wrap_color)
         pos_x, pos_y = 0, 0
         sw, sh = 0, 0
-        if wrap_img:
+        if wrap_img and box:
+            # Posición y tamaño exactos que tenía la envoltura en pantalla
+            sw = max(1, int(W * box['w'] / 100))
+            sh = max(1, int(H * box['h'] / 100))
+            wrap_img_scaled = wrap_img.resize((sw, sh), Image.LANCZOS)
+            back_img = ImageEnhance.Brightness(wrap_img_scaled).enhance(0.85)
+            pos_x = int(W * box['x'] / 100)
+            pos_y = int(H * box['y'] / 100)
+            base.paste(back_img, (pos_x, pos_y), back_img)
+        elif wrap_img:
             # Base width before scaling in frontend is 400px (matches .wrap-part width)
             base_w = 400 * 1.5
             sw = int(base_w * wrap_scale)
@@ -380,7 +415,7 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
             f_img.putalpha(ImageChops.multiply(f_img.getchannel('A'), mask))
 
             base_size = 200
-            scaled_size = int(base_size * float(item.scale) * (W / 400))
+            scaled_size = int(base_size * float(item.scale) * (W / (stage_w if stage_w >= 150 else 400)))
             scaled_size = max(30, min(scaled_size, W))
             f_img = f_img.resize((scaled_size, scaled_size), Image.LANCZOS)
             f_img = f_img.rotate(-float(item.rotation), expand=True, resample=Image.BICUBIC)

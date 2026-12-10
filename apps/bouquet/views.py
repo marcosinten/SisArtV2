@@ -1,3 +1,6 @@
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect
+from django.views import View
 from django.views.generic import TemplateView, ListView, DetailView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -25,7 +28,7 @@ class BouquetListView(LoginRequiredMixin, SellerRequiredMixin, ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        queryset = Bouquet.objects.all().order_by('-created_at')
+        queryset = Bouquet.objects.select_related('size', 'user', 'order').order_by('-created_at')
         
         search_query = self.request.GET.get('q', '').strip()
         if search_query:
@@ -61,3 +64,25 @@ class BouquetDeleteView(LoginRequiredMixin, SellerRequiredMixin, DeleteView):
         context = super().get_context_data(**kwargs)
         context['flowers'] = Flower.objects.filter(is_active=True)
         context['sizes'] = BouquetSize.objects.all()
+
+
+class BouquetPhotoDeleteView(LoginRequiredMixin, SellerRequiredMixin, View):
+    """Elimina la foto del diseño (archivo y referencia en la base de datos).
+    El pedido y su composición se conservan."""
+
+    def post(self, request, pk):
+        bouquet = get_object_or_404(Bouquet.objects.select_related('order'), pk=pk)
+        order = getattr(bouquet, 'order', None)
+        if order and order.bouquet_image:
+            name = order.bouquet_image.name
+            try:
+                order.bouquet_image.storage.delete(name)
+            except Exception:
+                pass
+            order.bouquet_image = None
+            order.save(update_fields=['bouquet_image'])
+            messages.success(request, f'Foto del ramo #{bouquet.pk} eliminada.')
+        next_url = request.POST.get('next') or ''
+        if next_url.startswith('/') and not next_url.startswith('//'):
+            return redirect(next_url)
+        return redirect('bouquet:bouquet_list')

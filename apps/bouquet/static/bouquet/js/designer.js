@@ -153,14 +153,55 @@ function getCompositionErrorMessage(validation = getCompositionValidation()) {
     return `Completa la composición del tamaño seleccionado. ${details.join(', ')}.`;
 }
 
+const TIER_TITLES = { l: 'Coloca tus flores grandes', m: 'Ahora tus flores medianas', s: 'Termina con las pequeñas' };
+const TIER_SHORT = { l: 'Flores grandes', m: 'Flores medianas', s: 'Flores pequeñas' };
+
+function sizeLocked() {
+    return designStarted && flowers.length > 0;
+}
+
 function selectSize(key) {
+    if (!SIZE_PRESETS[key]) return;
+    if (sizeLocked() && key !== selectedSizeKey) return;
     selectedSizeKey = key;
-    document.querySelectorAll('#sizeScreen .sz-card').forEach(card => {
-        const on = card.id === `sz-${key}`;
-        card.classList.toggle('selected', on);
-        card.setAttribute('aria-checked', String(on));
+    let detail = '';
+    document.querySelectorAll('#sizePicker .size-chip').forEach(chip => {
+        const on = chip.dataset.size === key;
+        chip.classList.toggle('selected', on);
+        chip.setAttribute('aria-checked', String(on));
+        if (on) detail = chip.dataset.detail || '';
     });
-    document.getElementById('szConfirmBtn')?.classList.add('ready');
+    const detailEl = document.getElementById('sizeDetail');
+    if (detailEl && detail) detailEl.textContent = detail;
+    syncWrapConfirm();
+}
+
+function syncWrapConfirm() {
+    const ready = Boolean(selectedSizeKey && SIZE_PRESETS[selectedSizeKey]);
+    const btn = document.getElementById('wrapConfirmBtn');
+    if (btn) {
+        btn.classList.toggle('ready', ready);
+        btn.setAttribute('aria-disabled', String(!ready));
+    }
+}
+
+function syncSizeLock() {
+    const locked = sizeLocked();
+    document.querySelectorAll('#sizePicker .size-chip').forEach(chip => {
+        chip.disabled = locked && chip.dataset.size !== selectedSizeKey;
+    });
+    const note = document.getElementById('sizeLocked');
+    if (note) note.hidden = !locked;
+}
+
+function applySizeConfig() {
+    const preset = SIZE_PRESETS[selectedSizeKey];
+    if (!preset) return;
+    CONFIG = {
+        l: { n: preset.l, slots: ALL_SLOTS.l.slice(0, preset.l) },
+        m: { n: preset.m, slots: ALL_SLOTS.m.slice(0, preset.m) },
+        s: { n: preset.s, slots: ALL_SLOTS.s.slice(0, preset.s) }
+    };
 }
 
 /* ── Envolturas ── */
@@ -259,7 +300,7 @@ function selectWrapperChoice(id) {
         card.classList.toggle('selected', on);
         card.setAttribute('aria-checked', String(on));
     });
-    document.getElementById('wrapConfirmBtn')?.classList.add('ready');
+    syncWrapConfirm();
 }
 
 function applyWrapper(wrapper) {
@@ -301,6 +342,18 @@ function updateWrapperSummaries() {
 }
 
 function confirmWrapper() {
+    if (!selectedSizeKey || !SIZE_PRESETS[selectedSizeKey]) {
+        const detail = document.getElementById('sizeDetail');
+        if (detail) {
+            detail.textContent = 'Elige el tamaño de tu ramo para continuar.';
+            detail.classList.remove('is-alert');
+            void detail.offsetWidth;
+            detail.classList.add('is-alert');
+        }
+        document.getElementById('sizePicker')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    if (!sizeLocked()) applySizeConfig();
     const wrapper = WRAPPER_LIST.find(w => w.id === pendingWrapperId) || WRAPPER_LIST[0] || null;
     const firstTime = !designStarted;
     const wrapScreen = document.getElementById('wrapScreen');
@@ -329,18 +382,13 @@ function confirmWrapper() {
     if (firstTime) startDesigning(); else updateUI();
 }
 
-function backToSize() {
-    const wrapScreen = document.getElementById('wrapScreen');
-    const sizeScreen = document.getElementById('sizeScreen');
-    if (screenSwap(() => { setScreenNow(wrapScreen, false); setScreenNow(sizeScreen, true); })) return;
-    hideScreen(wrapScreen, () => showScreen(sizeScreen));
-}
+// El tamaño ahora se elige en la misma pantalla que la envoltura
+function backToSize() { openWrapperScreen(); }
 
 function openWrapperScreen() {
     if (isFinal) return;
     renderWrapperChoices();
-    const back = document.getElementById('wrapBackBtn');
-    if (back) back.hidden = designStarted;
+    syncSizeLock();
     const wrapScreen = document.getElementById('wrapScreen');
     document.documentElement.classList.add('size-screen-open');
     document.body.classList.add('size-screen-open');
@@ -356,35 +404,7 @@ function startDesigning() {
     updateUI();
 }
 
-function confirmSize() {
-    if (!selectedSizeKey || !SIZE_PRESETS[selectedSizeKey]) return;
-    const preset = SIZE_PRESETS[selectedSizeKey];
-    CONFIG = {
-        l: { n: preset.l, slots: ALL_SLOTS.l.slice(0, preset.l) },
-        m: { n: preset.m, slots: ALL_SLOTS.m.slice(0, preset.m) },
-        s: { n: preset.s, slots: ALL_SLOTS.s.slice(0, preset.s) }
-    };
-
-    const sizeScreen = document.getElementById('sizeScreen');
-    // Con más de una envoltura disponible, el paso 2 es elegirla
-    if (WRAPPER_LIST.length > 1) {
-        renderWrapperChoices();
-        const back = document.getElementById('wrapBackBtn');
-        if (back) back.hidden = designStarted;
-        const swapped = screenSwap(() => {
-            setScreenNow(sizeScreen, false);
-            setScreenNow(document.getElementById('wrapScreen'), true);
-        });
-        if (!swapped) hideScreen(sizeScreen, () => openWrapperScreen());
-        return;
-    }
-    applyWrapper(WRAPPER_LIST[0] || null);
-    hideScreen(sizeScreen, () => {
-        document.documentElement.classList.remove('size-screen-open');
-        document.body.classList.remove('size-screen-open');
-    });
-    startDesigning();
-}
+function confirmSize() { confirmWrapper(); }
 
 function getSmartWrapBounds() {
     const stage = document.getElementById('stage');
@@ -471,9 +491,8 @@ function renderCatalog() {
     const list = document.getElementById('flist');
     if (!list) return;
 
-    const titles = { l: 'Capa 1 · Flores grandes', m: 'Capa 2 · Flores medianas', s: 'Capa 3 · Flores pequeñas' };
     const title = document.getElementById('catTitle');
-    if (title) title.innerText = titles[tier];
+    if (title) title.innerText = TIER_TITLES[tier];
 
     const fullCount = flowers.filter(flower => flower.tier === tier).length;
     const isFull = fullCount >= getMaxForTier(tier);
@@ -554,9 +573,13 @@ function add(flowerData, opts = {}) {
     container.className = 'pfl-container';
     container.dataset.instanceId = instanceId;
     container.dataset.tier = tier;
-    container.style.left = `${slot.x}%`;
-    const mobileTopOffset = isMobileDesigner() ? MOBILE_TIER_TOP_OFFSETS[tier] : 0;
-    container.style.top = `${slot.y + mobileTopOffset}%`;
+    // Separación horizontal mayor: con fotos reales las cabezas se amontonaban
+    container.style.left = `${(50 + (slot.x - 50) * 2.1).toFixed(2)}%`;
+    // La altura se calcula con la boca real de la funda: así la cabeza de la
+    // flor asoma por encima en escritorio, en móvil y con cualquier envoltura.
+    const mobileTopOffset = 0;
+    const finalScale = selectedSizeKey === 'personalizado' ? slot.s : tierSize.scale;
+    container.style.top = `${flowerTopPercent(tier, slot, finalScale).toFixed(2)}%`;
     container.style.width = tierSize.width;
     container.style.height = tierSize.width;
 
@@ -619,6 +642,29 @@ function add(flowerData, opts = {}) {
 
     updateUI();
     return state;
+}
+
+// Centro de los huecos originales de cada capa (para conservar su variación)
+const TIER_BASE_Y = { l: 52.5, m: 60.5, s: 65.75 };
+// Cuánto asoma la cabeza de la flor por encima de la boca de la funda
+// (fracción del alto de la funda): grandes al fondo y más altas, pequeñas delante.
+const TIER_HEAD_LIFT = { l: 0.17, m: 0.10, s: 0.04 };
+// En las fotos reales la cabeza ocupa la parte alta y el resto es tallo
+const FLOWER_HEAD_AT = 0.22;
+
+function flowerTopPercent(targetTier, slot, scale) {
+    const layer = document.getElementById('flowers');
+    const front = document.getElementById('wf');
+    if (!layer || !front) return slot.y;
+    const lr = layer.getBoundingClientRect();
+    const wr = front.getBoundingClientRect();
+    if (!lr.height || !wr.height) return slot.y;
+    const ft = parseFloat(getComputedStyle(front).getPropertyValue('--ft')) || 40;
+    const mouth = wr.top + wr.height * ft / 100 - lr.top;
+    const head = mouth - wr.height * TIER_HEAD_LIFT[targetTier];
+    const center = head + 200 * scale * (0.5 - FLOWER_HEAD_AT);
+    const pct = center / lr.height * 100 + (slot.y - TIER_BASE_Y[targetTier]) * 0.6;
+    return Math.max(8, Math.min(85, pct));
 }
 
 function getLogicalLimits(targetTier) {
@@ -1261,7 +1307,7 @@ function updateDesktopInspector() {
     };
     const layerName = document.getElementById('desktopLayerName');
     const layerProgress = document.getElementById('desktopLayerProgress');
-    if (layerName) layerName.textContent = `${labels[tier][0]} · ${labels[tier][1]}`;
+    if (layerName) layerName.textContent = TIER_TITLES[tier];
     if (layerProgress) {
         layerProgress.textContent = custom ? `${count} · libre` : `${count} / ${maximum}`;
         layerProgress.classList.toggle('complete', complete);
@@ -1314,6 +1360,26 @@ function updateNavigationUI() {
 
     const back = document.getElementById('mobBackBtn');
     if (back) back.disabled = tier === 'l';
+    updateLayerHint(count, maximum, canProceed);
+}
+
+function updateLayerHint(count, maximum, complete) {
+    const hint = document.getElementById('layerHint');
+    if (!hint) return;
+    const index = TIER_ORDER.indexOf(tier) + 1;
+    const custom = selectedSizeKey === 'personalizado';
+    const text = document.getElementById('layerHintText');
+    const step = document.getElementById('layerHintStep');
+    const counter = document.getElementById('layerHintCount');
+    if (step) step.textContent = `Capa ${index} de 3`;
+    if (text && text.textContent !== TIER_TITLES[tier]) {
+        text.textContent = TIER_TITLES[tier];
+        hint.classList.remove('is-new');
+        void hint.offsetWidth;
+        hint.classList.add('is-new');
+    }
+    if (counter) counter.textContent = custom ? `${count} ${count === 1 ? 'flor' : 'flores'}` : `${count} de ${maximum}`;
+    hint.classList.toggle('is-complete', Boolean(complete && count > 0));
 }
 
 function updateMobileUI() {
@@ -1508,11 +1574,10 @@ function renderMobFlowerBar() {
     const count = flowers.filter(flower => flower.tier === tier).length;
     const maximum = getMaxForTier(tier);
     const full = count >= maximum;
-    const titles = { l: 'Capa 1 · Grandes', m: 'Capa 2 · Medianas', s: 'Capa 3 · Pequeñas' };
     const title = document.getElementById('mobDrawerLayerTitle');
     const progress = document.getElementById('mobDrawerLayerProgress');
-    if (title) title.innerText = titles[tier];
-    if (progress) progress.innerText = `${count} / ${maximum}`;
+    if (title) title.innerText = TIER_SHORT[tier];
+    if (progress) progress.innerText = selectedSizeKey === 'personalizado' ? `${count} · libre` : `${count} de ${maximum}`;
     bar.replaceChildren();
 
     FLOWERS.filter(flower => flower.type === tier).forEach(flower => {
@@ -1831,8 +1896,8 @@ function renderMobPriceDrawer() {
     const summaryTitle = document.getElementById('mobSummaryTitle');
     const confirmButton = document.getElementById('mobSummaryConfirmBtn');
     const layerNumbers = { l: 1, m: 2, s: 3 };
-    if (summaryTitle) summaryTitle.textContent = `Confirmar capa ${layerNumbers[tier]}`;
-    if (confirmButton) confirmButton.textContent = tier === 's' ? 'Confirmar ramo' : 'Confirmar y continuar';
+    if (summaryTitle) summaryTitle.textContent = tier === 's' ? 'Revisa tu ramo' : `${TIER_SHORT[tier]} listas`;
+    if (confirmButton) confirmButton.textContent = tier === 's' ? 'Confirmar ramo' : tier === 'l' ? 'Seguir con las medianas' : 'Seguir con las pequeñas';
 
     if (!flowers.length) {
         const empty = document.createElement('div');
@@ -1942,7 +2007,7 @@ function finishOrder() {
             finishButton.style.pointerEvents = 'none';
         }
         isProcessing = true;
-        processOrder(false);
+        processOrder(false, true);
     } else {
         isProcessing = false;
         const modal = document.getElementById('checkoutModal');
@@ -2078,6 +2143,21 @@ function hideCheckoutModal() {
     }
 }
 
+// Caja de la envoltura en % del lienzo: el servidor compone la foto del pedido
+// con la misma posición y tamaño que vio el cliente.
+function wrapBoxInStage(stageRect) {
+    const back = document.getElementById('wb');
+    if (!back || !stageRect.width || !stageRect.height) return null;
+    const r = back.getBoundingClientRect();
+    const pct = (v, total) => Math.round(v / total * 1000) / 10;
+    return {
+        x: pct(r.left - stageRect.left, stageRect.width),
+        y: pct(r.top - stageRect.top, stageRect.height),
+        w: pct(r.width, stageRect.width),
+        h: pct(r.height, stageRect.height)
+    };
+}
+
 async function processOrder(isGuest, viaWhatsapp = false) {
     const validation = getCompositionValidation();
     if (!validation.valid) {
@@ -2139,7 +2219,10 @@ async function processOrder(isGuest, viaWhatsapp = false) {
             scale: wrapState.s,
             x: wrapState.x,
             y: wrapState.y,
-            layout: isMobileDesigner() ? 'mobile' : 'desktop'
+            layout: isMobileDesigner() ? 'mobile' : 'desktop',
+            box: wrapBoxInStage(stageRect),
+            stage_w: Math.round(stageRect.width),
+            stage_h: Math.round(stageRect.height)
         },
         coupon_code: null,
         guest_data: guestData
@@ -2158,7 +2241,7 @@ async function processOrder(isGuest, viaWhatsapp = false) {
         if (finalView && stage) finalView.innerHTML = stage.innerHTML;
         document.getElementById('doneOv')?.classList.add('show');
         clearDraft();
-        if (!IS_AUTHENTICATED && viaWhatsapp && result.whatsapp_message) {
+        if (viaWhatsapp && result.whatsapp_message) {
             const number = typeof WA_NUMBER !== 'undefined' && WA_NUMBER ? WA_NUMBER : '593985991149';
             completionRedirectUrl = `https://wa.me/${number}?text=${encodeURIComponent(result.whatsapp_message)}`;
         } else if (!IS_AUTHENTICATED) {
@@ -2465,10 +2548,13 @@ function handleViewportChange() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const sizeScreen = document.getElementById('sizeScreen');
-    if (sizeScreen && !sizeScreen.classList.contains('hide')) {
+    const wrapScreen = document.getElementById('wrapScreen');
+    if (wrapScreen && !wrapScreen.hidden) {
         document.documentElement.classList.add('size-screen-open');
         document.body.classList.add('size-screen-open');
+        renderWrapperChoices();
+        // Tamaño sugerido: Mediano (se puede cambiar con un toque)
+        selectSize(SIZE_PRESETS.mediano ? 'mediano' : Object.keys(SIZE_PRESETS)[0]);
     }
     document.addEventListener('contextmenu', event => {
         if (event.target.tagName === 'IMG' || event.target.closest('.pfl-container, .stage-outer')) event.preventDefault();

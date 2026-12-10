@@ -349,7 +349,15 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
   }
 
   // Curva Catmull-Rom → keyframes de transform (posición + rumbo + leve vaivén)
+  // Altura mínima dentro del hero: .hero recorta lo que sale por arriba, y en
+  // móvil el ramo está pegado al borde superior (la mariposa se "cortaba").
+  function minY() {
+    var s = stage.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+    return hr.top - s.top + 30;
+  }
+
   function pathFrames(points, landUpright) {
+    var floor = minY();
     var frames = [], N = 36, i, t, seg, p0, p1, p2, p3, u, x, y, px, py, heading;
     var pts = [points[0]].concat(points, [points[points.length - 1]]);
     for (i = 0; i <= N; i++) {
@@ -360,7 +368,7 @@ function closeStaticServiceIfBg(e) { if (e.target === document.getElementById('s
       x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * u + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u * u + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u * u * u);
       y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * u + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * u * u + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * u * u * u);
       y += Math.sin(i * 1.7) * 3;
-      frames.push({ x: x, y: y });
+      frames.push({ x: x, y: Math.max(floor, y) });
     }
     return frames.map(function (f, k) {
       var prev = frames[Math.max(0, k - 1)], next = frames[Math.min(frames.length - 1, k + 1)];

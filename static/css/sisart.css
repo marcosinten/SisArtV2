@@ -239,17 +239,28 @@ body.authenticated .reveal { opacity: 1; transform: none; transition: none; }
   body.authenticated .dash-main header[style*="flex"] > div:last-child:not(:first-child) { display: flex; flex-wrap: wrap; gap: 10px; }
   body.authenticated .dash-main header[style*="flex"] > div:last-child:not(:first-child) > a { flex: 1 1 140px; justify-content: center; }
 
-  /* Filtros: un campo por fila */
-  body.authenticated .dash-main form[method="GET"],
-  body.authenticated .dash-main form[method="get"] {
-    flex-direction: column !important; align-items: stretch !important; min-width: 0 !important; width: 100%;
+  /* Filtros compactos: el buscador ocupa una fila; selector y botones, pequeños, en la siguiente */
+  body.authenticated .page-wrap form[method="GET"]:not(.search-input-wrap),
+  body.authenticated .page-wrap form[method="get"]:not(.search-input-wrap) {
+    flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: flex-start !important;
+    gap: 8px !important; min-width: 0 !important; width: 100%; padding: 10px !important; margin-bottom: 20px !important;
   }
-  body.authenticated .dash-main form[method="GET"] > *,
-  body.authenticated .dash-main form[method="get"] > * { width: 100% !important; min-width: 0 !important; flex: none !important; }
-  body.authenticated .dash-main form[method="GET"] input,
-  body.authenticated .dash-main form[method="GET"] select,
-  body.authenticated .dash-main form[method="GET"] button,
-  body.authenticated .dash-main form[method="GET"] a { width: 100% !important; min-height: 46px; font-size: 16px; }
+  body.authenticated .page-wrap form[method="GET"]:not(.search-input-wrap) > *,
+  body.authenticated .page-wrap form[method="get"]:not(.search-input-wrap) > * { min-width: 0 !important; max-width: none !important; }
+  body.authenticated .page-wrap form[method="GET"] > :is(input, div):has(input[type="text"], input[type="search"]),
+  body.authenticated .page-wrap form[method="GET"] > input,
+  body.authenticated .page-wrap form[method="get"] > :is(input, div):has(input[type="text"], input[type="search"]),
+  body.authenticated .page-wrap form[method="get"] > input { flex: 1 1 100% !important; width: 100% !important; }
+  body.authenticated .page-wrap form:is([method="GET"], [method="get"]) > :is(select, div:has(select)) { flex: 1 1 0 !important; width: auto !important; }
+  body.authenticated .page-wrap form:is([method="GET"], [method="get"]) input:not([type="hidden"]),
+  body.authenticated .page-wrap form:is([method="GET"], [method="get"]) select {
+    width: 100% !important; min-height: 42px; padding-top: 8px !important; padding-bottom: 8px !important; font-size: 16px !important;
+  }
+  body.authenticated .page-wrap form:is([method="GET"], [method="get"]) > :is(button, a) {
+    flex: 0 0 auto !important; width: auto !important; min-height: 42px; padding: 0 14px !important;
+    display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; font-size: .85rem !important;
+  }
+  body.authenticated .page-wrap form:is([method="GET"], [method="get"]) > :is(button, a) .sis-icon { width: 16px !important; height: 16px !important; }
   body.authenticated .dash-main div[style*="min-width: 300px"] { min-width: 0 !important; }
 
   /* Tablas → tarjetas. sis-table la marca base.js y copia el título de cada columna. */
@@ -271,4 +282,45 @@ body.authenticated .reveal { opacity: 1; transform: none; transition: none; }
   table.sis-table td[colspan]::before { display: none; }
   table.sis-table td:first-child[data-label="Imagen"] { justify-content: flex-start; }
   table.sis-table td:first-child[data-label="Imagen"]::before { display: none; }
+}
+
+/* ==========================================================================
+   Mazo de cartas (móvil): ver static/js/card-deck.js
+   ========================================================================== */
+.is-deck {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto auto;
+  gap: 0 !important; position: relative; padding: 0 22px 40px !important; isolation: isolate;
+  touch-action: pan-y;
+}
+.is-deck > :not(.deck-ctrl) {
+  grid-area: 1 / 1; margin: 0 !important; min-width: 0; width: 100% !important;
+  transform-origin: 50% 100%;
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1), opacity .42s cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+}
+.is-deck > [data-pos="0"] { z-index: 4; transform: none; opacity: 1; }
+.is-deck > [data-pos="1"] { z-index: 3; transform: translateY(14px) scale(.94); opacity: .75; }
+.is-deck > [data-pos="2"] { z-index: 2; transform: translateY(26px) scale(.88); opacity: .45; }
+.is-deck > [data-pos="3"] { z-index: 1; transform: translateY(26px) scale(.88); opacity: 0; }
+.is-deck > [data-pos="out"] { z-index: 5; transform: translateX(-60%) rotate(-6deg) scale(.9); opacity: 0; pointer-events: none; }
+.is-deck > [data-pos]:not([data-pos="0"]) { box-shadow: 0 10px 24px -18px rgba(110, 50, 56, .4); }
+
+.deck-btn {
+  position: absolute; top: calc(50% - 17px); z-index: 6; translate: 0 -50%;
+  width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--rose);
+  box-shadow: 0 8px 18px -10px rgba(110, 50, 56, .5); cursor: pointer;
+  transition: transform .16s var(--ease), background-color .2s;
+}
+.deck-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.deck-btn:active { transform: scale(.92); }
+.deck-btn--prev { left: -6px; }
+.deck-btn--next { right: -6px; }
+.deck-count {
+  grid-area: 2 / 1; justify-self: center; align-self: end; margin-top: 0;
+  font-size: .78rem; font-weight: 600; color: var(--muted); letter-spacing: .04em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-deck > :not(.deck-ctrl) { transition: opacity .2s linear; }
+  .is-deck > [data-pos="out"] { transform: none; }
 }

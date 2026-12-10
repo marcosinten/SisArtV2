@@ -60,7 +60,7 @@
         <span class="line"><span class="hero-in" style="--i:1">Ramos hechos a mano</span></span>
         <span class="line"><span class="hero-in" style="--i:2">que <em>duran para siempre</em></span></span>
       </h1>
-      <p class="hero-sub hero-in" style="--i:3">Floristería artesanal en Guayaquil. Elige un ramo del catálogo o diseña el tuyo flor a flor: el tamaño, la envoltura y cada flor en su sitio. Confirmas tu pedido por WhatsApp.</p>
+      <p class="hero-sub hero-in" style="--i:3">Floristería artesanal en Guayaquil. Elige un ramo del catálogo o diseña el tuyo flor a flor: la envoltura, el tamaño y cada flor en su sitio. Confirmas tu pedido por WhatsApp.</p>
       <div class="hero-ctas hero-in" style="--i:4">
         <a href="{% url 'bouquet:design' %}" class="sis-btn sis-btn--primary sis-btn--lg">
           <i data-lucide="flower-2"></i> Diseñar mi ramo
@@ -267,16 +267,8 @@
           {% endif %}
         </div>
         <span class="step-num">1</span>
-        <h3>Elige el tamaño</h3>
-        <p>Pequeño, mediano o grande, o personalizado si quieres más flores.</p>
-      </li>
-      <li class="step">
-        <div class="step-visual step-visual--wraps" aria-hidden="true">
-          {% if hero_wrapper %}<img class="is-photo" src="{{ hero_wrapper.image.url|cld:'f_auto,q_auto,w_400' }}" alt="" loading="lazy">{% else %}<img src="{% static 'img/hero/envoltura.webp' %}" alt="" loading="lazy">{% endif %}
-        </div>
-        <span class="step-num">2</span>
         <h3>Elige la envoltura</h3>
-        <p>El papel y el lazo que envuelven tu ramo, cada uno con su precio.</p>
+        <p>La funda que envuelve tu ramo y su tamaño: pequeño, mediano o grande.</p>
       </li>
       <li class="step">
         <div class="step-visual step-visual--flowers" aria-hidden="true">
@@ -289,9 +281,18 @@
           <img src="{% static 'img/hero/lirio.webp' %}" alt="" loading="lazy">
           {% endif %}
         </div>
-        <span class="step-num">3</span>
+        <span class="step-num">2</span>
         <h3>Coloca tus flores</h3>
-        <p>Por capas: las grandes al fondo, las medianas en el cuerpo y las pequeñas al frente.</p>
+        <p>Primero las grandes, luego las medianas y al final las pequeñas. Muévelas y gíralas a tu gusto.</p>
+      </li>
+      <li class="step">
+        <div class="step-visual step-visual--chat" aria-hidden="true">
+          <span class="chat-bubble chat-bubble--photo"><i data-lucide="image"></i></span>
+          <span class="chat-bubble chat-bubble--text"><i data-lucide="whatsapp-logo"></i> ¡Quiero este ramo!</span>
+        </div>
+        <span class="step-num">3</span>
+        <h3>Envíalo por WhatsApp</h3>
+        <p>Nos llega tu pedido con la foto de tu diseño y te confirmamos la entrega.</p>
       </li>
     </ol>
     <div class="steps-cta">
@@ -339,16 +340,17 @@
   <div class="section-wrap">
     <header class="section-head">
       <div>
-        <h2 class="section-title" id="portfolioTitle">Ramos personalizados que ya entregamos</h2>
+        <h2 class="section-title" id="portfolioTitle">Más creaciones con limpiapipas</h2>
+        <p class="section-sub">Manualidades que también hacemos por encargo.</p>
       </div>
       <div class="carousel-arrows">
-        <button class="carousel-btn" id="prev-portfolio" aria-label="Trabajos anteriores"><i data-lucide="chevron-left"></i></button>
-        <button class="carousel-btn" id="next-portfolio" aria-label="Más trabajos"><i data-lucide="chevron-right"></i></button>
+        <button class="carousel-btn" id="prev-portfolio" aria-label="Creaciones anteriores"><i data-lucide="chevron-left"></i></button>
+        <button class="carousel-btn" id="next-portfolio" aria-label="Más creaciones"><i data-lucide="chevron-right"></i></button>
       </div>
     </header>
-    <div class="portfolio-track" id="track-portfolio" tabindex="0" aria-label="Portafolio">
+    <div class="portfolio-track" id="track-portfolio" tabindex="0" aria-label="Creaciones con limpiapipas">
       {% for item in portfolio_items %}{% if item.image %}
-      <figure class="portfolio-card"><img src="{{ item.image.url }}" alt="{{ item.title|default:'Ramo personalizado de Sisart' }}" loading="lazy" decoding="async"></figure>
+      <figure class="portfolio-card"><img src="{{ item.image.url }}" alt="{{ item.title|default:'Manualidad de limpiapipas hecha por Sisart' }}" loading="lazy" decoding="async"></figure>
       {% endif %}{% endfor %}
     </div>
   </div>

@@ -19,7 +19,7 @@
     'truck': 'truck', 'trending-up': 'trend-up', 'tag': 'tag', 'gift': 'gift', 'scan': 'scan',
     'layout-dashboard': 'squares-four', 'grid': 'squares-four', 'home': 'house', 'filter': 'funnel',
     'eye': 'eye', 'dollar-sign': 'currency-dollar', 'clock': 'clock', 'history': 'clock-counter-clockwise',
-    'settings': 'gear-six', 'briefcase': 'briefcase', 'book-open': 'book-open-text', 'sparkles': 'sparkle'
+    'settings': 'gear-six', 'briefcase': 'briefcase', 'book-open': 'book-open-text', 'sparkles': 'sparkle', 'whatsapp-logo': 'whatsapp-logo', 'trash-x': 'trash'
   };
 
   function sizeFrom(el) {

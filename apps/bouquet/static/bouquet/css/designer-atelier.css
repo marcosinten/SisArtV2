@@ -418,3 +418,81 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
 /* Capa de flores del tamaño del lienzo, para poder desplazarla según la boca
    de cada envoltura sin cambiar la posición relativa de las flores */
 #flowers { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+
+/* ==========================================================================
+   Paso 1: tamaño en botones pequeños, debajo de las envolturas
+   ========================================================================== */
+.size-picker {
+  width: 100%; max-width: 980px; margin: 22px auto 0; padding: 18px 20px;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius, 18px);
+}
+.size-picker-title { font-family: var(--sans); font-size: .95rem; font-weight: 700; margin: 0 0 12px; color: var(--text); }
+.size-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.size-chip {
+  flex: 1 1 0; min-width: max-content; min-height: 40px; padding: 0 16px;
+  border: 1.5px solid var(--line); border-radius: var(--r-pill); background: #fff;
+  font: 600 .9rem var(--sans); color: var(--text); cursor: pointer;
+  transition: background-color var(--t-base) var(--ease), border-color var(--t-base) var(--ease), color var(--t-base) var(--ease), transform var(--t-fast) var(--ease);
+}
+.size-chip:active { transform: scale(.96); }
+.size-chip.selected { background: var(--rose); border-color: var(--rose); color: #fff; }
+.size-chip:disabled { opacity: .4; cursor: not-allowed; }
+@media (hover: hover) { .size-chip:not(.selected):not(:disabled):hover { border-color: var(--rose); color: var(--rose); } }
+.size-chip:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.size-detail { margin: 10px 0 0; font-size: .86rem; color: var(--muted); line-height: 1.45; }
+.size-detail.is-alert { color: var(--rose); font-weight: 600; animation: sizeNudge .4s var(--ease); }
+@keyframes sizeNudge { 0%, 100% { transform: none; } 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+.size-locked { margin: 6px 0 0; font-size: .8rem; color: var(--rose); }
+
+/* ==========================================================================
+   Paso 2: qué capa toca ahora (siempre visible sobre el lienzo)
+   ========================================================================== */
+.bouquet-area { position: relative; }
+.layer-hint {
+  position: absolute; top: 12px; left: 50%; z-index: 30; translate: -50% 0;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 14px; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, .94); border: 1px solid var(--line);
+  box-shadow: 0 10px 24px -16px rgba(110, 50, 56, .55);
+  font-family: var(--sans); white-space: nowrap; pointer-events: none;
+}
+.layer-hint-step { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.layer-hint strong { font-size: .92rem; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.layer-hint-count {
+  min-width: 52px; text-align: center; padding: 4px 10px; border-radius: var(--r-pill);
+  background: var(--rose-lt); color: var(--rose); font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  transition: background-color var(--t-base) var(--ease), color var(--t-base) var(--ease);
+}
+.layer-hint.is-complete .layer-hint-count { background: #E4F0E6; color: var(--leaf, #3F5A45); }
+.layer-hint.is-new { animation: layerHintIn .45s var(--ease); }
+@keyframes layerHintIn { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (max-width: 768px) {
+  .layer-hint { top: 8px; gap: 8px; padding: 6px 6px 6px 12px; }
+  .layer-hint-step { display: none; }
+  .layer-hint strong { font-size: .86rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer-hint.is-new, .size-detail.is-alert { animation: none; }
+}
+@media (max-width: 560px) {
+  .size-picker { padding: 14px; margin-top: 16px; }
+  .size-chips { display: grid; grid-template-columns: 1fr 1fr; }
+  .size-chip { min-width: 0; }
+}
+
+/* Hoja "Revisa la capa" (móvil): la lista de flores se veía aplastada a 10 px
+   porque la hoja medía como máximo 225 px. Ahora la lista tiene su sitio. */
+@media (max-width: 768px) {
+  .mob-price-drawer.open, .mob-price-drawer {
+    max-height: min(470px, 70dvh) !important;
+    display: flex; flex-direction: column;
+  }
+  .mob-price-drawer .mob-sum-list {
+    flex: 0 1 auto !important; min-height: 64px !important; max-height: min(200px, 30dvh) !important;
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  .mob-price-drawer .mob-summary-row { padding: 6px 0; font-size: 13px; }
+  .mob-price-drawer .mob-summary-thumb { width: 34px; height: 34px; object-fit: contain; }
+  .mob-price-drawer .wrap-summary { flex: 0 0 auto; }
+  .mob-price-drawer .mob-drawer-title { letter-spacing: 0; text-transform: none; font-size: 14px; }
+}

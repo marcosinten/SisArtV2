@@ -59,17 +59,17 @@
 {% block body_class %} page-designer{% endblock %}
 
 {% block content %}
-<div id="sizeScreen" aria-labelledby="sizeScreenTitle">
-  <a class="sz-close" href="{% url 'home' %}" aria-label="Cerrar el selector de tamaño y salir del diseñador">
+<!-- Paso 1: envoltura y tamaño -->
+<div id="wrapScreen" aria-labelledby="wrapScreenTitle">
+  <a class="sz-close" href="{% url 'home' %}" aria-label="Salir del diseñador">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
   </a>
-  <div class="picker-steps" aria-label="Paso 1 de 3">
-    <span class="is-on"><b>1</b> Tamaño</span><i></i>
-    <span><b>2</b> Envoltura</span><i></i>
-    <span><b>3</b> Flores</span>
+  <div class="picker-steps" aria-label="Paso 1 de 2">
+    <span class="is-on"><b>1</b> Envoltura</span><i></i>
+    <span><b>2</b> Flores</span>
   </div>
-  <h1 class="sz-title" id="sizeScreenTitle">¿De qué tamaño será tu ramo?</h1>
-  <p class="sz-subtitle">El tamaño define cuántas flores lleva cada capa. Podrás elegir la envoltura en el siguiente paso.</p>
+  <h1 class="sz-title" id="wrapScreenTitle">Elige tu envoltura</h1>
+  <p class="sz-subtitle">La funda que envuelve tu ramo. Su precio se suma al total.</p>
 
   <div class="draft-banner" id="draftBanner" role="status" hidden>
     <i data-lucide="flower-2"></i>
@@ -78,59 +78,23 @@
     <button type="button" class="draft-discard" data-draft-discard>Empezar de nuevo</button>
   </div>
 
-  <div class="sz-grid" role="radiogroup" aria-labelledby="sizeScreenTitle">
-    {% for size in sizes %}
-    <button type="button" class="sz-card" id="sz-{{ size.code }}" role="radio" aria-checked="false" onclick="selectSize('{{ size.code }}')">
-      <span class="sz-check" aria-hidden="true"><i data-lucide="check"></i></span>
-      <span class="sz-visual{% if size.code == 'personalizado' %} sz-visual--custom{% endif %}" aria-hidden="true">
-        {% if size.code == 'personalizado' %}
-          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:30%">
-          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:40%">
-          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:30%">
-        {% elif size.code == 'grande' %}
-          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:62%">
-        {% elif size.code == 'mediano' %}
-          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:50%">
-        {% else %}
-          <img src="{% static 'img/hero/envoltura.webp' %}" alt="" style="width:38%">
-        {% endif %}
-      </span>
-      <span class="sz-name">{{ size.name }}</span>
-      <span class="sz-desc">{% if size.code == 'grande' %}El más lleno: tres capas completas de flores.{% elif size.code == 'mediano' %}Equilibrado, ideal para regalar.{% elif size.code == 'personalizado' %}Tú decides cuántas flores lleva.{% else %}Un detalle sencillo y bonito.{% endif %}</span>
-      <span class="sz-pills">
-        {% if size.code == 'personalizado' %}
-          <span class="sz-pills-label">Mínimo:</span>
-          <span class="sz-pill">1 grande</span><span class="sz-pill">o 2 medianas</span><span class="sz-pill">o 3 pequeñas</span>
-        {% else %}
-          <span class="sz-pill">{{ size.max_large }} grande{{ size.max_large|pluralize }}</span>
-          <span class="sz-pill">{{ size.max_medium }} mediana{{ size.max_medium|pluralize }}</span>
-          <span class="sz-pill">{{ size.max_small }} pequeña{{ size.max_small|pluralize }}</span>
-        {% endif %}
-      </span>
-    </button>
-    {% endfor %}
-  </div>
+  <div class="sz-grid wrap-grid" id="wrapGrid" role="radiogroup" aria-labelledby="wrapScreenTitle"></div>
+
+  <section class="size-picker" id="sizePicker" aria-labelledby="sizePickerTitle">
+    <h2 class="size-picker-title" id="sizePickerTitle">Tamaño del ramo</h2>
+    <div class="size-chips" role="radiogroup" aria-labelledby="sizePickerTitle">
+      {% for size in sizes %}
+      <button type="button" class="size-chip" id="sz-{{ size.code }}" role="radio" aria-checked="false"
+              data-size="{{ size.code }}"
+              data-detail="{% if size.code == 'personalizado' %}Tú decides cuántas flores: mínimo 1 grande, 2 medianas o 3 pequeñas{% else %}{{ size.max_large }} grande{{ size.max_large|pluralize }} · {{ size.max_medium }} mediana{{ size.max_medium|pluralize }} · {{ size.max_small }} pequeña{{ size.max_small|pluralize }}{% endif %}{% if size.base_price %} · base ${{ size.base_price|floatformat:2 }}{% endif %}"
+              onclick="selectSize('{{ size.code }}')">{{ size.name }}</button>
+      {% endfor %}
+    </div>
+    <p class="size-detail" id="sizeDetail" aria-live="polite">Elige un tamaño para ver cuántas flores lleva.</p>
+    <p class="size-locked" id="sizeLocked" hidden>Para cambiar el tamaño, primero quita las flores del ramo.</p>
+  </section>
 
   <div class="picker-bar">
-    <button type="button" class="sz-confirm" id="szConfirmBtn" onclick="confirmSize()">Continuar <span aria-hidden="true">→</span></button>
-  </div>
-</div>
-
-<!-- Paso 2: envoltura -->
-<div id="wrapScreen" aria-labelledby="wrapScreenTitle" hidden>
-  <a class="sz-close" href="{% url 'home' %}" aria-label="Salir del diseñador">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
-  </a>
-  <div class="picker-steps" aria-label="Paso 2 de 3">
-    <span class="is-done"><b>1</b> Tamaño</span><i></i>
-    <span class="is-on"><b>2</b> Envoltura</span><i></i>
-    <span><b>3</b> Flores</span>
-  </div>
-  <h1 class="sz-title" id="wrapScreenTitle">Elige la envoltura</h1>
-  <p class="sz-subtitle">El papel y el lazo que envuelven tu ramo. Su precio se suma al total.</p>
-  <div class="sz-grid" id="wrapGrid" role="radiogroup" aria-labelledby="wrapScreenTitle"></div>
-  <div class="picker-bar">
-    <button type="button" class="sz-back" id="wrapBackBtn" onclick="backToSize()">← Tamaño</button>
     <button type="button" class="sz-confirm" id="wrapConfirmBtn" onclick="confirmWrapper()">Elegir flores <span aria-hidden="true">→</span></button>
   </div>
 </div>
@@ -140,18 +104,23 @@
   <button class="mob-layer-back" id="mobBackBtn" type="button" onclick="stepBack()" aria-label="Volver a la capa anterior">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
   </button>
-  <div class="si active" id="s1" onclick="switchStep('l')"><div class="sn">1</div><div class="sl">Fondo</div></div>
+  <div class="si active" id="s1" onclick="switchStep('l')"><div class="sn">1</div><div class="sl">Grandes</div></div>
   <div class="sc"></div>
-  <div class="si" id="s2" onclick="switchStep('m')"><div class="sn">2</div><div class="sl">Cuerpo</div></div>
+  <div class="si" id="s2" onclick="switchStep('m')"><div class="sn">2</div><div class="sl">Medianas</div></div>
   <div class="sc"></div>
-  <div class="si" id="s3" onclick="switchStep('s')"><div class="sn">3</div><div class="sl">Frente</div></div>
+  <div class="si" id="s3" onclick="switchStep('s')"><div class="sn">3</div><div class="sl">Pequeñas</div></div>
 </div>
 <div class="workspace">
   <div class="catalog">
-    <div id="catTitle" style="font-family: var(--serif); margin-bottom:15px; color:var(--rose); font-size:12px; letter-spacing:2px; text-transform: uppercase;">CAPA I: GRANDES</div>
+    <div id="catTitle" class="cat-title">Coloca tus flores grandes</div>
     <div id="flist" class="clist"></div>
   </div>
   <div class="bouquet-area">
+    <div class="layer-hint" id="layerHint" role="status" aria-live="polite">
+      <span class="layer-hint-step" id="layerHintStep">Paso 2 de 2</span>
+      <strong id="layerHintText">Coloca tus flores grandes</strong>
+      <span class="layer-hint-count" id="layerHintCount">0 de 3</span>
+    </div>
     <div class="stage-outer" id="stage">
 
       <div class="wrap-part wrap-back visible" id="wb">
@@ -307,8 +276,8 @@
   <div class="right-panel">
     <div class="desktop-layer-status">
       <div>
-        <span class="desktop-layer-eyebrow">Capa actual</span>
-        <strong id="desktopLayerName">Fondo · Grandes</strong>
+        <span class="desktop-layer-eyebrow">Ahora</span>
+        <strong id="desktopLayerName">Coloca tus flores grandes</strong>
       </div>
       <span class="desktop-layer-progress" id="desktopLayerProgress">0 / 3</span>
     </div>
@@ -321,7 +290,7 @@
     </div>
     <div id="sum" class="sum-list"></div>
     <div class="wrap-summary" data-wrap-summary hidden>
-      <img src="" alt="">
+      <img src="{% static 'img/hero/envoltura.webp' %}" alt="">
       <span><small>Envoltura</small><span data-wrap-name></span></span>
       <strong data-wrap-price></strong>
       <button type="button" onclick="openWrapperScreen()" data-wrap-change>Cambiar</button>
@@ -360,7 +329,7 @@
 <!-- Controles exclusivos del diseñador móvil -->
 <div class="mob-flower-drawer" id="mobFlowerDrawer">
   <div class="mob-drawer-header">
-    <span class="mob-drawer-title" id="mobDrawerLayerTitle">CAPA I: GRANDES</span>
+    <span class="mob-drawer-title" id="mobDrawerLayerTitle">Flores grandes</span>
     <span class="mob-drawer-layer-progress" id="mobDrawerLayerProgress">0 / 3</span>
     <button class="mob-drawer-close" type="button" onclick="toggleMobFlowerDrawer()" aria-label="Cerrar catálogo">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -393,7 +362,7 @@
   </div>
   <div id="mobSumList" class="mob-sum-list"></div>
   <div class="wrap-summary" data-wrap-summary hidden>
-    <img src="" alt="">
+    <img src="{% static 'img/hero/envoltura.webp' %}" alt="">
     <span><small>Envoltura</small><span data-wrap-name></span></span>
     <strong data-wrap-price></strong>
     <button type="button" onclick="openWrapperScreen()" data-wrap-change>Cambiar</button>
@@ -486,7 +455,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
     <h2 id="checkoutTitle">Tu ramo está listo</h2>
-    <p>Envíanos el pedido por WhatsApp y te confirmamos la entrega. Tu diseño queda guardado.</p>
+    <p>Envíanos el pedido por WhatsApp con la foto de tu diseño y te confirmamos la entrega.</p>
 
     <div class="modal-buttons" id="modalButtons">
        <button type="button" class="on" onclick="showGuestForm()">Continuar sin cuenta</button>

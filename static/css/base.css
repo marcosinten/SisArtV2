@@ -57,7 +57,13 @@
             flex-shrink: 0;
             position: sticky;
             top: 0;
+            align-self: flex-start;
             height: 100vh;
+            height: 100dvh;
+            /* Si los enlaces no caben, la barra se desplaza por dentro y no invade el pie */
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
         }
 
         .sidebar-header { padding: 0 24px 24px; border-bottom: 1px solid #f9f0f0; margin-bottom: 20px; }
@@ -129,7 +135,7 @@
         @media (max-width: 900px) {
             .page-with-sidebar { display: block; }
             .dash-sidebar { 
-                width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--blush);
+                width: 100%; height: auto; overflow: visible; border-right: none; border-bottom: 1px solid var(--blush);
                 padding: 10px 16px; position: sticky; top: 0; z-index: 1000;
                 box-shadow: 0 4px 18px rgba(45, 35, 35, 0.05);
             }

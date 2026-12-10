@@ -112,3 +112,74 @@ class AccountSecurityTests(TestCase):
             if old is not None:
                 os.environ['SELLER_PASSWORD'] = old
         self.assertFalse(User.objects.filter(role=User.SELLER).exists())
+
+
+import shutil
+import tempfile
+
+from django.test import override_settings
+
+_MEDIA = tempfile.mkdtemp(prefix='sisart-test-media-')
+
+
+@override_settings(MEDIA_ROOT=_MEDIA, STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
+class DesignPhotoTests(TestCase):
+    """La foto del ramo diseñado: se enlaza en WhatsApp y el vendedor puede borrarla."""
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(_MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        cache.clear()
+        BouquetSize.objects.create(name='S', code='s', max_large=1, max_medium=0, max_small=0)
+        self.flower = Flower.objects.create(name='Rosa', tier='l', price=Decimal('10.00'), stock=5)
+
+    def create_order(self):
+        body = {'size_id': 's', 'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30}],
+                'guest_data': {'name': 'Ana'},
+                'wrap_data': {'box': {'x': -2, 'y': 10, 'w': 104, 'h': 86}, 'stage_w': 357, 'stage_h': 647,
+                              'layout': 'mobile'}}
+        resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
+        self.assertEqual(resp.status_code, 201, resp.content)
+        from apps.orders.models import Order
+        return Order.objects.get(pk=resp.json()['id']), resp.json()
+
+    def test_whatsapp_message_links_the_design_photo(self):
+        order, data = self.create_order()
+        self.assertTrue(order.bouquet_image, 'no se generó la foto del diseño')
+        self.assertIn('Foto de mi diseño: http://testserver/', data['whatsapp_message'])
+        self.assertIn(order.bouquet_image.name.split('/')[-1], data['whatsapp_message'])
+
+    def test_seller_deletes_photo_and_keeps_order(self):
+        import os
+        order, _ = self.create_order()
+        path = order.bouquet_image.path
+        self.assertTrue(os.path.exists(path))
+        seller = User.objects.create_user('v', password='x-pass-123', role='seller')
+        self.client.force_login(seller)
+        resp = self.client.post(f'/bouquet/{order.bouquet_id}/photo/delete/')
+        self.assertEqual(resp.status_code, 302)
+        order.refresh_from_db()
+        self.assertFalse(order.bouquet_image)
+        self.assertFalse(os.path.exists(path))
+
+    def test_customer_cannot_delete_photo(self):
+        order, _ = self.create_order()
+        customer = User.objects.create_user('c', password='x-pass-123', role='customer')
+        self.client.force_login(customer)
+        resp = self.client.post(f'/bouquet/{order.bouquet_id}/photo/delete/')
+        self.assertIn(resp.status_code, (302, 403))
+        order.refresh_from_db()
+        self.assertTrue(order.bouquet_image)
+
+    def test_deleting_order_removes_photo_file(self):
+        import os
+        order, _ = self.create_order()
+        path = order.bouquet_image.path
+        order.bouquet.delete()  # el pedido cae en cascada
+        self.assertFalse(os.path.exists(path))

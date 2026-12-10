@@ -16,6 +16,8 @@
   margin-bottom: clamp(28px, 4vw, 44px);
 }
 .section-head--center { flex-direction: column; align-items: center; text-align: center; }
+.section-sub { margin-top: 6px; color: var(--muted); font-size: .98rem; }
+.section[id], section[id] { scroll-margin-top: 80px; }
 .section-title {
   font-family: var(--serif); font-style: normal; font-weight: 500;
   font-size: clamp(1.9rem, 3.8vw, 2.8rem); line-height: 1.1; letter-spacing: -0.015em;
@@ -361,6 +363,9 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
   .carousel-prev { left: -8px; } .carousel-next { right: -8px; }
 }
 @media (max-width: 900px) {
+  .section { padding: 56px 0; }
+  .section + .section--steps { padding-top: 56px; }
+  .section-head { margin-bottom: 20px; gap: 14px; }
   .hero { min-height: auto; padding-top: 12px; }
   .hero-title { margin: 12px 0 16px; }
   .hero-ctas { margin-top: 24px; }
@@ -379,8 +384,11 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
 }
 @media (max-width: 560px) {
   .section-head { align-items: flex-start; }
-  .tabs-wrap { width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .tab-btn { flex: 1 0 auto; }
+  /* Filtros: botones pequeños que siempre caben enteros, sin scroll lateral */
+  .tabs-wrap { display: flex; flex-wrap: wrap; width: 100%; gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; }
+  .tab-btn { flex: 1 1 0; min-width: max-content; min-height: 36px; padding: 0 12px; font-size: .82rem;
+    background: #fff; border: 1px solid var(--line); }
+  .tab-btn.active { border-color: var(--rose); }
   .hero-ctas .sis-btn { flex: 1 1 100%; }
   .hero-facts { gap: 8px 16px; font-size: .84rem; }
   .carousel-track { grid-auto-columns: 78%; }
@@ -508,4 +516,20 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
   .hero-petals { display: none; }
   .js .flip-reveal .card-back { display: none; }
   .js .flip-reveal.is-revealed .product-card { animation: none; }
+}
+
+/* Paso 3: burbujas de WhatsApp con la foto del diseño */
+.step-visual--chat { flex-direction: column; align-items: flex-end; justify-content: center; gap: 8px; padding: 14px; }
+.chat-bubble { display: inline-flex; align-items: center; gap: 6px; border-radius: 14px 14px 4px 14px; background: #D9FDD3; color: #1F3B2A; font-size: .8rem; font-weight: 600; box-shadow: 0 6px 16px -12px rgba(31, 59, 42, .6); }
+.chat-bubble--photo { width: 58%; aspect-ratio: 4 / 3; justify-content: center; background: linear-gradient(160deg, #F6E1DE, #EBC8C6); color: var(--rose); border: 4px solid #D9FDD3; }
+.chat-bubble--photo .sis-icon { width: 34%; height: auto; }
+.chat-bubble--text { padding: 8px 12px; white-space: nowrap; }
+.chat-bubble--text .sis-icon { width: 16px; height: 16px; color: #1FA855; }
+@media (max-width: 900px) {
+  .step-visual--chat { align-items: center; padding: 10px; }
+  .step-visual--chat .chat-bubble--text { display: none; }
+  .step-visual--chat .chat-bubble--photo { width: 80%; }
+}
+@media (max-width: 560px) {
+  .section--portfolio .carousel-arrows { display: none; }
 }

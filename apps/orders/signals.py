@@ -1,4 +1,4 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 from django.db import transaction
 from .models import Order
@@ -62,3 +62,15 @@ def _update_stock(order, decrement=True):
             product.save()
         except PreDesignedBouquet.DoesNotExist:
             pass
+
+
+@receiver(post_delete, sender=Order)
+def delete_order_images(sender, instance, **kwargs):
+    """Al borrar un pedido, borra también sus fotos del almacenamiento
+    (Cloudinary en producción), para no dejar archivos huérfanos."""
+    for field in (instance.bouquet_image, instance.item_image):
+        if field and field.name:
+            try:
+                field.storage.delete(field.name)
+            except Exception:
+                pass
