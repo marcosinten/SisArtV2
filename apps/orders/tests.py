@@ -263,6 +263,12 @@ class BusinessRulesTests(TestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock, 7)
 
+    def test_quick_order_message_links_the_product_photo(self):
+        resp = self.quick(1)
+        order = Order.objects.get(pk=resp.json()['id'])
+        msg = resp.json()['whatsapp_message']
+        self.assertIn('Foto: http://testserver' + order.item_image.url, msg)
+
     def test_deleting_order_keeps_catalog_photo(self):
         import os
         order = Order.objects.get(pk=self.quick(1).json()['id'])

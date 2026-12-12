@@ -177,3 +177,20 @@
   .sa-card-tags { display: none; }
   .sa-card-actions .sis-btn { min-height: 40px; padding: 8px 12px; font-size: .82rem; }
 }
+
+/* ── WhatsApp de pedidos ── */
+.sa-hint { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.sa-flash {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 16px;
+  border-radius: 12px; background: #E6F4EA; color: #2E7D4F; font-weight: 600; font-size: .92rem;
+}
+.sa-flash i, .sa-flash svg { flex-shrink: 0; font-size: 18px; }
+.sa-phone-now {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px;
+  padding: 14px 16px; border-radius: 12px; background: var(--cream, #FBF6F3); border: 1px solid var(--blush);
+}
+.sa-phone-label, .sa-phone-note { color: var(--muted); font-size: .88rem; }
+.sa-phone-now strong { font-size: 1.05rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.sa-phone-now .sis-link { margin-left: auto; font-size: .88rem; }
+@media (max-width: 560px) { .sa-phone-now .sis-link { margin-left: 0; flex-basis: 100%; } }
+.sa-field input[aria-invalid="true"] { border-color: #b42318; }

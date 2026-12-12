@@ -216,6 +216,22 @@ def design_photo_url(request, order):
     return request.build_absolute_uri(url) if request is not None else url
 
 
+def item_photo_url(request, order, fallback=None):
+    """URL absoluta de la foto de un pedido de la tienda: la copia guardada en el
+    pedido o, si no se pudo copiar, la del producto."""
+    for field in (order.item_image, fallback):
+        if not field or not getattr(field, 'name', ''):
+            continue
+        try:
+            url = field.url
+        except Exception:
+            continue
+        if url.startswith('http'):
+            return url
+        return request.build_absolute_uri(url) if request is not None else url
+    return ''
+
+
 def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
     """
     Generate a bouquet image server-side using Pillow.

@@ -187,3 +187,37 @@ def client_catalog_view(request):
         'search_query': search_query,
     }
     return render(request, 'dahsboard/client_catalog.html', context)
+
+
+@login_required
+def seller_settings(request):
+    """El vendedor elige a qué número de WhatsApp llegan los pedidos."""
+    from django.contrib import messages
+    from .models import StoreSettings
+    from .store import normalize_phone, pretty_phone, whatsapp_number
+
+    if not request.user.is_seller:
+        return redirect('dahsboard:index')
+
+    store = StoreSettings.load()
+    error = ''
+    value = store.whatsapp_number
+    if request.method == 'POST':
+        value = request.POST.get('whatsapp_number', '').strip()
+        number = normalize_phone(value)
+        if not number:
+            error = 'Escribe el número con código de país, por ejemplo 593 99 123 4567.'
+        else:
+            store.whatsapp_number = number
+            store.save()
+            messages.success(request, f'Listo: los pedidos llegarán al {pretty_phone(number)}.')
+            return redirect('dahsboard:seller_settings')
+
+    current = whatsapp_number()
+    return render(request, 'dahsboard/seller_settings.html', {
+        'value': value if error else pretty_phone(store.whatsapp_number or current),
+        'error': error,
+        'current': current,
+        'current_pretty': pretty_phone(current),
+        'from_env': not store.whatsapp_number,
+    })

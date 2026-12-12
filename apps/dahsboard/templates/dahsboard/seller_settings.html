@@ -1,0 +1,45 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}WhatsApp de pedidos — Sisart{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">{% endblock %}
+
+{% block dash_content %}
+<div class="sa-page sa-page--narrow">
+  <header class="sa-head">
+    <div>
+      <h1 class="sa-title">WhatsApp de pedidos</h1>
+      <p class="sa-sub">A este número llegan los pedidos de la tienda y del diseñador, las consultas por encargo y las de servicios. Cada pedido llega con el enlace a la foto del ramo.</p>
+    </div>
+  </header>
+
+  {% for message in messages %}
+  <p class="sa-flash" role="status"><i data-lucide="check-circle"></i> {{ message }}</p>
+  {% endfor %}
+
+  <form method="post" class="sa-panel sa-form" novalidate>
+    {% csrf_token %}
+    <div class="sa-field">
+      <label for="id_whatsapp_number">Número que recibe los mensajes</label>
+      <input type="text" name="whatsapp_number" id="id_whatsapp_number" value="{{ value }}"
+             inputmode="tel" autocomplete="tel" placeholder="593 99 123 4567"
+             aria-describedby="wa-hint{% if error %} wa-error{% endif %}"{% if error %} aria-invalid="true"{% endif %}>
+      <p class="sa-hint" id="wa-hint">Con código de país (593 para Ecuador). También puedes escribirlo como 099 123 4567.</p>
+      {% if error %}<p class="sa-error" id="wa-error" role="alert">{{ error }}</p>{% endif %}
+    </div>
+
+    {% if current %}
+    <div class="sa-phone-now">
+      <span class="sa-phone-label">Ahora llegan al</span>
+      <strong>{{ current_pretty }}</strong>
+      {% if from_env %}<span class="sa-phone-note">(el que está configurado en el servidor)</span>{% endif %}
+      <a class="sis-link" href="https://wa.me/{{ current }}?text={{ 'Prueba de Sisart: este número recibe los pedidos.'|urlencode }}" target="_blank" rel="noopener">Abrir este chat</a>
+    </div>
+    {% endif %}
+
+    <div class="sa-actions">
+      <button type="submit" class="sis-btn sis-btn--primary sis-btn--lg"><i data-lucide="check"></i> Guardar número</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

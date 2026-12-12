@@ -24,6 +24,7 @@ def get_menu_for_user(user):
             {'name': 'Portafolio', 'url': reverse('catalog:portfolio_list'), 'icon': 'camera'},
             {'name': 'Descuentos y Promos', 'url': reverse('discounts:discount_list'), 'icon': 'tag'},
             {'name': 'Diseños Clientes', 'url': reverse('bouquet:bouquet_list'), 'icon': 'flower'},
+            {'name': 'WhatsApp de pedidos', 'url': reverse('dahsboard:seller_settings'), 'icon': 'whatsapp-logo'},
         ]
     
     # Default is Customer

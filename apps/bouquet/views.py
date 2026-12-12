@@ -20,9 +20,8 @@ class BouquetDesignView(TemplateView):
         context['sizes'] = BouquetSize.objects.all()
         context['wrappers'] = Wrapper.objects.filter(is_active=True)
         context['flower_colors'] = palette_for_js()
-        # Pasar whatsapp_number si existe en settings
-        from django.conf import settings
-        context['whatsapp_number'] = getattr(settings, 'WHATSAPP_NUMBER', '')
+        from apps.dahsboard.store import whatsapp_number
+        context['whatsapp_number'] = whatsapp_number()
         return context
 
 # Estados del pedido vistos desde el ramo: lo que el vendedor necesita saber

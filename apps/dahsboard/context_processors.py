@@ -3,6 +3,7 @@ import time
 
 from django.conf import settings
 from apps.dahsboard.services import get_menu_for_user
+from apps.dahsboard.store import whatsapp_number
 
 # Versión de los archivos estáticos: cambia en cada despliegue (commit de Render)
 # o al reiniciar el servidor, no en cada visita. Así el navegador puede guardar
@@ -26,6 +27,6 @@ def menu_context(request):
     """
     return {
         'side_menu': get_menu_for_user(request.user),
-        'whatsapp_number': getattr(settings, 'WHATSAPP_NUMBER', ''),
+        'whatsapp_number': whatsapp_number(),
         'ASSET_V': _dev_asset_version() if settings.DEBUG else ASSET_VERSION,
     }
