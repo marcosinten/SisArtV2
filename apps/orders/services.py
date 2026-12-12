@@ -192,9 +192,8 @@ def _generate_whatsapp_message(request, order):
     price_lines += f"\n  Total: ${order.final_amount:.2f}"
 
     photo_line = ''
-    photo_url = design_photo_url(request, order)
-    if photo_url:
-        photo_line = f"Foto de mi diseño: {photo_url}\n\n"
+    if design_photo_url(request, order):
+        photo_line = f"Foto de mi diseño: {order_photo_page_url(request, order)}\n\n"
 
     msg = (
         f"Hola, soy {client_name} y me gustaría confirmar mi pedido.\n\n"
@@ -219,6 +218,29 @@ def design_photo_url(request, order):
     if url.startswith('http'):
         return url
     return request.build_absolute_uri(url) if request is not None else url
+
+
+def order_photo_page_url(request, order):
+    """Página de Sisart con la foto del pedido. Es el enlace que va en el
+    WhatsApp: muestra la dirección del sitio y una vista previa con la foto,
+    en vez de la dirección larga de Cloudinary."""
+    from django.urls import reverse
+    path = reverse('order_photo', args=[order.tracking_token])
+    return request.build_absolute_uri(path) if request is not None else path
+
+
+def share_image_url(url):
+    """Versión cuadrada y liviana de la foto para la vista previa de WhatsApp
+    (Cloudinary la genera al vuelo; otras direcciones se dejan igual)."""
+    marker = '/image/upload/'
+    if 'res.cloudinary.com' in url and marker in url:
+        return url.replace(marker, marker + 'c_pad,w_600,h_600,b_rgb:FBF7F4,q_auto:good,f_jpg/', 1)
+    return url
+
+
+def order_photo_url(request, order):
+    """Foto del pedido, sea un ramo del diseñador o un producto de la tienda."""
+    return design_photo_url(request, order) or item_photo_url(request, order)
 
 
 def item_photo_url(request, order, fallback=None):

@@ -153,10 +153,15 @@ class DesignPhotoTests(TestCase):
     def test_whatsapp_message_links_the_design_photo(self):
         order, data = self.create_order()
         self.assertTrue(order.bouquet_image, 'no se generó la foto del diseño')
-        self.assertIn('Foto de mi diseño: http://testserver/', data['whatsapp_message'])
-        self.assertIn(order.bouquet_image.name.split('/')[-1], data['whatsapp_message'])
-        # La pantalla de «listo» del diseñador muestra la misma foto
+        # El WhatsApp lleva la página de Sisart con la foto, no la dirección del archivo
+        page = f'http://testserver/foto/{order.tracking_token}/'
+        self.assertIn(f'Foto de mi diseño: {page}', data['whatsapp_message'])
+        # La pantalla de «listo» del diseñador muestra la foto directa
         self.assertEqual(data['photo_url'], 'http://testserver' + order.bouquet_image.url)
+        resp = self.client.get(page)
+        self.assertContains(resp, 'property="og:image" content="http://testserver' + order.bouquet_image.url)
+        self.assertContains(resp, 'Pedido #%d' % order.id)
+        self.assertNotContains(resp, 'Ana')   # sin datos del cliente
 
     def test_order_is_created_even_if_photo_fails(self):
         from unittest import mock
@@ -166,6 +171,7 @@ class DesignPhotoTests(TestCase):
         self.assertFalse(order.bouquet_image)
         self.assertEqual(data['photo_url'], '')
         self.assertNotIn("Foto de mi diseño", data["whatsapp_message"])
+        self.assertEqual(self.client.get(f'/foto/{order.tracking_token}/').status_code, 404)
 
     def test_flower_color_is_saved_and_listed_in_whatsapp(self):
         body = {'size_id': 's', 'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30, 'color': 'rojo'}],
@@ -278,7 +284,10 @@ class BusinessRulesTests(TestCase):
         resp = self.quick(1)
         order = Order.objects.get(pk=resp.json()['id'])
         msg = resp.json()['whatsapp_message']
-        self.assertIn('Foto: http://testserver' + order.item_image.url, msg)
+        self.assertIn(f'Foto: http://testserver/foto/{order.tracking_token}/', msg)
+        resp = self.client.get(f'/foto/{order.tracking_token}/')
+        self.assertContains(resp, order.item_image.url)
+        self.assertContains(resp, 'Ramo prueba')
 
     def test_deleting_order_keeps_catalog_photo(self):
         import os
@@ -312,6 +321,18 @@ class BusinessRulesTests(TestCase):
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 })
+class SharePhotoTests(TestCase):
+    def test_cloudinary_preview_is_square_and_light(self):
+        from apps.orders.services import share_image_url
+        url = 'https://res.cloudinary.com/demo/image/upload/v1/media/orders/bouquets/b.jpg'
+        self.assertEqual(share_image_url(url),
+                         'https://res.cloudinary.com/demo/image/upload/c_pad,w_600,h_600,b_rgb:FBF7F4,q_auto:good,f_jpg/v1/media/orders/bouquets/b.jpg')
+        self.assertEqual(share_image_url('http://testserver/media/b.jpg'), 'http://testserver/media/b.jpg')
+
+    def test_unknown_token_is_404(self):
+        self.assertEqual(self.client.get('/foto/00000000-0000-0000-0000-000000000000/').status_code, 404)
+
+
 class DesignDeleteTests(TestCase):
     """El vendedor elimina un diseño con su pedido, salvo si el pedido está en marcha."""
 

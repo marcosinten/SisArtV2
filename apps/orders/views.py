@@ -165,3 +165,25 @@ class TrackOrderSearchView(View):
             return redirect('orders:history')
             
         return render(request, 'orders/track.html', {'error': 'Por favor ingresa un código válido.'})
+
+
+class OrderPhotoView(View):
+    """Foto de un pedido con la dirección de Sisart. El enlace lleva el código
+    secreto del pedido (no se puede adivinar) y solo muestra la foto y el número,
+    sin datos del cliente."""
+
+    def get(self, request, token):
+        from django.http import Http404
+        from .services import order_photo_url, share_image_url
+        order = get_object_or_404(Order, tracking_token=token)
+        photo = order_photo_url(request, order)
+        if not photo:
+            raise Http404('Este pedido no tiene foto')
+        what = order.item_name if order.item_type else 'Ramo personalizado'
+        return render(request, 'orders/photo.html', {
+            'order': order,
+            'photo': photo,
+            'share_image': share_image_url(photo),
+            'what': what,
+            'page_url': request.build_absolute_uri(),
+        })

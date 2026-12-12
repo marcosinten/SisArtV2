@@ -1,0 +1,41 @@
+/* Página con la foto de un pedido (el enlace que llega por WhatsApp) */
+.ophoto {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) 20px 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 56px);
+  align-items: center;
+  align-content: center;
+  min-height: calc(100svh - 220px);   /* la página es corta: el pie queda abajo */
+}
+.ophoto-img {
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+  object-fit: contain;
+  border-radius: 24px;
+  background: var(--rose-lt, #F8EEEC);
+}
+.ophoto-info { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ophoto-kicker {
+  margin: 0;
+  color: var(--rose, #A9545C);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.ophoto-title {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.1;
+  color: var(--text);
+}
+@media (max-width: 720px) {
+  .ophoto { grid-template-columns: 1fr; padding-top: 16px; }
+  .ophoto-img { max-height: 70vh; }
+  .ophoto-info { align-items: center; text-align: center; }
+}

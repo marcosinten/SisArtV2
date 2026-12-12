@@ -17,7 +17,7 @@ from decimal import Decimal
 import uuid
 
 from apps.orders.models import Order
-from apps.orders.services import item_photo_url
+from apps.orders.services import item_photo_url, order_photo_page_url
 from apps.bouquet.models import Bouquet, BouquetItem
 from apps.catalog.models import Creation, Promotion, Service, PreDesignedBouquet, BouquetSize
 
@@ -149,8 +149,8 @@ class QuickOrderCreateView(View):
         size_line = f"\n  Tamaño: {size_name}" if size_name else ''
 
         # Enlace a la foto del producto, para que el vendedor vea cuál le piden
-        photo_url = item_photo_url(request, order, image_field)
-        photo_line = f"Foto: {photo_url}\n\n" if photo_url else ''
+        has_photo = bool(item_photo_url(request, order, image_field))
+        photo_line = f"Foto: {order_photo_page_url(request, order)}\n\n" if has_photo else ''
 
         whatsapp_msg = (
             f"Hola, soy {client_name} y me gustaría confirmar mi pedido.\n\n"
