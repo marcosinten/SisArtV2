@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}Pedido #{{ order.id }} · Sisart{% endblock %}
-{% block meta_description %}{{ what }} · Pedido #{{ order.id }} en Sisart, floristería artesanal en Guayaquil.{% endblock %}
+{% block meta_description %}{{ what }} · Pedido #{{ order.id }} en Sisart, manualidades hechas a mano.{% endblock %}
 {% block share_meta %}
     <meta name="robots" content="noindex">
     <meta property="og:type" content="website">
@@ -24,7 +24,8 @@
   <div class="ophoto-info">
     <p class="ophoto-kicker">Pedido #{{ order.id }}</p>
     <h1 class="ophoto-title">{{ what }}</h1>
-    <a class="sis-btn sis-btn--light" href="{% url 'home' %}">Ir a Sisart</a>
+    <a class="sis-btn sis-btn--primary" href="{% url 'orders:track' order.tracking_token %}">Ver el seguimiento</a>
+    <a class="sis-link ophoto-home" href="{% url 'home' %}">Ir a Sisart</a>
   </div>
 </main>
 {% endblock %}

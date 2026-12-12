@@ -22,7 +22,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </a>
 
-    <aside class="auth-visual" aria-label="SisArt, estudio floral">
+    <aside class="auth-visual" aria-label="Sisart, manualidades hechas a mano">
       <div class="auth-orbit auth-orbit--one"></div>
       <div class="auth-orbit auth-orbit--two"></div>
       <div class="auth-brand"><span class="auth-brand-mark">S</span><span>SisArt</span></div>
@@ -34,7 +34,7 @@
         </div>
         <div class="auth-visual-text">
           <div class="stage-label" id="stageLabel">Completa tus datos</div>
-          <p class="auth-eyebrow">Tu espacio floral</p>
+          <p class="auth-eyebrow">Tu espacio en Sisart</p>
           <h1>Diseños que <em>florecen contigo.</em></h1>
           <p class="auth-visual-copy">Crea tu cuenta para guardar tus ideas, personalizar cada detalle y seguir tus pedidos.</p>
         </div>
@@ -81,7 +81,7 @@
               <label for="userInput">Nombre de usuario</label>
               <div class="iw{% if form.username.errors %} is-invalid{% endif %}">
                 <svg class="fi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                <input type="text" name="username" id="userInput" value="{{ form.username.value|default_if_none:'' }}" placeholder="anafloral" maxlength="150" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="msgUser usernameSuggestions" aria-invalid="{% if form.username.errors %}true{% else %}false{% endif %}">
+                <input type="text" name="username" id="userInput" value="{{ form.username.value|default_if_none:'' }}" placeholder="anaperez" maxlength="150" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="msgUser usernameSuggestions" aria-invalid="{% if form.username.errors %}true{% else %}false{% endif %}">
               </div>
               <div class="fm{% if form.username.errors %} show{% endif %}" id="msgUser" role="alert">{% for error in form.username.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
               <div class="username-suggestions" id="usernameSuggestions" aria-live="polite" hidden>

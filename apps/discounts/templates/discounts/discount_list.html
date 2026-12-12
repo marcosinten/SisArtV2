@@ -56,7 +56,7 @@
                         {% endif %}
                     </td>
                     <td style="padding: 16px; font-size: 0.85rem;">
-                        {{ discount.valid_from|date:"d M" }} - {{ discount.valid_to|date:"d M Y" }}
+                        {{ discount.valid_from|date:"d M" }} - {{ discount.valid_to|date:"d/m/Y" }}
                     </td>
                     <td style="padding: 16px;">
                         {% if discount.is_active %}

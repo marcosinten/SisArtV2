@@ -36,6 +36,7 @@
 }
 @media (max-width: 720px) {
   .ophoto { grid-template-columns: 1fr; padding-top: 16px; }
-  .ophoto-img { max-height: 70vh; }
+  .ophoto-img { max-height: 56svh; width: auto; max-width: 100%; justify-self: center; }
   .ophoto-info { align-items: center; text-align: center; }
 }
+.ophoto-home { margin-top: 4px; font-size: .92rem; }

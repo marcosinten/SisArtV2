@@ -191,9 +191,10 @@ def _generate_whatsapp_message(request, order):
         price_lines += f"\n  Descuento: -${order.discount_amount:.2f}"
     price_lines += f"\n  Total: ${order.final_amount:.2f}"
 
-    photo_line = ''
     if design_photo_url(request, order):
         photo_line = f"Foto de mi diseño: {order_photo_page_url(request, order)}\n\n"
+    else:
+        photo_line = f"Seguimiento: {order_track_url(request, order)}\n\n"
 
     msg = (
         f"Hola, soy {client_name} y me gustaría confirmar mi pedido.\n\n"
@@ -226,6 +227,13 @@ def order_photo_page_url(request, order):
     en vez de la dirección larga de Cloudinary."""
     from django.urls import reverse
     path = reverse('order_photo', args=[order.tracking_token])
+    return request.build_absolute_uri(path) if request is not None else path
+
+
+def order_track_url(request, order):
+    """Enlace al seguimiento del pedido (va en el WhatsApp si no hay foto)."""
+    from django.urls import reverse
+    path = reverse('orders:track', args=[order.tracking_token])
     return request.build_absolute_uri(path) if request is not None else path
 
 

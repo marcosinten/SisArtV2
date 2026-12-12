@@ -108,7 +108,7 @@
                     <h4>
                         {% if order.item_name %}{{ order.item_name }}{% elif order.bouquet %}{{ order.bouquet.name }}{% else %}Pedido #{{ order.id }}{% endif %}
                     </h4>
-                    <span>#{{ order.id }} · {{ order.created_at|date:"d M Y" }}</span>
+                    <span>#{{ order.id }} · {{ order.created_at|date:"d/m/Y" }}</span>
                 </div>
             </div>
             <div class="order-meta">

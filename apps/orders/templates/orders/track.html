@@ -6,6 +6,7 @@
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/track.css' %}?v={{ ASSET_V }}">
 {% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/track-recent.js' %}?v={{ ASSET_V }}" defer></script>{% endblock %}
 {% block content %}
 <div class="track-wrap">
 <div class="ticket-card">
@@ -96,7 +97,12 @@
     {% if not order %}
         <div class="search-form-wrap">
             <h1 class="t-title">Seguimiento de Pedido</h1>
-            <p class="t-subtitle">Ingresa tu código de seguimiento (token) para ver el estado de tu ramo.</p>
+            <p class="t-subtitle">Ingresa tu código de seguimiento (token) para ver el estado de tu pedido.</p>
+
+            <section class="recent-orders" data-recent-orders hidden aria-labelledby="recentTitle">
+                <h2 class="recent-title" id="recentTitle">Tus pedidos en este teléfono</h2>
+                <ul class="recent-list" data-recent-list></ul>
+            </section>
             
             <form method="POST" action="{% url 'orders:track_search' %}" style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
                 {% csrf_token %}
@@ -117,6 +123,7 @@
         </div>
     {% else %}
         <h1 class="t-title">Pedido #{{ order.id }}</h1>
+        {% if not is_staff %}<span hidden data-save-order data-id="{{ order.id }}" data-url="{% url 'orders:track' order.tracking_token %}" data-what="{{ order.item_name|default:'Ramo personalizado' }}" data-date="{{ order.created_at|date:'d/m/Y' }}"></span>{% endif %}
         <p class="t-subtitle">
             Hola <strong>{% if order.user %}{{ order.user.first_name }}{% else %}{{ order.guest_name|default:"Invitado" }}{% endif %}</strong>, 
             {% if order.item_name %}
@@ -149,7 +156,7 @@
             </div>
             <div class="t-row">
                 <span>Fecha:</span>
-                <strong>{{ order.created_at|date:"d M Y" }}</strong>
+                <strong>{{ order.created_at|date:"d/m/Y" }}</strong>
             </div>
             <div class="t-row">
                 <span>Total a Pagar:</span>
@@ -171,7 +178,7 @@
     {% endif %}
     
     {% if not is_staff %}
-    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="florist-login-link">Acceso para floristas</a>
+    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="florist-login-link">Acceso para el equipo</a>
     {% else %}
     <a href="{% url 'accounts:logout' %}" class="florist-login-link">Cerrar Sesión Staff</a>
     {% endif %}

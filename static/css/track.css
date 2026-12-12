@@ -70,3 +70,20 @@
         .florist-login-link { font-size: 11px; color: #ccc; margin-top: 30px; display: block; text-decoration: none; text-transform: uppercase; letter-spacing: 1px; }
 
         @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Pedidos guardados en este teléfono (track-recent.js) */
+.recent-orders { margin: 18px 0 4px; text-align: left; }
+.recent-title { margin: 0 0 8px; font-size: .9rem; font-weight: 700; color: var(--text); }
+.recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.recent-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--blush, #F0DCD9); background: #fff;
+  color: var(--text); text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.recent-item:hover { border-color: var(--rose, #A9545C); background: var(--rose-lt, #F8EEEC); }
+.recent-item:focus-visible { outline: 2px solid var(--rose, #A9545C); outline-offset: 2px; }
+.recent-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.recent-main span { font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-date { flex-shrink: 0; font-size: .8rem; color: var(--muted); }

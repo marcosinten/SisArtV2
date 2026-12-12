@@ -162,6 +162,8 @@ class DesignPhotoTests(TestCase):
         self.assertContains(resp, 'property="og:image" content="http://testserver' + order.bouquet_image.url)
         self.assertContains(resp, 'Pedido #%d' % order.id)
         self.assertNotContains(resp, 'Ana')   # sin datos del cliente
+        # Desde la foto el cliente llega a su seguimiento
+        self.assertContains(resp, f'/orders/track/{order.tracking_token}/')
 
     def test_order_is_created_even_if_photo_fails(self):
         from unittest import mock
@@ -171,6 +173,8 @@ class DesignPhotoTests(TestCase):
         self.assertFalse(order.bouquet_image)
         self.assertEqual(data['photo_url'], '')
         self.assertNotIn("Foto de mi diseño", data["whatsapp_message"])
+        # Sin foto, el mensaje lleva igual el enlace al seguimiento
+        self.assertIn(f'Seguimiento: http://testserver/orders/track/{order.tracking_token}/', data["whatsapp_message"])
         self.assertEqual(self.client.get(f'/foto/{order.tracking_token}/').status_code, 404)
 
     def test_flower_color_is_saved_and_listed_in_whatsapp(self):
