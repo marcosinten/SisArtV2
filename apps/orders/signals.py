@@ -58,8 +58,9 @@ def _update_stock(order, decrement=True):
             # Find quantity if stored, otherwise default to 1 for now
             # (Order model currently doesn't store quantity, assuming 1 for predesigned card clicks)
             # Note: quick_order logic used quantity=1 as default
-            product.stock = max(0, product.stock + multiplier)
-            product.save()
+            qty = order.quantity or 1
+            product.stock = max(0, product.stock + multiplier * qty)
+            product.save(update_fields=['stock'])
         except PreDesignedBouquet.DoesNotExist:
             pass
 
@@ -69,7 +70,9 @@ def delete_order_images(sender, instance, **kwargs):
     """Al borrar un pedido, borra también sus fotos del almacenamiento
     (Cloudinary en producción), para no dejar archivos huérfanos."""
     for field in (instance.bouquet_image, instance.item_image):
-        if field and field.name:
+        # Pedidos antiguos guardaban la MISMA foto del producto del catálogo:
+        # solo se borra lo que es del pedido (carpeta orders/)
+        if field and field.name and 'orders/' in field.name:
             try:
                 field.storage.delete(field.name)
             except Exception:

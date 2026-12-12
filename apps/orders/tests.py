@@ -7,6 +7,7 @@ from django.test import Client, TestCase
 
 from apps.accounts.models import User
 from apps.catalog.models import BouquetSize, Flower, PreDesignedBouquet
+from apps.orders.models import Order
 
 
 class OrderSecurityTests(TestCase):
@@ -223,3 +224,68 @@ class DesignPhotoTests(TestCase):
         path = order.bouquet_image.path
         order.bouquet.delete()  # el pedido cae en cascada
         self.assertFalse(os.path.exists(path))
+
+
+@override_settings(MEDIA_ROOT=_MEDIA, STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
+class BusinessRulesTests(TestCase):
+    """Reglas de negocio: stock por cantidad, fotos del catálogo, descuentos."""
+
+    def setUp(self):
+        from datetime import timedelta
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.utils import timezone
+        from io import BytesIO
+        from PIL import Image
+        from apps.catalog.models import BouquetSize, Flower, PreDesignedBouquet
+        buf = BytesIO(); Image.new('RGB', (10, 10), 'red').save(buf, 'PNG')
+        self.size = BouquetSize.objects.create(name='Pequeño', code='pequeno-t', max_small=0, max_medium=0, max_large=0, base_price=Decimal('5'))
+        BouquetSize.objects.get_or_create(code='personalizado', defaults={'name': 'Personalizado'})
+        self.product = PreDesignedBouquet.objects.create(
+            name='Ramo prueba', price=Decimal('20'), stock=10, size=self.size,
+            image=SimpleUploadedFile('ramo.png', buf.getvalue(), content_type='image/png'))
+        self.flower = Flower.objects.create(name='Rosa', tier='l', price=Decimal('4'), stock=2)
+        self.now = timezone.now(); self.td = timedelta
+
+    def quick(self, qty):
+        body = {'product_type': 'predesigned', 'product_id': self.product.id, 'quantity': qty, 'guest_data': {'name': 'Ana'}}
+        return self.client.post('/orders/quick-order/', json.dumps(body), content_type='application/json')
+
+    def test_quick_order_keeps_quantity_size_and_consumes_stock(self):
+        resp = self.quick(3)
+        self.assertEqual(resp.status_code, 201)
+        order = Order.objects.get(pk=resp.json()['id'])
+        self.assertEqual(order.quantity, 3)
+        self.assertEqual(order.bouquet.size, self.size)
+        order.status = 'confirmed'; order.save()
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 7)
+
+    def test_deleting_order_keeps_catalog_photo(self):
+        import os
+        order = Order.objects.get(pk=self.quick(1).json()['id'])
+        self.assertNotEqual(order.item_image.name, self.product.image.name)
+        order.delete()
+        self.assertTrue(os.path.exists(self.product.image.path))
+
+    def test_repeated_flower_needs_enough_stock(self):
+        body = {'size_id': 'personalizado', 'guest_data': {'name': 'Ana'},
+                'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30} for _ in range(3)]}
+        resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('solo quedan 2', resp.json().get('error', ''))
+
+    def test_fixed_discount_applies_per_flower_like_the_designer(self):
+        from apps.discounts.models import Discount
+        from apps.discounts import services as ds
+        Discount.objects.create(name='Rosa -1', type='product', flower_target=self.flower, fixed_amount=Decimal('1'),
+                                valid_from=self.now - self.td(days=1), valid_to=self.now + self.td(days=1))
+        ds._discount_cache = None
+        body = {'size_id': 'personalizado', 'guest_data': {'name': 'Ana'},
+                'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30} for _ in range(2)]}
+        resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
+        self.assertEqual(resp.status_code, 201, resp.content)
+        order = Order.objects.latest('id')
+        self.assertEqual(order.discount_amount, Decimal('2.00'))   # 1 $ por cada rosa, como muestra el diseñador

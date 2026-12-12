@@ -89,7 +89,7 @@ class QuickOrderCreateView(View):
             return JsonResponse({'error': 'Producto no encontrado o no disponible.'}, status=404)
 
         # Create a minimal placeholder bouquet (required by Order model)
-        size_qs = BouquetSize.objects.first()
+        size_qs = (getattr(product, 'size', None) if product_type == 'predesigned' else None) or BouquetSize.objects.first()
         if not size_qs:
             return JsonResponse({'error': 'No hay tamaños de ramo configurados en el sistema.'}, status=500)
 
@@ -114,11 +114,22 @@ class QuickOrderCreateView(View):
             item_name=name,
             item_id=product_id,
             item_description=description,
-            item_image=image_field,
+            quantity=quantity,
             total_amount=original_total,
             discount_amount=total_discount,
             final_amount=total_order_amount,
         )
+
+        # Copia propia de la foto: si el pedido se borra, no se lleva la del catálogo
+        if image_field and image_field.name:
+            try:
+                import os
+                from django.core.files.base import ContentFile
+                with image_field.open('rb') as fh:
+                    data = fh.read()
+                order.item_image.save(os.path.basename(image_field.name), ContentFile(data), save=True)
+            except Exception:
+                pass
 
         # WhatsApp message (friendly, from client to seller)
         client_name = user.get_full_name() if user else (guest_data.get('name', 'Invitado') if guest_data else 'Invitado')

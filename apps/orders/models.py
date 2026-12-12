@@ -36,6 +36,7 @@ class Order(models.Model):
     item_id = models.PositiveIntegerField(null=True, blank=True) # ID of the Promotion, Service or PreDesignedBouquet
     item_description = models.TextField(null=True, blank=True)
     item_image = models.ImageField(upload_to='orders/items/', null=True, blank=True)
+    quantity = models.PositiveIntegerField('cantidad', default=1)
 
     bouquet = models.OneToOneField(Bouquet, on_delete=models.CASCADE)
     coupon = models.ForeignKey(Coupon, on_delete=models.SET_NULL, null=True, blank=True)

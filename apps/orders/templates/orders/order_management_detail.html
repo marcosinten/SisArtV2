@@ -34,7 +34,7 @@
                     <div style="flex: 1; min-width: 250px;">
                         <span style="display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; background: var(--rose-lt); color: var(--rose); margin-bottom: 15px;">{{ order.get_item_type_display|default:order.item_type|default:"Producto" }}</span>
                         
-                        <h4 style="font-size: 1.5rem; font-weight: 700; color: var(--text); margin-top: 0; margin-bottom: 5px;">{{ order.item_name }}</h4>
+                        <h4 style="font-size: 1.5rem; font-weight: 700; color: var(--text); margin-top: 0; margin-bottom: 5px;">{{ order.item_name }}{% if order.quantity > 1 %} <span style="color: var(--rose);">× {{ order.quantity }}</span>{% endif %}</h4>
                         
                         <div style="font-size: 1.25rem; font-weight: 600; color: var(--gold); margin-bottom: 20px;">${{ order.final_amount|floatformat:2 }}</div>
 

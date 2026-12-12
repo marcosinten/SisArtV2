@@ -32,6 +32,14 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
             raise ValidationError(f"Flor con ID {f_data['flower_id']} no existe o no está activa.")
         tier_counts[flower.tier] += 1
 
+    # Stock: cuenta cuántas veces se repite cada flor (5 anémonas necesitan 5 en stock)
+    from collections import Counter
+    for flower_id, needed in Counter(flower_ids).items():
+        flower = flowers_db[flower_id]
+        if flower.stock < needed:
+            disponible = f"solo quedan {flower.stock}" if flower.stock else "no quedan"
+            raise ValidationError(f"Lo sentimos, {disponible} de {flower.name}.")
+
     if size.code == 'personalizado':
         has_minimum = tier_counts['l'] >= 1 or tier_counts['m'] >= 2 or tier_counts['s'] >= 3
         if not has_minimum:
@@ -83,8 +91,6 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
             flower = flowers_db[f_data['flower_id']]
             
             # Stock management validation only (decrement moved to confirmation)
-            if flower.stock <= 0:
-                raise ValidationError(f"Lo sentimos, no hay stock suficiente de {flower.name}.")
             if f_data.get('color') and not flower.allows_color:
                 raise ValidationError(f"La flor {flower.name} no se puede pedir en otro color.")
 
@@ -137,62 +143,25 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
     return order, whatsapp_message_text 
 
 def _calculate_best_discount(bouquet, coupon_code):
+    """Descuento del ramo, igual al que el cliente ve en el diseñador:
+    cada flor con su mejor oferta (la misma función que pinta los precios).
+    Un cupón válido se usa si descuenta más. Nunca supera el total."""
     from django.utils import timezone
-    from apps.discounts.models import Discount, Coupon
+    from apps.discounts.models import Coupon
+    from apps.discounts.services import get_discounted_price_info
     now = timezone.now()
-    best_discount = Decimal('0.00')
 
-    # 1. Check Coupon if provided (legacy/code-based)
+    items_discount = sum(
+        (get_discounted_price_info(item.flower)['discount_amount'] for item in bouquet.items.select_related('flower')),
+        Decimal('0.00'),
+    )
+    best = items_discount
     if coupon_code:
-        try:
-            c = Coupon.objects.get(code=coupon_code, is_active=True, valid_from__lte=now, valid_to__gte=now)
-            best_discount = (bouquet.total_price * c.discount_percentage) / 100
-        except Coupon.DoesNotExist:
-            pass
-
-    # 2. Check Automatic Discounts
-    active_discounts = Discount.objects.filter(is_active=True, valid_from__lte=now, valid_to__gte=now)
-    
-    for d in active_discounts:
-        current_d = Decimal('0.00')
-        if d.type == 'global':
-            if d.percentage > 0:
-                current_d = (bouquet.total_price * d.percentage) / 100
-            else:
-                current_d = d.fixed_amount
-        
-        elif d.type == 'category' and d.tier_target:
-            # Apply only to items with the matching tier
-            matching_total = Decimal('0.00')
-            for item in bouquet.items.all():
-                if item.flower.tier == d.tier_target:
-                    matching_total += item.price_snapshot
-            
-            if matching_total > 0:
-                if d.percentage > 0:
-                    current_d = (matching_total * d.percentage) / 100
-                else:
-                    current_d = d.fixed_amount
-        
-        elif d.type == 'product' and d.flower_target:
-            # Apply only to the specific flower
-            found = False
-            matching_total = Decimal('0.00')
-            for item in bouquet.items.all():
-                if item.flower == d.flower_target:
-                    matching_total += item.price_snapshot
-                    found = True
-            
-            if found:
-                if d.percentage > 0:
-                    current_d = (matching_total * d.percentage) / 100
-                else:
-                    current_d = d.fixed_amount
-        
-        if current_d > best_discount:
-            best_discount = current_d
-
-    return best_discount.quantize(Decimal('0.01'))
+        coupon = Coupon.objects.filter(code=coupon_code, is_active=True, valid_from__lte=now, valid_to__gte=now).first()
+        if coupon:
+            best = max(best, bouquet.total_price * coupon.discount_percentage / 100)
+    best = min(best, bouquet.total_price)
+    return Decimal(best).quantize(Decimal('0.01'))
 
 def _generate_whatsapp_message(request, order):
     from collections import Counter

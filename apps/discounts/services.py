@@ -108,6 +108,7 @@ def get_discounted_price_info(obj):
             discount_label = current_label
             has_discount = True
 
+    best_discount_amount = min(best_discount_amount, original_price)
     final_price = (original_price - best_discount_amount).quantize(Decimal('0.01'))
     if final_price < 0: final_price = Decimal('0.00')
 
