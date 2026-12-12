@@ -5,6 +5,7 @@
 {% block extra_head %}
 <style>
 .design-flash { margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: #EEF5EF; color: var(--leaf, #3F5A45); font-weight: 600; font-size: .9rem; }
+.design-flash--error { background: #FDECEA; color: #8C1D18; }
 .design-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
 .design-card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--blush); border-radius: 16px; overflow: hidden; }
 .design-photo { display: block; aspect-ratio: 4 / 5; background: #FBF4F2; text-decoration: none; }
@@ -32,7 +33,7 @@
 {% block dash_content %}
 <header class="mb-5" style="margin-bottom: 20px;">
     <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">Diseños de clientes</h1>
-    <p style="color: var(--muted);">La foto de cada ramo que diseñaron tus clientes. Puedes eliminar las fotos que ya no necesites.</p>
+    <p style="color: var(--muted);">La foto de cada ramo que diseñaron tus clientes. Puedes quitar solo la foto o eliminar el ramo con su pedido.</p>
 </header>
 
 <div style="background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--blush); margin-bottom: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
@@ -61,9 +62,9 @@
 </div>
 
 {% if messages %}
-<div class="design-flash" role="status">
-    {% for message in messages %}<p>{{ message }}</p>{% endfor %}
-</div>
+{% for message in messages %}
+<div class="design-flash{% if message.tags == 'error' %} design-flash--error{% endif %}" role="status"><p>{{ message }}</p></div>
+{% endfor %}
 {% endif %}
 
 <div class="design-gallery">
@@ -90,9 +91,14 @@
                 <form method="post" action="{% url 'bouquet:bouquet_photo_delete' bouquet.pk %}" onsubmit="return confirm('¿Eliminar la foto del ramo #{{ bouquet.id }}? Se borrará del sistema y no se puede deshacer. El pedido se conserva.');">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button type="submit" class="design-btn design-btn--danger"><i data-lucide="trash-2"></i> Eliminar foto</button>
+                    <button type="submit" class="design-btn design-btn--danger"><i data-lucide="image"></i> Quitar foto</button>
                 </form>
                 {% endif %}
+                <form method="post" action="{% url 'bouquet:bouquet_delete' bouquet.pk %}" onsubmit="return confirm('¿Eliminar el ramo #{{ bouquet.id }}{% if order %} y su pedido{% endif %}? No se puede deshacer.');">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="design-btn design-btn--danger" aria-label="Eliminar el ramo #{{ bouquet.id }}"><i data-lucide="trash-2"></i> Eliminar</button>
+                </form>
             </div>
         </div>
     </article>

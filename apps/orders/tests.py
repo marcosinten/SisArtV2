@@ -289,3 +289,30 @@ class BusinessRulesTests(TestCase):
         self.assertEqual(resp.status_code, 201, resp.content)
         order = Order.objects.latest('id')
         self.assertEqual(order.discount_amount, Decimal('2.00'))   # 1 $ por cada rosa, como muestra el diseñador
+
+
+@override_settings(MEDIA_ROOT=_MEDIA, STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
+class DesignDeleteTests(TestCase):
+    """El vendedor elimina un diseño con su pedido, salvo si el pedido está en marcha."""
+
+    def setUp(self):
+        BusinessRulesTests.setUp(self)
+        User.objects.create_user('vend', password='x-pass-123', role=User.SELLER)
+        self.order = Order.objects.get(pk=BusinessRulesTests.quick(self, 1).json()['id'])
+        self.client.login(username='vend', password='x-pass-123')
+
+    def delete(self):
+        return self.client.post(f'/bouquet/{self.order.bouquet_id}/delete/', {'next': '/bouquet/list/'})
+
+    def test_pending_design_is_deleted_with_its_order(self):
+        resp = self.delete()
+        self.assertRedirects(resp, '/bouquet/list/', fetch_redirect_response=False)
+        self.assertFalse(Order.objects.filter(pk=self.order.pk).exists())
+
+    def test_order_in_progress_blocks_delete(self):
+        self.order.status = 'confirmed'; self.order.save()
+        self.delete()
+        self.assertTrue(Order.objects.filter(pk=self.order.pk).exists())

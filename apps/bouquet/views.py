@@ -58,14 +58,30 @@ class BouquetDetailView(LoginRequiredMixin, SellerRequiredMixin, DetailView):
     context_object_name = 'bouquet'
 
 class BouquetDeleteView(LoginRequiredMixin, SellerRequiredMixin, DeleteView):
+    """Elimina el diseño y su pedido. No deja borrar un pedido en marcha
+    (confirmado, en preparación o listo): su stock ya se descontó."""
     model = Bouquet
     template_name = 'bouquet/bouquet_confirm_delete.html'
     success_url = reverse_lazy('bouquet:bouquet_list')
+    DELETABLE = ('pending', 'delivered', 'cancelled')
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['flowers'] = Flower.objects.filter(is_active=True)
-        context['sizes'] = BouquetSize.objects.all()
+    def _back(self):
+        next_url = self.request.POST.get('next') or ''
+        if next_url.startswith('/') and not next_url.startswith('//'):
+            return next_url
+        return str(self.success_url)
+
+    def form_valid(self, form):
+        bouquet = self.object
+        order = getattr(bouquet, 'order', None)
+        if order and order.status not in self.DELETABLE:
+            messages.error(self.request, f'El ramo #{bouquet.pk} tiene un pedido {order.get_status_display().lower()}. '
+                                         'Cancélalo o márcalo como entregado antes de eliminarlo.')
+            return redirect(self._back())
+        pk = bouquet.pk
+        bouquet.delete()  # el pedido y sus fotos se borran con él
+        messages.success(self.request, f'Ramo #{pk} eliminado.')
+        return redirect(self._back())
 
 
 class BouquetPhotoDeleteView(LoginRequiredMixin, SellerRequiredMixin, View):
