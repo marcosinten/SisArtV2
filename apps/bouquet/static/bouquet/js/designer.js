@@ -171,6 +171,7 @@ function selectSize(key) {
     });
     const detailEl = document.getElementById('sizeDetail');
     if (detailEl && detail) detailEl.textContent = detail;
+    window.DesignerGuide?.recipe(key);
     syncWrapConfirm();
 }
 
@@ -526,6 +527,7 @@ function renderCatalog() {
                 event.preventDefault();
                 event.stopPropagation();
                 if (flowers.filter(item => item.tier === tier).length < getMaxForTier(tier)) add(flower);
+                else window.DesignerGuide?.toast(window.DesignerGuide.limitMessage());
             });
             list.appendChild(card);
         });
@@ -1333,11 +1335,14 @@ function updateNavigationUI() {
     const canProceed = canProceedFromCurrentTier();
     const desktopNext = document.getElementById('nextBtn');
     const desktopFinish = document.getElementById('finishBtn');
+    const guide = window.DesignerGuide;
+    const tierCount = flowers.filter(flower => flower.tier === tier).length;
     if (desktopNext) {
         desktopNext.style.display = finishActionVisible ? 'none' : 'block';
         desktopNext.classList.toggle('on', canProceed);
         desktopNext.style.pointerEvents = canProceed ? 'auto' : 'none';
         desktopNext.style.opacity = canProceed ? '1' : '';
+        if (guide) desktopNext.textContent = guide.nextLabel(tierCount, getMaxForTier(tier));
     }
     if (desktopFinish) desktopFinish.style.display = finishActionVisible ? 'block' : 'none';
 
@@ -1346,15 +1351,17 @@ function updateNavigationUI() {
     const count = flowers.filter(flower => flower.tier === tier).length;
     const maximum = getMaxForTier(tier);
     if (mobileNext) {
+        // Se puede tocar aunque falten flores: abre «Añadir» y dice cuántas faltan
         mobileNext.style.display = 'flex';
-        mobileNext.disabled = !canProceed;
+        mobileNext.disabled = false;
+        mobileNext.setAttribute('aria-disabled', String(!canProceed));
+        mobileNext.classList.toggle('is-waiting', !canProceed);
+        mobileNext.classList.toggle('is-ready', canProceed);
     }
     if (mobileLabel) {
-        mobileLabel.textContent = canProceed
-            ? tier === 's' ? 'Revisar' : 'Continuar'
-            : selectedSizeKey === 'personalizado'
-                ? 'Anade 1 flor'
-                : `${count}/${maximum}`;
+        mobileLabel.textContent = guide
+            ? guide.nextLabel(count, maximum)
+            : canProceed ? (tier === 's' ? 'Revisar' : 'Continuar') : `${count}/${maximum}`;
     }
 
     const back = document.getElementById('mobBackBtn');
@@ -1371,8 +1378,10 @@ function updateLayerHint(count, maximum, complete) {
     const step = document.getElementById('layerHintStep');
     const counter = document.getElementById('layerHintCount');
     if (step) step.textContent = `Capa ${index} de 3`;
-    if (text && text.textContent !== TIER_TITLES[tier]) {
-        text.textContent = TIER_TITLES[tier];
+    const message = window.DesignerGuide ? window.DesignerGuide.message(count, maximum) : TIER_TITLES[tier];
+    if (text && text.textContent !== message) text.textContent = message;
+    if (hint.dataset.tier !== tier) {
+        hint.dataset.tier = tier;
         hint.classList.remove('is-new');
         void hint.offsetWidth;
         hint.classList.add('is-new');
@@ -1415,6 +1424,7 @@ function updateUI() {
     renderCatalog();
     updateDesktopInspector();
     updateMobileUI();
+    window.DesignerGuide?.update();
 }
 
 function step() {
@@ -1431,7 +1441,10 @@ function step() {
 
 function requestMobileStepConfirmation() {
     if (!canProceedFromCurrentTier()) {
-        showMobToast(`Completa las flores ${TIER_NAMES[tier]} antes de continuar`);
+        const count = flowers.filter(flower => flower.tier === tier).length;
+        returnToIncompleteFlow(tier, window.DesignerGuide
+            ? window.DesignerGuide.message(count, getMaxForTier(tier))
+            : `Completa las flores ${TIER_NAMES[tier]} antes de continuar`);
         return;
     }
     if (tier === 's') {
@@ -1590,7 +1603,7 @@ function renderMobFlowerBar() {
         card.className = `mob-flower-icon-card${flowerCount ? ' selected' : ''}${full && !flowerCount ? ' locked' : ''}`;
         card.dataset.flowerId = flower.id;
         card.setAttribute('aria-label', `${flower.name}, ${money(flower.p)}, cantidad ${flowerCount}`);
-        card.disabled = full && flowerCount === 0;
+        if (full && flowerCount === 0) card.setAttribute('aria-disabled', 'true');
 
         const image = document.createElement('img');
         image.src = flower.thumb;
@@ -1607,6 +1620,10 @@ function renderMobFlowerBar() {
 
         card.addEventListener('click', event => {
             event.stopPropagation();
+            if (full && flowerCount === 0) {
+                window.DesignerGuide?.toast(window.DesignerGuide.limitMessage());
+                return;
+            }
             openMobFlowerPopover(flower, card);
         });
         bar.appendChild(card);
@@ -1635,7 +1652,7 @@ function syncMobPopover() {
     const addButton = document.getElementById('mobPopBtnAdd');
     const removeButton = document.getElementById('mobPopBtnRemove');
     if (countElement) countElement.innerText = count;
-    if (addButton) addButton.disabled = flowers.filter(flower => flower.tier === tier).length >= getMaxForTier(tier);
+    if (addButton) addButton.setAttribute('aria-disabled', String(flowers.filter(flower => flower.tier === tier).length >= getMaxForTier(tier)));
     if (removeButton) removeButton.disabled = count <= 0;
 }
 
@@ -1660,6 +1677,7 @@ function addMobFlowerFromPopover(delta) {
     if (!currentPopoverFlower) return;
     if (delta > 0) {
         if (flowers.filter(flower => flower.tier === tier).length < getMaxForTier(tier)) add(currentPopoverFlower);
+        else window.DesignerGuide?.toast(window.DesignerGuide.limitMessage());
     } else if (delta < 0) {
         const matching = flowers.filter(flower => flower.data.id === currentPopoverFlower.id);
         if (matching.length) removeFlowerInstance(matching[matching.length - 1]);
@@ -1854,7 +1872,7 @@ function returnToIncompleteFlow(targetTier, message) {
         renderMobFlowerBar();
         document.getElementById('mobFlowerDrawer')?.classList.add('open');
         document.getElementById('mobFabFlower')?.classList.add('active');
-        if (message) showMobToast(message);
+        if (message) (window.DesignerGuide ? window.DesignerGuide.toast(message) : showMobToast(message));
     }, 0);
 }
 
@@ -1908,8 +1926,16 @@ function renderMobPriceDrawer() {
     const summaryTitle = document.getElementById('mobSummaryTitle');
     const confirmButton = document.getElementById('mobSummaryConfirmBtn');
     const layerNumbers = { l: 1, m: 2, s: 3 };
-    if (summaryTitle) summaryTitle.textContent = tier === 's' ? 'Revisa tu ramo' : `${TIER_SHORT[tier]} listas`;
-    if (confirmButton) confirmButton.textContent = tier === 's' ? 'Confirmar ramo' : tier === 'l' ? 'Seguir con las medianas' : 'Seguir con las pequeñas';
+    const layerMax = getMaxForTier(tier);
+    const layerCount = flowers.filter(flower => flower.tier === tier).length;
+    if (summaryTitle) {
+        summaryTitle.textContent = tier === 's'
+            ? '¡Tu ramo está completo!'
+            : selectedSizeKey === 'personalizado'
+                ? `${TIER_SHORT[tier]}: ${layerCount}`
+                : layerMax === 1 ? `¡Ya está tu flor ${TIER_NAMES[tier].replace(/s$/, '')}!` : `¡Ya están tus ${layerMax} flores ${TIER_NAMES[tier]}!`;
+    }
+    if (confirmButton) confirmButton.textContent = tier === 's' ? 'Finalizar pedido' : tier === 'l' ? 'Pasar a las medianas' : 'Pasar a las pequeñas';
 
     if (!flowers.length) {
         const empty = document.createElement('div');

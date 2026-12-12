@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="{% static 'bouquet/css/designer.css' %}?v={{ ASSET_V }}">
 <link rel="stylesheet" href="{% static 'bouquet/css/designer-atelier.css' %}?v={{ ASSET_V }}">
 <link rel="stylesheet" href="{% static 'bouquet/css/designer-send.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'bouquet/css/designer-guide.css' %}?v={{ ASSET_V }}">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
 
 <script>
@@ -386,7 +387,10 @@
     <span>Total</span>
     <span id="mobDrawerTotal" class="mob-drawer-total-val">$0.00</span>
   </div>
-  <button class="mob-summary-confirm" id="mobSummaryConfirmBtn" type="button" onclick="confirmMobileStep()">Confirmar y continuar</button>
+  <div class="mob-summary-actions">
+    <button class="mob-summary-confirm" id="mobSummaryConfirmBtn" type="button" onclick="confirmMobileStep()">Confirmar y continuar</button>
+    <button class="mob-summary-stay" type="button" onclick="toggleMobPriceDrawer()">Seguir acomodando</button>
+  </div>
 </div>
 
 <div class="mob-delete-drawer" id="mobDeleteDrawer">
@@ -500,5 +504,6 @@
 {{ flower_colors|json_script:"flowerColorsData" }}
 <script src="{% static 'bouquet/js/flower-color.js' %}?v={{ ASSET_V }}"></script>
 <script src="{% static 'bouquet/js/designer-send.js' %}?v={{ ASSET_V }}"></script>
+<script src="{% static 'bouquet/js/designer-guide.js' %}?v={{ ASSET_V }}"></script>
 <script src="{% static 'bouquet/js/designer.js' %}?v={% now "U" %}"></script>
 {% endblock %}
