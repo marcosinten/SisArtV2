@@ -6,7 +6,7 @@
    Cada combinación flor + color se calcula una vez y se guarda como blob URL. */
 window.FlowerColor = (function () {
     const cache = new Map();
-    const MAX_SIDE = 700; // suficiente para el lienzo; mantiene el cálculo en ~20 ms
+    const MAX_SIDE = 560; // la flor se ve a ~200 px CSS (×3 en móviles de alta densidad)
 
     function loadImage(src) {
         return new Promise((resolve, reject) => {
@@ -18,16 +18,27 @@ window.FlowerColor = (function () {
         });
     }
 
-    function hsv(r, g, b) {
-        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-        let h = 0;
-        if (d) {
-            if (max === r) h = ((g - b) / d) % 6;
-            else if (max === g) h = (b - r) / d + 2;
-            else h = (r - g) / d + 4;
-            h /= 6; if (h < 0) h += 1;
-        }
-        return [h * 255, max ? (d / max) * 255 : 0, max];
+    // Máximo/mínimo en un cuadrado de lado 2r+1 (MaxFilter/MinFilter de Pillow).
+    // Separable y con sumas acumuladas: coste fijo por píxel sea cual sea r.
+    function morph(src, w, h, r, isMax) {
+        const n = src.length, tmp = new Uint8Array(n), out = new Uint8Array(n);
+        const line = new Int32Array(Math.max(w, h) + 1);
+        const pass = (from, to, len, count, stride, step) => {
+            for (let l = 0; l < count; l++) {
+                const start = l * stride;
+                line[0] = 0;
+                for (let k = 0; k < len; k++) line[k + 1] = line[k] + from[start + k * step];
+                for (let k = 0; k < len; k++) {
+                    const lo = Math.max(0, k - r), hi = Math.min(len, k + r + 1);
+                    const sum = line[hi] - line[lo];
+                    // Fuera del borde cuenta como "vacío" para el máximo y "lleno" para el mínimo
+                    to[start + k * step] = isMax ? (sum > 0 ? 1 : 0) : (sum === hi - lo ? 1 : 0);
+                }
+            }
+        };
+        pass(src, tmp, w, h, w, 1);   // filas
+        pass(tmp, out, h, w, 1, w);   // columnas
+        return out;
     }
 
     function paint(img, rgb) {
@@ -40,19 +51,49 @@ window.FlowerColor = (function () {
         ctx.drawImage(img, 0, 0, w, h);
         const data = ctx.getImageData(0, 0, w, h);
         const px = data.data, n = w * h;
-        const mask = new Float32Array(n), lum = new Uint8Array(n), hist = new Uint32Array(256);
-        let total = 0;
+        // Clasificación por píxel (mismos umbrales que recolor.py, escala 0-255)
+        const lum = new Uint8Array(n), alpha = new Uint8Array(n), edge = new Uint8Array(n);
+        const green = new Uint8Array(n), grey = new Uint8Array(n), yGreen = new Uint8Array(n);
+        let core = new Uint8Array(n);
         for (let i = 0; i < n; i++) {
             const o = i * 4, r = px[o], g = px[o + 1], b = px[o + 2], a = px[o + 3];
-            const L = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-            lum[i] = L;
+            lum[i] = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
             if (a <= 12) continue;
-            const [H, S, V] = hsv(r, g, b);
-            const green = H >= 43 && H <= 120 && S >= 64;
-            const greyStem = S <= 92 && V <= 140;
-            if (!green && !greyStem) { mask[i] = 1; hist[L]++; total++; }
+            alpha[i] = 1;
+            if (a < 235) edge[i] = 1;
+            // HSV en escala 0-255 (como Pillow), sin crear arrays por píxel
+            const max = r > g ? (r > b ? r : b) : (g > b ? g : b);
+            const min = r < g ? (r < b ? r : b) : (g < b ? g : b);
+            const d = max - min, V = max, S = max ? (d * 255) / max : 0;
+            let H = 0;
+            if (d) {
+                let hh = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+                if (hh < 0) hh += 6;
+                H = (hh / 6) * 255;
+            }
+            const sat = S >= 64;
+            green[i] = H >= 43 && H <= 120 && sat ? 1 : 0;
+            grey[i] = S <= 92 && V <= 140 ? 1 : 0;
+            yGreen[i] = H >= 43 && H <= 49 && sat ? 1 : 0;
+            core[i] = !green[i] && !grey[i] ? 1 : 0;
         }
-        if (!total) return null;
+        // Fuera líneas de 1-2 px (orillas de hojas, restos del recorte)
+        core = morph(morph(core, w, h, 1, false), w, h, 1, true);
+        // Amarillo verdoso: pétalo solo si toca un pétalo
+        const nearCore = morph(core, w, h, 3, true);
+        const base = new Uint8Array(n);
+        for (let i = 0; i < n; i++) base[i] = core[i] || (yGreen[i] && alpha[i] && nearCore[i]) ? 1 : 0;
+        // Sombras grises de los pliegues: se pintan si el pétalo las rodea
+        const closed = morph(morph(base, w, h, 2, true), w, h, 2, false);
+        const m1 = new Uint8Array(n);
+        for (let i = 0; i < n; i++) m1[i] = base[i] || (closed[i] && grey[i] && alpha[i]) ? 1 : 0;
+        // Contorno semitransparente pegado al pétalo
+        const near = morph(m1, w, h, 1, true);
+        const mask = new Float32Array(n), hist = new Uint32Array(256);
+        let total = 0;
+        for (let i = 0; i < n; i++) {
+            if (m1[i] || (edge[i] && near[i])) { mask[i] = 1; hist[lum[i]]++; total++; }
+        }
         // Bordes suaves (equivale al desenfoque de 0,8 px del servidor)
         const soft = new Float32Array(n);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -102,5 +143,18 @@ window.FlowerColor = (function () {
         return cache.get(key);
     }
 
-    return { url };
+    // Prepara en segundo plano los colores de una flor (al abrir la pestaña Color):
+    // así, al tocar una muestra, el resultado suele estar listo al instante.
+    function warm(src, hexes) {
+        const idle = window.requestIdleCallback || (fn => setTimeout(fn, 60));
+        const queue = hexes.filter(hex => !cache.has(src + '|' + hex));
+        const next = () => {
+            const hex = queue.shift();
+            if (!hex) return;
+            url(src, hex).catch(() => {}).finally(() => idle(next));
+        };
+        idle(next);
+    }
+
+    return { url, warm };
 })();

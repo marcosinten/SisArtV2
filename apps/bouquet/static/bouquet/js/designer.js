@@ -1967,7 +1967,10 @@ function setMobileEditMode(mode) {
         panel?.classList.toggle('active', active);
         if (panel) panel.hidden = !active;
     });
-    if (selected && states.has(selected)) syncSelectedControls(states.get(selected));
+    if (selected && states.has(selected)) {
+        syncSelectedControls(states.get(selected));
+        if (mode === 'color') renderColorSwatches(states.get(selected));
+    }
 }
 
 function angleFromMobileDialEvent(event) {
@@ -2673,6 +2676,8 @@ function flowerColorEntry(key) {
 
 function renderColorSwatches(state) {
     if (!state) return;
+    const colorPanelOpen = !isMobileDesigner() || mobileEditMode === 'color';
+    if (colorPanelOpen && window.FlowerColor?.warm) window.FlowerColor.warm(state.data.img, FLOWER_COLOR_LIST.map(c => c.hex));
     const current = state.color || '';
     const options = [{ key: '', name: 'Original', hex: '' }, ...FLOWER_COLOR_LIST];
     document.querySelectorAll('[data-color-swatches]').forEach(box => {

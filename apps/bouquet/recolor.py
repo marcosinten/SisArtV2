@@ -17,12 +17,27 @@ def _band(channel, lo, hi):
 
 def petal_mask(img):
     rgba = img.convert('RGBA')
-    alpha = rgba.getchannel('A').point(lambda v: 255 if v > 12 else 0)
+    a = rgba.getchannel('A')
+    alpha = a.point(lambda v: 255 if v > 12 else 0)
     h, s, v = rgba.convert('RGB').convert('HSV').split()
-    green = ImageChops.multiply(_band(h, 43, 120), _band(s, 64, 255))           # tallo y hojas
-    dark_grey = ImageChops.multiply(_band(s, 0, 92), _band(v, 0, 140))           # tallo gris oscuro
-    not_stem = ImageChops.invert(ImageChops.lighter(green, dark_grey))
-    mask = ImageChops.multiply(alpha, not_stem)
+    saturated = _band(s, 64, 255)
+    green = ImageChops.multiply(_band(h, 43, 120), saturated)                   # tallo y hojas
+    dark_grey = ImageChops.multiply(_band(s, 0, 92), _band(v, 0, 140))          # tallo gris oscuro
+    core = ImageChops.multiply(alpha, ImageChops.invert(ImageChops.lighter(green, dark_grey)))
+    # Fuera líneas de 1-2 px (orillas amarillentas de hojas, restos del recorte):
+    # ningún pétalo de limpiapipas es tan fino
+    core = core.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    # Amarillo verdoso (transición pétalo-hoja): es pétalo solo si toca un pétalo;
+    # así no se pinta la orilla clara de una hoja que está lejos de la flor
+    yellow_green = ImageChops.multiply(ImageChops.multiply(_band(h, 43, 49), saturated), alpha)
+    base = ImageChops.lighter(core, ImageChops.multiply(yellow_green, core.filter(ImageFilter.MaxFilter(7))))
+    # 1) Sombras grises dentro del pétalo (pliegues): se pintan si el pétalo las rodea
+    closed = base.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    mask = ImageChops.lighter(base, ImageChops.multiply(closed, dark_grey))
+    # 2) Contorno semitransparente pegado al pétalo (restos del recorte de fondo)
+    edge = ImageChops.multiply(alpha, a.point(lambda x: 255 if x < 235 else 0))
+    near = mask.filter(ImageFilter.MaxFilter(3))
+    mask = ImageChops.lighter(mask, ImageChops.multiply(edge, near))
     return mask.filter(ImageFilter.GaussianBlur(0.8))
 
 
