@@ -63,8 +63,6 @@ let mobileEditMode = 'move';
 let editorEntrySource = null;
 let pendingDeleteInstanceIds = new Set();
 let desktopInspectorMode = 'summary';
-let completionRedirectTimer = null;
-let completionRedirectUrl = null;
 
 const money = value => `$${Number(value || 0).toFixed(2)}`;
 
@@ -1940,15 +1938,6 @@ function renderMobPriceDrawer() {
     tweenMoney(document.getElementById('mobDrawerTotal'), getDisplayTotal());
 }
 
-function closeCompletedOrder() {
-    if (completionRedirectTimer) {
-        window.clearTimeout(completionRedirectTimer);
-        completionRedirectTimer = null;
-    }
-    document.getElementById('doneOv')?.classList.remove('show');
-    if (completionRedirectUrl) window.location.href = completionRedirectUrl;
-}
-
 function setMobileEditMode(mode) {
     if (!['move', 'rotate', 'scale', 'color'].includes(mode)) return;
     mobileEditMode = mode;
@@ -2201,17 +2190,12 @@ async function processOrder(isGuest, viaWhatsapp = false) {
         nameInput?.removeAttribute('aria-invalid');
         if (nameError) nameError.hidden = true;
         guestData = { name, email: null, phone: 'N/A' };
-        const whatsappButton = document.getElementById('btnProcessGuest');
-        const systemButton = document.getElementById('btnProcessGuestSystem');
-        if (whatsappButton) {
-            whatsappButton.innerText = 'Procesando...';
-            whatsappButton.disabled = true;
-        }
-        if (systemButton) systemButton.disabled = true;
     }
 
     isFinal = true;
     hideCheckoutModal();
+    // Tapa el diseñador hasta que el pedido y su foto queden guardados
+    window.DesignerSend?.loading(viaWhatsapp ? 'whatsapp' : 'save');
     const stage = document.getElementById('stage');
     const stageRect = stage?.getBoundingClientRect() || { left: 0, top: 0, width: 400, height: 600 };
     const flowersData = flowers.map(flower => {
@@ -2248,49 +2232,47 @@ async function processOrder(isGuest, viaWhatsapp = false) {
         guest_data: guestData
     };
 
+    const controller = window.AbortController ? new AbortController() : null;
+    const timeout = controller ? window.setTimeout(() => controller.abort(), 60000) : null;
     try {
-        const response = await fetch('/orders/create/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-            body: JSON.stringify(orderData)
-        });
-        const result = await response.json();
-        if (result.status !== 'success') throw new Error(result.error || 'No se pudo crear el pedido');
-
-        const finalView = document.getElementById('finalView');
-        if (finalView && stage) finalView.innerHTML = stage.innerHTML;
-        document.getElementById('doneOv')?.classList.add('show');
-        clearDraft();
-        if (viaWhatsapp && result.whatsapp_message) {
-            const number = typeof WA_NUMBER !== 'undefined' && WA_NUMBER ? WA_NUMBER : '593985991149';
-            completionRedirectUrl = `https://wa.me/${number}?text=${encodeURIComponent(result.whatsapp_message)}`;
-        } else if (!IS_AUTHENTICATED) {
-            completionRedirectUrl = `/orders/track/${result.tracking_token || 'guest'}/`;
-        } else {
-            completionRedirectUrl = '/orders/history/';
+        let response;
+        try {
+            response = await fetch('/orders/create/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+                body: JSON.stringify(orderData),
+                signal: controller?.signal
+            });
+        } catch (networkError) {
+            throw new Error(networkError.name === 'AbortError'
+                ? 'Está tardando demasiado. Revisa tu conexión e inténtalo de nuevo.'
+                : 'Sin conexión. Revisa tu internet e inténtalo de nuevo.');
         }
-        completionRedirectTimer = window.setTimeout(closeCompletedOrder, 2000);
+        let result = null;
+        try { result = await response.json(); } catch (parseError) { result = null; }
+        if (!result || result.status !== 'success') {
+            throw new Error(result?.error || 'No se pudo crear el pedido. Inténtalo de nuevo en unos minutos.');
+        }
+
+        clearDraft();
+        const nextUrl = IS_AUTHENTICATED ? '/orders/history/' : `/orders/track/${result.tracking_token}/`;
+        const number = typeof WA_NUMBER !== 'undefined' && WA_NUMBER ? WA_NUMBER : '';
+        window.DesignerSend?.success({
+            kind: viaWhatsapp && number ? 'whatsapp' : 'save',
+            orderId: result.id,
+            photoUrl: result.photo_url || '',
+            waUrl: number ? `https://wa.me/${number}?text=${encodeURIComponent(result.whatsapp_message || '')}` : '',
+            nextUrl,
+            nextLabel: IS_AUTHENTICATED ? 'Ver mis pedidos' : 'Ver el seguimiento'
+        });
     } catch (error) {
         console.error(error);
-        alert(`Error al crear el pedido: ${error.message}`);
-        isFinal = false;
-        isProcessing = false;
-        const finishButton = document.getElementById('finishBtn');
-        if (finishButton) {
-            finishButton.innerText = 'Finalizar diseño';
-            finishButton.style.opacity = '1';
-            finishButton.style.pointerEvents = 'auto';
-        }
+        window.DesignerSend?.error(error.message, {
+            retry: () => processOrder(isGuest, viaWhatsapp),
+            back: () => { isFinal = false; isProcessing = false; }
+        });
     } finally {
-        if (isGuest) {
-            const whatsappButton = document.getElementById('btnProcessGuest');
-            const systemButton = document.getElementById('btnProcessGuestSystem');
-            if (whatsappButton) {
-                whatsappButton.innerText = 'Enviar pedido por WhatsApp';
-                whatsappButton.disabled = false;
-            }
-            if (systemButton) systemButton.disabled = false;
-        }
+        if (timeout) window.clearTimeout(timeout);
     }
 
 }
@@ -2625,7 +2607,6 @@ Object.assign(window, {
     confirmSelectedFlowersDeletion,
     requestMobileStepConfirmation,
     confirmMobileStep,
-    closeCompletedOrder,
     setMobileEditMode,
     openMobileEditor,
     closeMobileEditor,

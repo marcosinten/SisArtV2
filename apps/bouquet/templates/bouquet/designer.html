@@ -5,6 +5,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'bouquet/css/designer.css' %}?v={{ ASSET_V }}">
 <link rel="stylesheet" href="{% static 'bouquet/css/designer-atelier.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'bouquet/css/designer-send.css' %}?v={{ ASSET_V }}">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
 
 <script>
@@ -453,13 +454,6 @@
     </button>
   </div>
 </div>
-<div class="done-ov" id="doneOv">
-  <button class="done-close" type="button" onclick="closeCompletedOrder()" aria-label="Cerrar pedido completado">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-  </button>
-  <div class="done-message">Pedido completado</div>
-  <div id="finalView" style="position:relative; width:400px; height:600px"></div>
-</div>
 
 <!-- Checkout Modal -->
 <div id="checkoutModal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
@@ -505,5 +499,6 @@
 {% block extra_js %}
 {{ flower_colors|json_script:"flowerColorsData" }}
 <script src="{% static 'bouquet/js/flower-color.js' %}?v={{ ASSET_V }}"></script>
+<script src="{% static 'bouquet/js/designer-send.js' %}?v={{ ASSET_V }}"></script>
 <script src="{% static 'bouquet/js/designer.js' %}?v={% now "U" %}"></script>
 {% endblock %}

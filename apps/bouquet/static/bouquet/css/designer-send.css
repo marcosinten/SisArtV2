@@ -1,0 +1,176 @@
+/* Pantalla de envío del diseñador (designer-send.js): tapa el diseñador
+   mientras se guarda el pedido y después muestra la foto guardada. */
+
+html.dsend-lock, html.dsend-lock body { overflow: hidden; }
+
+.dsend {
+  position: fixed;
+  inset: 0;
+  z-index: 100010;
+  display: grid;
+  place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  background: rgba(45, 35, 35, .42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  overscroll-behavior: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+.dsend[hidden] { display: none; }
+
+.dsend-card {
+  width: min(400px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 28px 24px 22px;
+  border-radius: 24px;
+  background: var(--cream, #FBF7F4);
+  box-shadow: 0 24px 60px rgba(45, 35, 35, .28);
+  text-align: center;
+  color: var(--text, #2D2323);
+  font-family: var(--sans, 'DM Sans', system-ui, sans-serif);
+}
+
+.dsend-body { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.dsend-body.is-loading { padding: 12px 0 8px; }
+
+.dsend-title {
+  margin: 6px 0 0;
+  font-family: var(--serif, 'Playfair Display', Georgia, serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
+}
+.dsend-text { margin: 0; max-width: 32ch; color: var(--muted, #7A6666); font-size: .95rem; line-height: 1.5; }
+.dsend-note {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FDF1DC;
+  color: #7A4A08;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+/* Cargando: anillo que gira (indica que el trabajo sigue en marcha) */
+.dsend-spinner {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--rose-lt, #F8EEEC);
+  display: grid;
+  place-items: center;
+}
+.dsend-spinner span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid rgba(169, 84, 92, .2);
+  border-top-color: var(--rose, #A9545C);
+  animation: dsend-spin .8s linear infinite;
+}
+@keyframes dsend-spin { to { transform: rotate(360deg); } }
+
+/* Listo: la foto que se guardó en el servidor */
+.dsend-photo {
+  position: relative;
+  width: min(220px, 62vw);
+  aspect-ratio: 600 / 975;
+  max-height: 42vh;
+  border-radius: 18px;
+  overflow: visible;
+  background: var(--rose-lt, #F8EEEC);
+}
+.dsend-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  opacity: 0;
+  transition: opacity .3s ease-out;
+}
+.dsend-photo.is-ready img { opacity: 1; }
+.dsend-badge {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #2E7D4F;
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--cream, #FBF7F4);
+}
+
+.dsend-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.dsend-icon--ok { background: #E6F4EA; color: #2E7D4F; }
+.dsend-icon--warn { background: #FDF1DC; color: #A0620A; }
+
+.dsend svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dsend-badge svg { width: 22px; height: 22px; stroke-width: 2.6; }
+/* El check se dibuja una vez: confirma que el pedido quedó guardado */
+.dsend-check { stroke-dasharray: 24; stroke-dashoffset: 24; animation: dsend-draw .36s .12s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes dsend-draw { to { stroke-dashoffset: 0; } }
+
+.dsend-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 12px; }
+.dsend-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, transform .12s ease;
+}
+.dsend-btn:active { transform: scale(.98); }
+.dsend-btn--primary { background: var(--rose, #A9545C); color: #fff; }
+.dsend-btn--primary:hover { background: var(--rose-dk, #8C424A); }
+.dsend-btn--light { background: #fff; color: var(--rose-dk, #8C424A); border-color: var(--blush, #F0DCD9); }
+.dsend-btn--light:hover { background: var(--rose-lt, #F8EEEC); }
+.dsend-btn i, .dsend-btn svg { font-size: 20px; flex-shrink: 0; }
+.dsend-btn:focus-visible, .dsend-link:focus-visible { outline: 2px solid var(--rose, #A9545C); outline-offset: 3px; }
+.dsend-link {
+  align-self: center;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--muted, #7A6666);
+  font-size: .92rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .dsend { align-items: end; padding: 0; }
+  .dsend-card {
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+    padding: 26px 20px max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsend-spinner span { animation: dsend-pulse 1.6s ease-in-out infinite; border-top-color: rgba(169, 84, 92, .2); background: rgba(169, 84, 92, .25); }
+  .dsend-check { animation: none; stroke-dashoffset: 0; }
+  .dsend-photo img { transition: none; }
+  .dsend-btn { transition: none; }
+}
+@keyframes dsend-pulse { 50% { opacity: .4; } }

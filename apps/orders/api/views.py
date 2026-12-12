@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.views import View
 
-from apps.orders.services import create_order
+from apps.orders.services import create_order, design_photo_url
 from .validation import (BadRequest, clean_flowers, clean_guest, clean_int, clean_wrap_data,
                          count_order, order_rate_limited)
 
@@ -63,5 +63,6 @@ class OrderCreateView(View):
             'status': 'success',
             'whatsapp_message': whatsapp_msg,
             'tracking_token': order.tracking_token,
-            'total': float(order.final_amount)
+            'total': float(order.final_amount),
+            'photo_url': design_photo_url(request, order),
         }, status=201)

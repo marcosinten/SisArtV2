@@ -155,6 +155,17 @@ class DesignPhotoTests(TestCase):
         self.assertTrue(order.bouquet_image, 'no se generó la foto del diseño')
         self.assertIn('Foto de mi diseño: http://testserver/', data['whatsapp_message'])
         self.assertIn(order.bouquet_image.name.split('/')[-1], data['whatsapp_message'])
+        # La pantalla de «listo» del diseñador muestra la misma foto
+        self.assertEqual(data['photo_url'], 'http://testserver' + order.bouquet_image.url)
+
+    def test_order_is_created_even_if_photo_fails(self):
+        from unittest import mock
+        with mock.patch('apps.orders.services._generate_bouquet_image_pillow', side_effect=RuntimeError('Invalid api_key')), \
+                self.assertLogs('apps.orders.services', level='ERROR'):
+            order, data = self.create_order()
+        self.assertFalse(order.bouquet_image)
+        self.assertEqual(data['photo_url'], '')
+        self.assertNotIn("Foto de mi diseño", data["whatsapp_message"])
 
     def test_flower_color_is_saved_and_listed_in_whatsapp(self):
         body = {'size_id': 's', 'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30, 'color': 'rojo'}],

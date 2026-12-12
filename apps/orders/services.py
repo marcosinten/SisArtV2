@@ -1,3 +1,5 @@
+import logging
+
 from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -9,6 +11,9 @@ from apps.discounts.models import Coupon
 from apps.orders.models import Order
 from django.conf import settings
 from decimal import Decimal
+
+
+logger = logging.getLogger(__name__)
 
 def create_order(request, *, user=None, guest_data=None, size_code, flowers_data, wrap_data=None, coupon_code=None, wrapper_id=None):
     """
@@ -135,7 +140,7 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
             if img_file:
                 order.bouquet_image.save(img_file[0], img_file[1], save=True)
         except Exception as e:
-            print(f"Error generating bouquet image: {e}")
+            logger.error("No se pudo guardar la foto del ramo del pedido #%s: %s", order.id, e)
 
     # 6. Generate WhatsApp Message
     whatsapp_message_text = _generate_whatsapp_message(request, order)
