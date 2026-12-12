@@ -222,6 +222,8 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
   padding: 48px 24px; border: 1.5px dashed var(--blush); border-radius: var(--r-lg); background: #fff;
 }
 .empty-state[hidden] { display: none; }
+/* El filtro por tamaño usa [hidden]; .product-card fija display y lo anulaba */
+.product-card[hidden], .carousel[hidden] { display: none !important; }
 .empty-state .sis-icon { width: 44px; height: 44px; color: var(--rose); }
 .empty-state h3 { font-weight: 500; font-size: 1.4rem; }
 .empty-state p { color: var(--muted); max-width: 26rem; margin-bottom: 8px; }

@@ -40,7 +40,14 @@ function icon(name) {
       cards.forEach(function (card) {
         var show = cat === 'all' || card.getAttribute('data-size') === cat;
         card.hidden = !show;
-        if (show) visible++;
+        if (show) {
+          // Entrada corta y escalonada: deja claro que la lista cambió
+          if (!REDUCED && card.animate) card.animate(
+            [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 240, delay: Math.min(visible, 4) * 40, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }
+          );
+          visible++;
+        }
       });
       if (cards.length) {
         emptyMsg.hidden = visible !== 0;
