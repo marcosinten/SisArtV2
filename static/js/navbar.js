@@ -39,6 +39,8 @@
 
   /* Menú móvil */
   function setMenu(open) {
+    // Un solo panel abierto a la vez: el menú cierra los paneles del diseñador
+    if (open && window.closeMobileOverlays) window.closeMobileOverlays();
     links.classList.toggle('open', open);
     if (backdrop) backdrop.classList.toggle('is-active', open);
     if (btn) {

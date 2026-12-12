@@ -496,3 +496,28 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
   .mob-price-drawer .wrap-summary { flex: 0 0 auto; }
   .mob-price-drawer .mob-drawer-title { letter-spacing: 0; text-transform: none; font-size: 14px; }
 }
+
+/* Panel "Eliminar flores" (móvil): instrucción como título y una sola acción en
+   la cabecera; sin fila inferior, el panel es más bajo. Objetivos táctiles ≥ 36 px. */
+@media (max-width: 768px) {
+  .mob-delete-drawer .mob-drawer-header { gap: 8px; }
+  .mob-delete-title {
+    flex: 1 1 auto; min-width: 0;
+    font-size: .92rem !important; font-weight: 600 !important;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mob-delete-action {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px;
+    border: 1px solid var(--rose); border-radius: 999px;
+    background: #fff; color: var(--rose);
+    font-family: var(--sans); font-size: .8rem; font-weight: 600; white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease);
+  }
+  .mob-delete-action svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mob-delete-action.is-armed { background: var(--rose); color: #fff; }
+  .mob-delete-action.is-armed svg { display: none; }
+  .mob-delete-action:active { transform: scale(.96); }
+  .mob-delete-drawer .mob-drawer-close { width: 36px; height: 36px; flex: 0 0 36px; }
+}
+.mob-select-scroll-row.no-scroll .mob-select-arrow { visibility: hidden; pointer-events: none; }

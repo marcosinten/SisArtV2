@@ -18,10 +18,15 @@ lucide.createIcons();
 
         if (sidebarMenuToggle && sidebarLinks) {
             const setSidebarMenu = (open) => {
+                if (open && window.closeMobileOverlays) window.closeMobileOverlays();
                 sidebarLinks.classList.toggle('is-open', open);
                 sidebarMenuBackdrop?.classList.toggle('is-active', open);
                 sidebarMenuToggle.setAttribute('aria-expanded', String(open));
                 sidebarMenuToggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+            };
+
+            window.closeSidebarMenu = () => {
+                if (sidebarLinks.classList.contains('is-open')) setSidebarMenu(false);
             };
 
             sidebarMenuToggle.addEventListener('click', () => {

@@ -376,8 +376,11 @@
 
 <div class="mob-delete-drawer" id="mobDeleteDrawer">
   <div class="mob-drawer-header">
-    <span class="mob-drawer-title">ELIMINAR FLORES</span>
-    <button class="mob-delete-all" id="mobDeleteAllBtn" type="button" onclick="clearBouquet()">Eliminar todas</button>
+    <span class="mob-drawer-title mob-delete-title" id="mobDeleteSelectionLabel" aria-live="polite">Selecciona una o más flores</span>
+    <button class="mob-delete-action" id="mobDeleteActionBtn" type="button" onclick="runMobDeleteAction()" aria-label="Eliminar todas las flores">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+      <span id="mobDeleteActionText">Todas</span>
+    </button>
     <button class="mob-drawer-close" type="button" onclick="toggleMobDeleteDrawer()" aria-label="Cerrar eliminación">
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -390,10 +393,6 @@
     <button class="mob-select-arrow" type="button" onclick="scrollMobDeleteList(1)" aria-label="Siguientes">
       <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
     </button>
-  </div>
-  <div class="mob-delete-footer">
-    <span id="mobDeleteSelectionLabel">Selecciona una o más flores</span>
-    <button id="mobDeleteConfirmBtn" type="button" onclick="confirmSelectedFlowersDeletion()" disabled>Eliminar (0)</button>
   </div>
 </div>
 

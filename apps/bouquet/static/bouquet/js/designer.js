@@ -1486,6 +1486,10 @@ function setStageNumberVisibility(force) {
 }
 
 function closeMobileOverlays(except = null) {
+    if (except) {
+        if (window.toggleNavMenu) window.toggleNavMenu(false);
+        if (window.closeSidebarMenu) window.closeSidebarMenu();
+    }
     const overlays = {
         catalog: document.getElementById('mobFlowerDrawer'),
         summary: document.getElementById('mobPriceDrawer'),
@@ -1796,12 +1800,21 @@ function syncPendingDeleteFlowerHighlights() {
 function updateMobDeleteSelectionUI() {
     const count = pendingDeleteInstanceIds.size;
     const label = document.getElementById('mobDeleteSelectionLabel');
-    const button = document.getElementById('mobDeleteConfirmBtn');
+    const button = document.getElementById('mobDeleteActionBtn');
     if (label) label.textContent = count ? `${count} ${count === 1 ? 'flor seleccionada' : 'flores seleccionadas'}` : 'Selecciona una o más flores';
+    // Un solo botón en la cabecera: sin selección borra todo (con confirmación);
+    // con selección borra solo las marcadas y se rellena para que se note el cambio.
     if (button) {
-        button.disabled = count === 0;
-        button.textContent = `Eliminar (${count})`;
+        const text = document.getElementById('mobDeleteActionText');
+        if (text) text.textContent = count ? `Eliminar (${count})` : 'Todas';
+        button.setAttribute('aria-label', count ? `Eliminar ${count === 1 ? 'la flor seleccionada' : `las ${count} flores seleccionadas`}` : 'Eliminar todas las flores');
+        button.classList.toggle('is-armed', count > 0);
     }
+}
+
+function runMobDeleteAction() {
+    if (pendingDeleteInstanceIds.size) confirmSelectedFlowersDeletion();
+    else clearBouquet();
 }
 
 function scrollMobDeleteList(direction) {
@@ -2614,3 +2627,29 @@ Object.assign(window, {
     updateUI,
     switchMobTab: () => {}
 });
+
+
+/* Flechas de las listas horizontales (eliminar / editar): solo se muestran si
+   hay más flores de las que caben; si no, no harían nada al pulsarlas. */
+(function syncListArrows() {
+    const ids = ['mobDeleteList', 'mobSelectList'];
+    const sync = () => ids.forEach(id => {
+        const list = document.getElementById(id);
+        const row = list?.closest('.mob-select-scroll-row');
+        if (!list || !row || !list.clientWidth) return;
+        row.classList.toggle('no-scroll', list.scrollWidth <= list.clientWidth + 2);
+    });
+    const start = () => {
+        ids.forEach(id => {
+            const list = document.getElementById(id);
+            if (list) new MutationObserver(() => requestAnimationFrame(sync)).observe(list, { childList: true });
+        });
+        ['mobDeleteDrawer', 'mobSelectDrawer'].forEach(id => {
+            const drawer = document.getElementById(id);
+            if (drawer) new MutationObserver(() => requestAnimationFrame(sync)).observe(drawer, { attributes: true, attributeFilter: ['class'] });
+        });
+        window.addEventListener('resize', sync);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();
