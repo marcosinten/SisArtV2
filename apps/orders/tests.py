@@ -407,3 +407,52 @@ class DesignDeleteTests(TestCase):
         d.refresh_from_db(); d.save()   # un segundo guardado no vuelve a descontar
         self.flower.refresh_from_db()
         self.assertEqual(self.flower.stock, before - 1)
+
+
+class TrackingTimelineTests(TestCase):
+    """Línea de seguimiento: cada cambio de estado queda con su hora."""
+
+    def setUp(self):
+        from apps.bouquet.models import Bouquet
+        size = BouquetSize.objects.create(name='T', code='tl-t', max_large=1, max_medium=0, max_small=0)
+        self.order = Order.objects.create(
+            bouquet=Bouquet.objects.create(size=size), guest_name='Ana',
+            total_amount=10, final_amount=10)
+
+    def steps(self):
+        from apps.orders.timeline import tracking_steps
+        self.order.refresh_from_db()
+        return {s['key']: s for s in tracking_steps(self.order)}
+
+    def test_new_order_is_waiting_for_the_deposit(self):
+        steps = self.steps()
+        self.assertEqual(steps['pending']['state'], 'current')
+        self.assertTrue(steps['confirmed']['is_next'])
+        self.assertEqual(steps['delivered']['state'], 'todo')
+        self.assertEqual(self.order.status_events.count(), 1)
+
+    def test_each_status_change_is_recorded(self):
+        for status in ('confirmed', 'preparing'):
+            self.order.status = status
+            self.order.save()
+        self.order.save()   # guardar sin cambiar de estado no suma pasos
+        self.assertEqual(list(self.order.status_events.values_list('status', flat=True)),
+                         ['pending', 'confirmed', 'preparing'])
+        steps = self.steps()
+        self.assertEqual(steps['confirmed']['state'], 'done')
+        self.assertIsNotNone(steps['confirmed']['time'])
+        self.assertEqual(steps['preparing']['state'], 'current')
+        self.assertEqual(steps['ready']['state'], 'todo')
+
+    def test_cancelled_order_stops_where_it_was(self):
+        self.order.status = 'confirmed'; self.order.save()
+        self.order.status = 'cancelled'; self.order.save()
+        steps = self.steps()
+        self.assertEqual(list(steps), ['pending', 'confirmed', 'cancelled'])
+        self.assertEqual(steps['cancelled']['state'], 'cancelled')
+
+    def test_tracking_page_shows_the_timeline(self):
+        resp = self.client.get(f'/orders/track/{self.order.tracking_token}/')
+        self.assertContains(resp, 'Solicitud enviada')
+        self.assertContains(resp, 'aria-current="step"')
+        self.assertContains(resp, 'Anticipo pagado')

@@ -133,6 +133,25 @@
             {% endif %}
         </p>
 
+        <ol class="tl" aria-label="Estado del pedido">
+            {% for step in steps %}
+            <li class="tl-step is-{{ step.state }}"{% if step.state == 'current' %} aria-current="step"{% endif %}>
+                <span class="tl-dot" aria-hidden="true">
+                    {% if step.state == 'done' %}<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    {% elif step.state == 'cancelled' %}<svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{% endif %}
+                </span>
+                <div class="tl-body">
+                    <p class="tl-title">{{ step.title }}{% if step.state == 'current' %} <span class="tl-now">Ahora</span>{% endif %}</p>
+                    {% if step.text %}<p class="tl-text">{{ step.text }}</p>{% endif %}
+                    {% if step.time %}<time class="tl-time" datetime="{{ step.time|date:'c' }}">{{ step.time|date:"d/m/Y · H:i" }}</time>{% endif %}
+                    {% if step.is_next and step.key == 'confirmed' and whatsapp_number %}
+                    <a class="tl-wa" href="https://wa.me/{{ whatsapp_number }}?text={{ 'Hola, quiero pagar el anticipo de mi pedido #'|urlencode }}{{ order.id }}" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+
         <div class="t-image-container">
             {% if order.item_image %}
                 <img src="{{ order.item_image.url }}" alt="{{ order.item_name }}" class="t-image">
@@ -150,10 +169,6 @@
         {% endif %}
 
         <div class="t-info">
-            <div class="t-row">
-                <span>Estado:</span>
-                <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
-            </div>
             <div class="t-row">
                 <span>Fecha:</span>
                 <strong>{{ order.created_at|date:"d/m/Y" }}</strong>

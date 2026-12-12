@@ -6,6 +6,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from apps.catalog.views import SellerRequiredMixin
 from django.contrib import messages
 from .models import Order
+from .timeline import tracking_steps
 
 class OrderListView(LoginRequiredMixin, SellerRequiredMixin, ListView):
     model = Order
@@ -138,6 +139,7 @@ class OrderDetailView(DetailView):
             
         context['is_staff'] = is_staff
         context['is_owner'] = is_owner
+        context['steps'] = tracking_steps(order)
         return context
 
 class TrackOrderSearchView(View):

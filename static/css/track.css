@@ -87,3 +87,51 @@
 .recent-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .recent-main span { font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-date { flex-shrink: 0; font-size: .8rem; color: var(--muted); }
+
+/* Línea de seguimiento vertical */
+.tl { list-style: none; margin: 6px 0 26px; padding: 0; text-align: left; }
+.tl-step { position: relative; display: grid; grid-template-columns: 28px 1fr; column-gap: 14px; padding-bottom: 22px; }
+.tl-step:last-child { padding-bottom: 0; }
+/* Tramo hasta el siguiente punto: rosa si este paso ya pasó */
+.tl-step:not(:last-child)::after {
+  content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px;
+  border-radius: 2px; background: #E8DCDA;
+}
+.tl-step.is-done:not(:last-child)::after { background: var(--rose, #A9545C); }
+.tl-dot {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid #E0D3D1; background: #fff; color: #fff; box-sizing: border-box;
+}
+.is-done .tl-dot { background: var(--rose, #A9545C); border-color: var(--rose, #A9545C); }
+.is-current .tl-dot { border-color: var(--rose, #A9545C); position: relative; }
+.is-current .tl-dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--rose, #A9545C); }
+/* El paso en curso respira: indica que está pasando ahora */
+.is-current .tl-dot::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  border: 2px solid var(--rose, #A9545C); opacity: 0; animation: tlPulse 2.4s ease-out infinite;
+}
+@keyframes tlPulse { 0% { transform: scale(.7); opacity: .5; } 70%, 100% { transform: scale(1.15); opacity: 0; } }
+.is-cancelled .tl-dot { background: #B4423C; border-color: #B4423C; }
+
+.tl-body { padding-top: 3px; min-width: 0; }
+.tl-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.35; }
+.is-todo .tl-title { color: #8A7F7D; font-weight: 500; }
+.is-current .tl-title { color: var(--rose, #A9545C); font-weight: 700; }
+.is-cancelled .tl-title { color: #B4423C; font-weight: 700; }
+.tl-now {
+  display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px;
+  background: var(--rose-lt, #F8EEEC); color: var(--rose, #A9545C); font-size: 11px; font-weight: 700;
+}
+.tl-text { margin: 3px 0 0; font-size: 13.5px; line-height: 1.45; color: #6F6563; }
+.is-todo .tl-text { color: #958B89; }
+.tl-time { display: block; margin-top: 4px; font-size: 12px; color: #8A7F7D; font-variant-numeric: tabular-nums; }
+.tl-wa {
+  display: inline-flex; align-items: center; min-height: 40px; margin-top: 8px; padding: 0 16px;
+  border-radius: 999px; border: 1.5px solid var(--rose, #A9545C); color: var(--rose, #A9545C);
+  font-size: 13px; font-weight: 600; text-decoration: none; transition: background-color .15s ease, color .15s ease;
+}
+.tl-wa:hover { background: var(--rose, #A9545C); color: #fff; }
+.tl-wa:active { transform: scale(.97); }
+.tl-wa:focus-visible { outline: 2px solid var(--rose, #A9545C); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .is-current .tl-dot::after { animation: none; } }
+.ticket-card a.btn-outline { color: var(--rose, #A9545C); justify-content: center; }
