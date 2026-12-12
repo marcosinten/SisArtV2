@@ -3,6 +3,7 @@
   var nav = document.getElementById('sisNav');
   var links = document.getElementById('navLinksWrap');
   var btn = document.getElementById('navHamburgerBtn');
+  var backdrop = document.getElementById('navMenuBackdrop');
   if (!nav || !links) return;
 
   /* Enlace activo según ruta y ancla */
@@ -39,7 +40,7 @@
   /* Menú móvil */
   function setMenu(open) {
     links.classList.toggle('open', open);
-    document.body.classList.toggle('nav-open', open);
+    if (backdrop) backdrop.classList.toggle('is-active', open);
     if (btn) {
       btn.setAttribute('aria-expanded', String(open));
       btn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
@@ -49,6 +50,7 @@
     setMenu(typeof force === 'boolean' ? force : !links.classList.contains('open'));
   };
   if (btn) btn.addEventListener('click', function () { window.toggleNavMenu(); });
+  if (backdrop) backdrop.addEventListener('click', function () { setMenu(false); });
   items.forEach(function (a) {
     a.addEventListener('click', function () { setMenu(false); setTimeout(updateActive, 60); });
   });

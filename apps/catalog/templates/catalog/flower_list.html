@@ -28,7 +28,7 @@
             </div>
             <div>
                 <select name="tier" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
-                    <option value="">Todas las Categorías</option>
+                    <option value="">Categoría</option>
                     {% for code, name in tier_choices %}
                         <option value="{{ code }}" {% if current_tier == code %}selected{% endif %}>{{ name }}</option>
                     {% endfor %}
@@ -36,7 +36,7 @@
             </div>
             <div>
                 <select name="status" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
-                    <option value="">Todos los Estados</option>
+                    <option value="">Estado</option>
                     <option value="active" {% if current_status == 'active' %}selected{% endif %}>Activas</option>
                     <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %}>Inactivas</option>
                 </select>

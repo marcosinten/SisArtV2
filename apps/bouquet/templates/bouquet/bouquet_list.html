@@ -43,7 +43,7 @@
         </div>
         <div>
             <select name="size" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
-                <option value="">Todos los Tamaños</option>
+                <option value="">Tamaño</option>
                 {% for size in sizes %}
                     <option value="{{ size.id }}" {% if current_size == size.id|stringformat:"s" %}selected{% endif %}>{{ size.name }}</option>
                 {% endfor %}

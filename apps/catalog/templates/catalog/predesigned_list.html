@@ -22,7 +22,7 @@
             </div>
             <div>
                 <select name="size" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
-                    <option value="">Todos los Tamaños</option>
+                    <option value="">Tamaño</option>
                     {% for size in sizes %}
                         <option value="{{ size.id }}" {% if current_size == size.id|stringformat:"s" %}selected{% endif %}>{{ size.name }}</option>
                     {% endfor %}
@@ -30,7 +30,7 @@
             </div>
             <div>
                 <select name="status" style="padding: 10px 16px; border: 1px solid var(--blush); border-radius: 8px; font-family: var(--sans); outline: none; background: white;">
-                    <option value="">Todos los Estados</option>
+                    <option value="">Estado</option>
                     <option value="active" {% if current_status == 'active' %}selected{% endif %}>Activos</option>
                     <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %}>Inactivos</option>
                 </select>
@@ -50,7 +50,7 @@
         {% for bouquet in bouquets %}
         <div style="background: white; border-radius: 16px; border: 1px solid var(--blush); overflow: hidden; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
             {% if bouquet.image %}
-                <img src="{{ bouquet.image.url }}" alt="{{ bouquet.name }}" style="width: 100%; height: 200px; object-fit: cover; object-position: center top;">
+                <img src="{{ bouquet.image.url }}" alt="{{ bouquet.name }}" style="width: 100%; height: 220px; object-fit: contain; padding: 10px; background: var(--cream);">
             {% endif %}
             <div style="padding: 20px;">
                 <h3 style="font-family: var(--serif); margin-bottom: 8px;">{{ bouquet.name }}</h3>

@@ -21,6 +21,7 @@ lucide.createIcons();
                 sidebarLinks.classList.toggle('is-open', open);
                 sidebarMenuBackdrop?.classList.toggle('is-active', open);
                 sidebarMenuToggle.setAttribute('aria-expanded', String(open));
+                sidebarMenuToggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
             };
 
             sidebarMenuToggle.addEventListener('click', () => {

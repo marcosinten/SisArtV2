@@ -29,7 +29,7 @@
         
         <div style="min-width: 200px;">
             <select name="status" style="width: 100%; padding: 12px 15px; border: 1.5px solid var(--blush); border-radius: 8px; font-family: inherit; font-size: 0.95rem; outline: none; background: white; cursor: pointer;">
-                <option value="">Todos los Estados</option>
+                <option value="">Estado</option>
                 {% for val, label in status_choices %}
                     <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}

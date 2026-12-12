@@ -21,6 +21,9 @@
       <li><a href="{% url 'orders:track_search' %}" data-nav="track" class="{% if '/orders/track' in request.path %}active{% endif %}">
         <i data-lucide="truck"></i><span>Seguimiento</span>
       </a></li>
+      <li class="nav-menu-extra"><a href="{% url 'accounts:signup' %}">
+        <i data-lucide="user-plus"></i><span>Crear cuenta</span>
+      </a></li>
     </ul>
 
     <div class="nav-actions">

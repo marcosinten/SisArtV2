@@ -9,10 +9,16 @@
         </div>
     </div>
 
-    <button type="button" class="sidebar-menu-toggle" id="sidebarMenuToggle" aria-controls="sidebarLinks" aria-expanded="false">
-        <span class="sidebar-menu-label"><i data-lucide="menu" aria-hidden="true"></i> Menú</span>
-        <i class="sidebar-menu-chevron" data-lucide="chevron-right" aria-hidden="true"></i>
-    </button>
+    <div class="sidebar-mobile-bar">
+        <a href="/" class="sidebar-brand" aria-label="Sisart, inicio">Sis<span>art</span></a>
+        <div class="sidebar-mobile-user" aria-hidden="true">
+            <span class="user-avatar-sm">{{ user.username|first|upper }}</span>
+        </div>
+        <button type="button" class="sidebar-menu-toggle" id="sidebarMenuToggle" aria-controls="sidebarLinks" aria-expanded="false" aria-label="Abrir menú">
+            <span class="sidebar-menu-label">Menú</span>
+            <span class="burger" aria-hidden="true"><span></span><span></span></span>
+        </button>
+    </div>
 
     <ul class="sidebar-links" id="sidebarLinks">
         {% for item in side_menu %}
