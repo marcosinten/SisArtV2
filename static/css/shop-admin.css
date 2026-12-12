@@ -169,10 +169,8 @@
   .sa-list { grid-template-columns: 1fr; }
   .tag-picker { padding: 14px; }
   .tag-picker-list { grid-template-columns: 1fr; }
-  .sa-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--gutter) * -1); padding: 2px var(--gutter) 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .sa-chips::-webkit-scrollbar { display: none; }
-  .sa-chips .tag-chip { flex: 0 0 auto; }
-  .sa-chips-manage { flex: 0 0 auto; margin-left: 4px; }
+  .sa-chips { flex-wrap: wrap; }
+  .sa-chips-manage { margin-left: 0; }
   .sa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .sa-card-body { padding: 10px 12px 12px; gap: 6px; }
   .sa-card-name { font-size: 1rem; }

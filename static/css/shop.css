@@ -87,17 +87,10 @@ body.authenticated .shop { padding-inline: clamp(16px, 3vw, 40px); }
   body.authenticated .shop { padding: 18px 12px 48px; }
   .shop-head { margin-bottom: 16px; }
   .shop-sub { font-size: .95rem; }
-  /* Los filtros se deslizan de lado en una sola fila: no empujan los productos */
+  /* Los filtros bajan a otra línea: ningún chip queda cortado ni hay que deslizar de lado */
   .shop-filters { gap: 8px; margin-bottom: 16px; }
-  .shop-chips {
-    flex-wrap: nowrap; overflow-x: auto;
-    margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter) 4px;
-    scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    scroll-padding-inline: var(--gutter);
-  }
-  body.authenticated .shop-chips { margin-inline: -12px; padding-inline: 12px; }
-  .shop-chips::-webkit-scrollbar { display: none; }
-  .shop-chips .tag-chip { flex: 0 0 auto; }
+  .shop-chips { flex-wrap: wrap; gap: 6px; }
+  .shop-chips .tag-chip { min-height: 40px; padding: 6px 12px; font-size: .88rem; gap: 6px; }
   .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .shop-card { border-radius: 18px; }
   .shop-card-plus { width: 34px; height: 34px; right: 8px; bottom: 8px; }
