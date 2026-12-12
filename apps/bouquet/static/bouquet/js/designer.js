@@ -2674,8 +2674,20 @@ function flowerColorEntry(key) {
     return FLOWER_COLOR_LIST.find(c => c.key === key) || null;
 }
 
+function canPaint(state) {
+    return !!state && state.data.paintable !== false && !!window.FlowerColor;
+}
+
 function renderColorSwatches(state) {
     if (!state) return;
+    // Flores que el vendedor marcó como "sin cambio de color": se oculta todo el control
+    const paintable = canPaint(state);
+    document.getElementById('mobEditColorTab')?.toggleAttribute('hidden', !paintable);
+    document.querySelectorAll('.flower-color-box').forEach(box => box.toggleAttribute('hidden', !paintable));
+    if (!paintable) {
+        if (isMobileDesigner() && mobileEditMode === 'color') setMobileEditMode('move');
+        return;
+    }
     const colorPanelOpen = !isMobileDesigner() || mobileEditMode === 'color';
     if (colorPanelOpen && window.FlowerColor?.warm) window.FlowerColor.warm(state.data.img, FLOWER_COLOR_LIST.map(c => c.hex));
     const current = state.color || '';
@@ -2707,7 +2719,7 @@ function renderColorSwatches(state) {
 
 function setFlowerColor(state, key, opts = {}) {
     if (!state) return;
-    const entry = flowerColorEntry(key);
+    const entry = canPaint(state) ? flowerColorEntry(key) : null;
     state.color = entry ? entry.key : '';
     const img = state.el.querySelector('img.pfl');
     if (!img) return;

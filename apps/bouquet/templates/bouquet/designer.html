@@ -17,7 +17,8 @@
             type: "{{ flower.tier }}", 
             p: {{ disc.final_price|stringformat:".2f" }}, 
             img: "{% if flower.image %}{{ flower.image.url|escapejs }}{% elif flower.thumbnail %}{{ flower.thumbnail.url|escapejs }}{% endif %}", 
-            thumb: "{% if flower.thumbnail %}{{ flower.thumbnail.url|escapejs }}{% elif flower.image %}{{ flower.image.url|escapejs }}{% endif %}" 
+            thumb: "{% if flower.thumbnail %}{{ flower.thumbnail.url|escapejs }}{% elif flower.image %}{{ flower.image.url|escapejs }}{% endif %}",
+            paintable: {{ flower.allows_color|yesno:"true,false" }}
         }{% if not forloop.last %},{% endif %}
         {% endfor %}
     ];

@@ -22,6 +22,7 @@ class FlowerForm(forms.ModelForm):
             "image",
             "is_active",
             "is_featured",
+            "allows_color",
         ]
         labels = {
             "name": "Nombre",
@@ -31,6 +32,7 @@ class FlowerForm(forms.ModelForm):
             "image": "Flor completa",
             "is_active": "Flor activa",
             "is_featured": "Especie destacada",
+            "allows_color": "Permite cambiar de color",
         }
         widgets = {
             "thumbnail": forms.FileInput(

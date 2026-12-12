@@ -85,6 +85,8 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
             # Stock management validation only (decrement moved to confirmation)
             if flower.stock <= 0:
                 raise ValidationError(f"Lo sentimos, no hay stock suficiente de {flower.name}.")
+            if f_data.get('color') and not flower.allows_color:
+                raise ValidationError(f"La flor {flower.name} no se puede pedir en otro color.")
 
             BouquetItem.objects.create(
                 bouquet=bouquet,

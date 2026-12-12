@@ -171,6 +171,15 @@ class DesignPhotoTests(TestCase):
         resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
         self.assertEqual(resp.status_code, 400)
 
+    def test_color_rejected_when_seller_disabled_it(self):
+        self.flower.allows_color = False
+        self.flower.save()
+        body = {'size_id': 's', 'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30, 'color': 'rojo'}],
+                'guest_data': {'name': 'Ana'}}
+        resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('otro color', resp.json().get('error', ''))
+
     def test_recolor_paints_petals_and_keeps_green_stem(self):
         from PIL import Image
         from apps.bouquet.recolor import recolor

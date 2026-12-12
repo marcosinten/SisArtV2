@@ -111,7 +111,16 @@ class FlowerListView(LoginRequiredMixin, SellerRequiredMixin, ListView):
         context['tier_choices'] = Flower.TIER_CHOICES
         return context
 
-class FlowerCreateView(LoginRequiredMixin, SellerRequiredMixin, CreateView):
+class FlowerColorPreviewMixin:
+    """La paleta del limpiapipas, para la vista previa de colores del formulario."""
+    def get_context_data(self, **kwargs):
+        from apps.bouquet.colors import palette_for_js
+        context = super().get_context_data(**kwargs)
+        context['flower_colors'] = palette_for_js()
+        return context
+
+
+class FlowerCreateView(FlowerColorPreviewMixin, LoginRequiredMixin, SellerRequiredMixin, CreateView):
     model = Flower
     form_class = FlowerForm
     template_name = 'catalog/flower_form.html'
@@ -121,7 +130,7 @@ class FlowerCreateView(LoginRequiredMixin, SellerRequiredMixin, CreateView):
         messages.success(self.request, "Flor creada exitosamente.")
         return super().form_valid(form)
 
-class FlowerUpdateView(LoginRequiredMixin, SellerRequiredMixin, UpdateView):
+class FlowerUpdateView(FlowerColorPreviewMixin, LoginRequiredMixin, SellerRequiredMixin, UpdateView):
     model = Flower
     form_class = FlowerForm
     template_name = 'catalog/flower_form.html'

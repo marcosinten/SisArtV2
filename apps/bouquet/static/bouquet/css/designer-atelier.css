@@ -553,3 +553,6 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
 @media (hover: hover) { .flower-swatch:hover::before { transform: scale(1.06); } }
 /* Mientras se calcula el color: la flor se atenúa apenas (≈20 ms, casi nunca se ve) */
 .pfl-container.is-painting .pfl { opacity: .7; transition: opacity .15s; }
+
+/* Flores sin cambio de color (lo decide el vendedor) */
+.mob-edit-tab[hidden], .flower-color-box[hidden] { display: none !important; }

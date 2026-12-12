@@ -26,6 +26,8 @@ class Flower(models.Model):
     thumbnail = models.ImageField(upload_to='flowers/thumbs/', null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_featured = models.BooleanField(default=False)
+    # El vendedor decide, viendo la vista previa, si el color se ve bien al pintarla
+    allows_color = models.BooleanField('permite cambiar de color', default=True)
 
     def __str__(self):
         return f"{self.name} ({self.get_tier_display()})"

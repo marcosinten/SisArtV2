@@ -703,3 +703,121 @@
 .flower-upload-card.is-processing .flower-drop-zone { opacity: .55; pointer-events: none; }
 .flower-head-from-full { margin-top: 8px; }
 .flower-head-from-full:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── Vista previa de colores del limpiapipas ── */
+.flower-color-preview {
+    margin-top: 24px;
+    padding: 20px;
+    background: #fffdfd;
+    border: 1px solid var(--blush);
+    border-radius: 16px;
+}
+.flower-color-preview-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 16px;
+}
+.flower-color-preview-head h2 {
+    margin: 3px 0 6px;
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 1.3rem;
+}
+.flower-color-preview-head p {
+    max-width: 520px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.83rem;
+    line-height: 1.5;
+}
+.flower-color-switch {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.flower-color-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+.flower-color-switch-track {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex: 0 0 auto;
+    background: #e3d6d3;
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+.flower-color-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(45, 35, 35, 0.25);
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+.flower-color-switch input:checked + .flower-color-switch-track { background: var(--rose); }
+.flower-color-switch input:checked + .flower-color-switch-track::after { transform: translateX(18px); }
+.flower-color-switch input:focus-visible + .flower-color-switch-track { outline: 2px solid var(--rose); outline-offset: 2px; }
+
+.flower-color-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 10px;
+    transition: opacity 0.2s ease, filter 0.2s ease;
+}
+.flower-color-grid[aria-busy="true"] { opacity: 0.6; }
+.flower-color-preview.is-off .flower-color-grid { opacity: 0.45; filter: grayscale(0.6); }
+.flower-color-tile {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 8px 4px;
+    background: #faf5f3;
+    border-radius: 12px;
+}
+.flower-color-tile img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: top; /* los pétalos, que es lo que hay que revisar */
+}
+.flower-color-tile figcaption {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+.flower-color-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 28px 12px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+    background: #faf5f3;
+    border-radius: 12px;
+}
+
+@media (max-width: 760px) {
+    .flower-color-preview { padding: 16px; }
+    .flower-color-preview-head { flex-direction: column; gap: 12px; }
+    .flower-color-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+}

@@ -25,7 +25,7 @@
 
             <div class="flower-details-fields">
                 {% for field in form %}
-                    {% if field.name != 'thumbnail' and field.name != 'image' %}
+                    {% if field.name != 'thumbnail' and field.name != 'image' and field.name != 'allows_color' %}
                         {% if field.name == 'is_featured' %}
                             <div class="flower-featured-field">
                                 {{ field }}
@@ -197,6 +197,24 @@
                 </section>
             </div>
 
+            <section class="flower-color-preview" data-color-preview aria-labelledby="colorPreviewTitle">
+                <div class="flower-color-preview-head">
+                    <div>
+                        <span class="flower-upload-kicker">Colores del limpiapipas</span>
+                        <h2 id="colorPreviewTitle">Así se verá en cada color</h2>
+                        <p>Revisa que los pétalos queden parejos, sin manchas. Si alguno se ve mal, desactiva el cambio de color y el cliente solo verá la foto original.</p>
+                    </div>
+                    <label class="flower-color-switch" for="{{ form.allows_color.id_for_label }}">
+                        {{ form.allows_color }}
+                        <span class="flower-color-switch-track" aria-hidden="true"></span>
+                        <span>Permitir que el cliente cambie el color</span>
+                    </label>
+                </div>
+                <div class="flower-color-grid" data-color-grid>
+                    <p class="flower-color-empty" data-color-empty>Sube la flor completa para ver la vista previa.</p>
+                </div>
+            </section>
+
             <div class="flower-form-actions">
                 <button type="submit" class="flower-save-button">Guardar Flor</button>
                 <a href="{% url 'catalog:flower_list' %}" class="flower-cancel-link">Cancelar</a>
@@ -207,5 +225,7 @@
 
 <link rel="stylesheet" href="{% static 'css/flower_form.css' %}?v={{ ASSET_V }}">
 
+{{ flower_colors|json_script:"flowerColorsData" }}
+<script src="{% static 'bouquet/js/flower-color.js' %}?v={{ ASSET_V }}"></script>
 <script src="{% static 'js/flower_form.js' %}?v={{ ASSET_V }}"></script>
 {% endblock %}

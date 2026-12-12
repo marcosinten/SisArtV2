@@ -256,3 +256,77 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+/* Vista previa de colores: pinta la flor completa con cada color del limpiapipas,
+   con el mismo algoritmo que verá el cliente en el diseñador. */
+document.addEventListener('DOMContentLoaded', () => {
+    const section = document.querySelector('[data-color-preview]');
+    const grid = section?.querySelector('[data-color-grid]');
+    const full = document.querySelector('[data-image-card="image"] [data-preview-image]');
+    const toggle = section?.querySelector('input[type="checkbox"]');
+    if (!section || !grid || !full || !window.FlowerColor) return;
+
+    let palette = [];
+    try { palette = JSON.parse(document.getElementById('flowerColorsData').textContent); } catch (e) { /* sin paleta */ }
+    const emptyMsg = grid.querySelector('[data-color-empty]');
+    let renderId = 0;
+
+    const tile = (src, name) => {
+        const fig = document.createElement('figure');
+        fig.className = 'flower-color-tile';
+        const img = document.createElement('img');
+        img.alt = `Flor en ${name.toLowerCase()}`;
+        img.src = src;
+        const cap = document.createElement('figcaption');
+        cap.textContent = name;
+        fig.append(img, cap);
+        return fig;
+    };
+
+    // Recorta el espacio transparente para que se vean bien los pétalos
+    const trim = src => new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+            const c = document.createElement('canvas');
+            const s = Math.min(1, 400 / Math.max(img.naturalWidth, img.naturalHeight));
+            c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            let d;
+            try { d = ctx.getImageData(0, 0, c.width, c.height).data; } catch (e) { resolve(src); return; }
+            let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+            for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+                if (d[(y * c.width + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            }
+            if (x1 < 0) { resolve(src); return; }
+            const out = document.createElement('canvas');
+            out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+            out.getContext('2d').drawImage(c, -x0, -y0);
+            resolve(out.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(src);
+        img.src = src;
+    });
+
+    async function render() {
+        const src = !full.hidden && full.getAttribute('src');
+        if (!src) { grid.replaceChildren(emptyMsg); return; }
+        const id = ++renderId;
+        grid.setAttribute('aria-busy', 'true');
+        const tiles = [tile(await trim(src), 'Original')];
+        for (const c of palette) {
+            try { tiles.push(tile(await trim(await FlowerColor.url(src, c.hex)), c.name)); }
+            catch (e) { /* imagen sin permiso de lectura: se omite ese color */ }
+            if (id !== renderId) return; // llegó otra foto mientras pintaba
+        }
+        grid.replaceChildren(...tiles);
+        grid.removeAttribute('aria-busy');
+    }
+
+    const sync = () => section.classList.toggle('is-off', !!toggle && !toggle.checked);
+    toggle?.addEventListener('change', sync);
+    sync();
+
+    new MutationObserver(render).observe(full, { attributes: true, attributeFilter: ['src', 'hidden'] });
+    render();
+});
