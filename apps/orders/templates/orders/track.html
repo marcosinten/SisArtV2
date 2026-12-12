@@ -171,7 +171,7 @@
     {% endif %}
     
     {% if not is_staff %}
-    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="florist-login-link">Acceso Floristas →</a>
+    <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="florist-login-link">Acceso para floristas</a>
     {% else %}
     <a href="{% url 'accounts:logout' %}" class="florist-login-link">Cerrar Sesión Staff</a>
     {% endif %}

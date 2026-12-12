@@ -49,7 +49,7 @@
 <div style="margin-top: 40px; background: white; padding: 30px; border-radius: 16px; border: 1px solid var(--blush);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
         <h3 style="font-family: var(--serif);">Pedidos Recientes</h3>
-        <a href="{% url 'orders:management_list' %}" style="font-size: 0.8rem; color: var(--rose); font-weight: 600; text-decoration: none;">Gestionar todos →</a>
+        <a href="{% url 'orders:management_list' %}" style="font-size: 0.8rem; color: var(--rose); font-weight: 600; text-decoration: none;" class="sis-link">Gestionar todos</a>
     </div>
     
     {% if recent_orders %}

@@ -3,10 +3,12 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from apps.catalog.views import HomeView
+from apps.catalog.shop import ShopView
 from apps.orders.views import OrderDetailView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
+    path('tienda/', ShopView.as_view(), name='shop'),
     path('admin/', admin.site.urls),
     path('accounts/', include('apps.accounts.urls')),
     path('bouquet/', include('apps.bouquet.urls')),

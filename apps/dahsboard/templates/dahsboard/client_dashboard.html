@@ -82,14 +82,14 @@
                 </div>
             </div>
 
-            <a href="{% url 'accounts:perfil_update' %}" class="btn-edit-profile">Actualizar mi información →</a>
+            <a href="{% url 'accounts:perfil_update' %}" class="btn-edit-profile"><i data-lucide="edit-2" aria-hidden="true"></i> Actualizar mi información</a>
         </div>
     </div>
 
     <!-- Recent Orders -->
     <div class="section-header">
         <h3>Pedidos recientes</h3>
-        <a href="{% url 'orders:history' %}" class="section-link">Ver todos →</a>
+        <a href="{% url 'orders:history' %}" class="section-link sis-link">Ver todos</a>
     </div>
     <div class="order-list">
         {% for order in recent_orders %}

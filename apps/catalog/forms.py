@@ -221,3 +221,52 @@ class WrapperForm(forms.ModelForm):
         if commit:
             wrapper.save()
         return wrapper
+
+
+# ── Tienda: etiquetas, tipos y creaciones ──
+
+from .icons import TAG_ICONS
+from .models import Creation, CreationType, Tag
+
+
+class _IconNameForm(forms.ModelForm):
+    """Nombre + icono del sistema (el selector de iconos se pinta en la plantilla)."""
+
+    class Meta:
+        fields = ['name', 'icon']
+        widgets = {
+            'name': forms.TextInput(attrs={'autocomplete': 'off', 'maxlength': 40}),
+            'icon': forms.RadioSelect,
+        }
+
+    icon_list = TAG_ICONS
+
+
+class TagForm(_IconNameForm):
+    class Meta(_IconNameForm.Meta):
+        model = Tag
+        labels = {'name': 'Nombre de la etiqueta', 'icon': 'Icono'}
+
+
+class CreationTypeForm(_IconNameForm):
+    class Meta(_IconNameForm.Meta):
+        model = CreationType
+        labels = {'name': 'Nombre del tipo', 'icon': 'Icono'}
+
+
+class CreationForm(forms.ModelForm):
+    class Meta:
+        model = Creation
+        fields = ['name', 'kind', 'price', 'stock', 'description', 'image', 'is_active']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 4}),
+            'image': forms.FileInput(attrs={'accept': 'image/*'}),
+            'price': forms.NumberInput(attrs={'step': '0.01', 'min': '0', 'inputmode': 'decimal'}),
+            'stock': forms.NumberInput(attrs={'min': '0', 'inputmode': 'numeric'}),
+        }
+
+    def clean_image(self):
+        image = self.cleaned_data.get('image')
+        if image and getattr(image, 'size', 0) > 12 * 1024 * 1024:
+            raise ValidationError('La foto pesa demasiado (máximo 12 MB).')
+        return image

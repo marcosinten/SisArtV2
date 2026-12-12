@@ -18,7 +18,7 @@ import uuid
 
 from apps.orders.models import Order
 from apps.bouquet.models import Bouquet, BouquetItem
-from apps.catalog.models import Promotion, Service, PreDesignedBouquet, BouquetSize
+from apps.catalog.models import Creation, Promotion, Service, PreDesignedBouquet, BouquetSize
 
 
 class QuickOrderCreateView(View):
@@ -72,6 +72,16 @@ class QuickOrderCreateView(View):
                 image_field = product.image
                 description = product.description
                 note = f"Ramo Pre-diseñado: {product.name}"
+            elif product_type == 'creation':
+                product = Creation.objects.select_related('kind').get(id=product_id, is_active=True)
+                if product.stock < quantity:
+                    disponible = f'solo quedan {product.stock}' if product.stock else 'no quedan unidades'
+                    return JsonResponse({'error': f'Lo sentimos, {disponible} de "{product.name}".'}, status=400)
+                name = product.name
+                price = product.price
+                image_field = product.image
+                description = product.description
+                note = f"{product.kind.name}: {product.name}"
             elif product_type == 'service':
                 product = Service.objects.get(id=product_id, is_active=True)
                 # Some services might not be "countable" or have stock, but let's assume they might.
@@ -85,7 +95,7 @@ class QuickOrderCreateView(View):
                 note = f"Servicio: {product.title}"
             else:
                 return JsonResponse({'error': 'Tipo de producto no válido.'}, status=400)
-        except (Promotion.DoesNotExist, PreDesignedBouquet.DoesNotExist, Service.DoesNotExist):
+        except (Promotion.DoesNotExist, PreDesignedBouquet.DoesNotExist, Service.DoesNotExist, Creation.DoesNotExist):
             return JsonResponse({'error': 'Producto no encontrado o no disponible.'}, status=404)
 
         # Create a minimal placeholder bouquet (required by Order model)

@@ -1,0 +1,55 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Editar{% else %}Nueva{% endif %} creación — Sisart{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">{% endblock %}
+
+{% block dash_content %}
+<div class="sa-page sa-page--narrow">
+  <a class="sa-back" href="{% url 'catalog:creation_list' %}"><i data-lucide="chevron-left"></i> Creaciones</a>
+  <header class="sa-head">
+    <h1 class="sa-title">{% if object %}Editar «{{ object.name }}»{% else %}Nueva creación{% endif %}</h1>
+  </header>
+
+  <form method="post" enctype="multipart/form-data" class="sa-panel sa-form" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="sa-error" role="alert">{{ e }}</p>{% endfor %}
+
+    <div class="sa-photo" data-photo>
+      <img data-photo-preview {% if object.image %}src="{{ object.image.url }}"{% else %}hidden{% endif %} alt="Foto de la creación">
+      <label class="sa-photo-drop" for="{{ form.image.id_for_label }}">
+        <i data-lucide="camera"></i>
+        <span data-photo-text>{% if object.image %}Cambiar foto{% else %}Subir foto{% endif %}</span>
+      </label>
+      {{ form.image }}
+      {% for e in form.image.errors %}<p class="sa-error" role="alert">{{ e }}</p>{% endfor %}
+    </div>
+
+    <div class="sa-fields">
+      {% for field in form %}{% if field.name != 'image' and field.name != 'is_active' %}
+      <div class="sa-field{% if field.name == 'description' or field.name == 'name' %} sa-field--wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.name == 'price' %}<div class="sa-money">{{ field }}</div>{% else %}{{ field }}{% endif %}
+        {% if field.name == 'kind' %}<a class="sa-field-link sis-link" href="{% url 'catalog:kind_create' %}">Crear otro tipo</a>{% endif %}
+        {% for e in field.errors %}<p class="sa-error" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+
+    <label class="sa-switch">
+      {{ form.is_active }}
+      <span class="sa-switch-track" aria-hidden="true"></span>
+      <span>Visible en la tienda</span>
+    </label>
+
+    {% include 'catalog/partials/tag_picker.html' %}
+
+    <div class="sa-actions">
+      <button type="submit" class="sis-btn sis-btn--primary sis-btn--lg"><i data-lucide="check"></i> Guardar creación</button>
+      <a class="sis-btn sis-btn--light sis-btn--lg" href="{% url 'catalog:creation_list' %}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block dash_external_js %}<script src="{% static 'js/shop-admin.js' %}?v={{ ASSET_V }}" defer></script>{% endblock %}

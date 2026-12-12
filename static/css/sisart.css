@@ -166,8 +166,6 @@ p { text-wrap: pretty; }
   }
   .btn-ghost:hover, .sis-btn--ghost:hover { background: var(--rose-lt); border-color: var(--rose); }
   .sis-btn--light:hover { border-color: var(--rose); color: var(--rose); }
-  .sis-btn .sis-arrow { transition: transform var(--t-base) var(--ease); }
-  .sis-btn:hover .sis-arrow { transform: translateX(3px); }
 }
 
 /* ── Enlace con subrayado que se dibuja ── */

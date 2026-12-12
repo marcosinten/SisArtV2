@@ -1,0 +1,79 @@
+{% extends 'layouts/base.html' %}
+{% load static sisart_tags %}
+
+{% block title %}Tienda — Sisart{% endblock %}
+{% block meta_description %}Ramos, flores, peluches, muñequitos y manualidades hechos a mano en Guayaquil. Pide por WhatsApp.{% endblock %}
+{% block body_class %} page-shop{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'css/shop.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'css/product-sheet.css' %}?v={{ ASSET_V }}">
+{% endblock %}
+
+{% block content %}
+<div class="shop">
+  <header class="shop-head">
+    <h1 class="shop-title">Tienda</h1>
+    <p class="shop-sub">Ramos, flores y creaciones hechas a mano en Guayaquil. Eliges, pides por WhatsApp y te confirmamos la entrega.</p>
+  </header>
+
+  <div class="shop-filters">
+    <div class="shop-chips" role="group" aria-label="Qué quieres ver">
+      <button type="button" class="tag-chip tag-chip--filter is-active" data-group="all" aria-pressed="true">Todo</button>
+      {% for g in groups %}
+      <button type="button" class="tag-chip tag-chip--filter" data-group="{{ g.slug }}" aria-pressed="false">{% tag_icon g.icon %}<span>{{ g.name }}</span></button>
+      {% endfor %}
+    </div>
+    {% if tags %}
+    <div class="shop-chips shop-chips--tags" role="group" aria-label="Filtrar por etiqueta">
+      {% for t in tags %}
+      <button type="button" class="tag-chip tag-chip--filter tag-chip--soft" data-tag="{{ t.slug }}" aria-pressed="false">{% tag_icon t.icon %}<span>{{ t.name }}</span></button>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <p class="shop-count" aria-live="polite"><span data-shop-count>{{ products|length }}</span> producto{{ products|length|pluralize }}</p>
+  </div>
+
+  <div class="shop-grid" data-shop-grid>
+    {% for p in products %}
+    <button type="button" class="shop-card" data-product-key="{{ p.key }}" data-group="{{ p.group }}"
+            data-tags="{% for t in p.tags %}{{ t.slug }} {% endfor %}" aria-haspopup="dialog" aria-label="Ver {{ p.name }}, {{ p.price }} dólares">
+      <span class="shop-card-media{% if p.kind == 'flor' %} is-cutout{% endif %}" data-sheet-media>
+        {% if p.discount %}<span class="shop-card-badge">{{ p.discount }}</span>{% endif %}
+        {% if p.image %}<img src="{{ p.image|cld:'f_auto,q_auto,w_600' }}" alt="" loading="{% if forloop.counter <= 8 %}eager{% else %}lazy{% endif %}" decoding="async">{% endif %}
+        <span class="shop-card-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
+      </span>
+      <span class="shop-card-body">
+        <span class="shop-card-label">{{ p.label }}</span>
+        <span class="shop-card-name">{{ p.name }}</span>
+        <span class="shop-card-price">${{ p.price }}{% if p.old_price %} <s>${{ p.old_price }}</s>{% endif %}</span>
+        {% if p.tags %}
+        <span class="shop-card-tags">
+          {% for t in p.tags|slice:":2" %}<span class="tag-chip tag-chip--sm">{% tag_icon t.icon %}<span>{% if t.value %}{{ t.value }}{% else %}{{ t.name }}{% endif %}</span></span>{% endfor %}
+        </span>
+        {% endif %}
+      </span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="shop-empty" data-shop-empty {% if products %}hidden{% endif %}>
+    <svg class="tg-icon" aria-hidden="true"><use href="{% static 'img/tag-icons.svg' %}#tg-flor"></use></svg>
+    <h2>No hay productos con ese filtro</h2>
+    <p>Prueba con otro, o diseña un ramo a tu gusto.</p>
+    <div class="shop-empty-actions">
+      <button type="button" class="sis-btn sis-btn--light" data-shop-reset>Ver todo</button>
+      <a class="sis-btn sis-btn--primary" href="{% url 'bouquet:design' %}"><i data-lucide="flower-2"></i> Diseñar mi ramo</a>
+    </div>
+  </div>
+</div>
+
+{{ products|json_script:"sheetProducts" }}
+{% include 'partials/product_sheet.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/product-sheet.js' %}?v={{ ASSET_V }}" defer></script>
+<script src="{% static 'js/shop.js' %}?v={{ ASSET_V }}" defer></script>
+{% endblock %}

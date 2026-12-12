@@ -32,6 +32,8 @@
             </div>
         {% endfor %}
 
+        {% include 'catalog/partials/tag_picker.html' %}
+
         <div style="margin-top: 32px; display: flex; gap: 16px;">
             <button type="submit" style="background: var(--rose); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer;">
                 Guardar Ramo
@@ -42,6 +44,8 @@
 </div>
 
 <link rel="stylesheet" href="{% static 'css/predesigned_form.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">
 
 <script src="{% static 'js/predesigned_form.js' %}?v={{ ASSET_V }}"></script>
+<script src="{% static 'js/shop-admin.js' %}?v={{ ASSET_V }}" defer></script>
 {% endblock %}

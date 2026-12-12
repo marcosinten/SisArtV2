@@ -1,0 +1,72 @@
+{% load static %}
+{# Ficha de producto: se abre desde cualquier tarjeta con data-product-key.
+   Necesita {{ sheet_products|json_script:"sheetProducts" }} en la página. #}
+<div class="psheet" id="productSheet" hidden data-guest="{% if user.is_authenticated %}0{% else %}1{% endif %}"
+     data-icons="{% static 'img/tag-icons.svg' %}" data-designer="{% url 'bouquet:design' %}" data-login="{% url 'accounts:login' %}">
+  <div class="psheet-scrim" data-sheet-close></div>
+  <div class="psheet-panel" role="dialog" aria-modal="true" aria-labelledby="psName" tabindex="-1">
+    <div class="psheet-surface" aria-hidden="true"></div>
+
+    <div class="psheet-media" data-sheet-media>
+      <img class="psheet-img" alt="" decoding="async">
+      <span class="psheet-badge" data-ps="discount" hidden></span>
+    </div>
+
+    <button type="button" class="psheet-close" data-sheet-close aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <div class="psheet-info">
+      <span class="psheet-grab" aria-hidden="true"></span>
+      <p class="psheet-label" data-reveal data-ps="label"></p>
+      <h2 class="psheet-name" id="psName" data-reveal data-ps="name"></h2>
+      <p class="psheet-price" data-reveal>
+        <span data-ps="price"></span>
+        <s data-ps="old" hidden></s>
+      </p>
+      <p class="psheet-desc" data-reveal data-ps="desc" hidden></p>
+
+      <dl class="psheet-specs" data-reveal data-ps="specs" hidden></dl>
+      <ul class="psheet-tags" data-reveal data-ps="tags" hidden></ul>
+
+      <p class="psheet-stock" data-reveal data-ps="stock" hidden></p>
+
+      <form class="psheet-order" data-reveal data-ps="order" novalidate>
+        <div class="psheet-qty" data-ps="qty-row">
+          <span class="psheet-qty-label" id="psQtyLabel">Cantidad</span>
+          <div class="psheet-stepper" role="group" aria-labelledby="psQtyLabel">
+            <button type="button" data-qty="-1" aria-label="Quitar uno">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+            </button>
+            <output data-ps="qty" aria-live="polite">1</output>
+            <button type="button" data-qty="1" aria-label="Añadir uno">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+            </button>
+          </div>
+        </div>
+        {% if not user.is_authenticated %}
+        <label class="psheet-field">
+          <span>Tu nombre</span>
+          <input type="text" name="name" autocomplete="name" maxlength="80" placeholder="Para saber de quién es el pedido" enterkeyhint="send">
+          <span class="psheet-error" data-ps="name-error" hidden>Escribe tu nombre para continuar.</span>
+        </label>
+        {% endif %}
+        <p class="psheet-error" data-ps="order-error" role="alert" hidden></p>
+      </form>
+
+      {% if not user.is_authenticated %}
+      <p class="psheet-note" data-reveal data-ps="note">¿Quieres guardar tus pedidos? <a class="sis-link" href="{% url 'accounts:login' %}">Inicia sesión</a></p>
+      {% endif %}
+    </div>
+
+    <div class="psheet-bar">
+      <span class="psheet-bar-price" data-ps="bar-price"></span>
+      <button type="button" class="sis-btn sis-btn--primary sis-btn--lg psheet-cta" data-ps="cta">
+        <i data-lucide="whatsapp-logo"></i><span data-ps="cta-text">Pedir por WhatsApp</span>
+      </button>
+      <a class="sis-btn sis-btn--primary sis-btn--lg psheet-cta" data-ps="design" hidden>
+        <i data-lucide="flower-2"></i><span>Usar en mi ramo</span>
+      </a>
+    </div>
+  </div>
+</div>

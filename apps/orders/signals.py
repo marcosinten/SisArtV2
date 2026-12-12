@@ -2,7 +2,7 @@ from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 from django.db import transaction
 from .models import Order
-from apps.catalog.models import Flower, PreDesignedBouquet
+from apps.catalog.models import Creation, Flower, PreDesignedBouquet
 
 @receiver(post_save, sender=Order)
 def handle_stock_on_status_change(sender, instance, created, **kwargs):
@@ -51,6 +51,13 @@ def _update_stock(order, decrement=True):
             flower.stock = max(0, flower.stock + multiplier)
             flower.save()
             
+    # Creaciones de la tienda (peluches, muñequitos…)
+    if order.item_type == 'creation' and order.item_id:
+        product = Creation.objects.filter(id=order.item_id).first()
+        if product:
+            product.stock = max(0, product.stock + multiplier * (order.quantity or 1))
+            product.save(update_fields=['stock'])
+
     # Pre-designed product: Bouquet stock
     if order.item_type == 'predesigned' and order.item_id:
         try:

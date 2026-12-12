@@ -4,7 +4,7 @@
 
 {% block dash_content %}
 <header class="mb-5" style="margin-bottom: 28px;">
-    <a href="{% url 'orders:management_list' %}" style="color: var(--muted); text-decoration: none; font-size: 0.9rem; margin-bottom: 8px; display: inline-block;">← Volver al listado</a>
+    <a href="{% url 'orders:management_list' %}" style="color: var(--muted); text-decoration: none; font-size: 0.9rem; margin-bottom: 8px; display: inline-flex; align-items: center; gap: 4px; min-height: 44px;"><i data-lucide="chevron-left" aria-hidden="true"></i> Volver al listado</a>
     <h1 style="font-family: var(--serif); font-style: italic; color: var(--text);">Pedido #{{ order.id }}</h1>
     <p style="color: var(--muted);">Revisión detallada y tracking del pedido.</p>
 </header>

@@ -5,6 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib import messages
 from django.db.models import F
 from .forms import FlowerForm
+from .tagging import TagPickerMixin
 from .models import Flower, Service, Promotion, PreDesignedBouquet, BouquetSize, Wrapper
 
 class SellerRequiredMixin(UserPassesTestMixin):
@@ -30,6 +31,18 @@ class HomeView(TemplateView):
         context['services'] = Service.objects.all()
         context['predesigned_bouquets'] = PreDesignedBouquet.objects.filter(is_active=True)
         context['promotions'] = Promotion.objects.filter(is_active=True)
+
+        # Datos de la ficha que se abre desde cada tarjeta de la portada
+        from .shop import product_entry
+        sheet = [product_entry(b, kind='ramo', group='ramos', label=f'Ramo {b.size.name.lower()}' if b.size else 'Ramo',
+                               order_type='predesigned', desc=b.description, stock=b.stock)
+                 for b in context['predesigned_bouquets'].select_related('size').prefetch_related('tags__tag')]
+        sheet += [product_entry(f, kind='flor', group='flores', label=f'Flor {f.get_tier_display().lower()}', order_type='flower',
+                                desc='Hecha a mano con limpiapipas. Úsala en tu ramo desde el diseñador.', cta='design')
+                  for f in context['featured_flowers']]
+        sheet += [product_entry(p, kind='oferta', group='ofertas', label=p.label or 'Oferta', order_type='promotion')
+                  for p in context['promotions'][:4]]
+        context['sheet_products'] = sheet
 
         # Ramo del hero con las flores reales del inventario (destacadas primero).
         # Cada flor ocupa un hueco fijo de la composición.
@@ -120,7 +133,7 @@ class FlowerColorPreviewMixin:
         return context
 
 
-class FlowerCreateView(FlowerColorPreviewMixin, LoginRequiredMixin, SellerRequiredMixin, CreateView):
+class FlowerCreateView(TagPickerMixin, FlowerColorPreviewMixin, LoginRequiredMixin, SellerRequiredMixin, CreateView):
     model = Flower
     form_class = FlowerForm
     template_name = 'catalog/flower_form.html'
@@ -130,7 +143,7 @@ class FlowerCreateView(FlowerColorPreviewMixin, LoginRequiredMixin, SellerRequir
         messages.success(self.request, "Flor creada exitosamente.")
         return super().form_valid(form)
 
-class FlowerUpdateView(FlowerColorPreviewMixin, LoginRequiredMixin, SellerRequiredMixin, UpdateView):
+class FlowerUpdateView(TagPickerMixin, FlowerColorPreviewMixin, LoginRequiredMixin, SellerRequiredMixin, UpdateView):
     model = Flower
     form_class = FlowerForm
     template_name = 'catalog/flower_form.html'
@@ -219,13 +232,25 @@ class PreDesignedBouquetListView(LoginRequiredMixin, SellerRequiredMixin, ListVi
         context['sizes'] = BouquetSize.objects.all()
         return context
 
-class PreDesignedBouquetCreateView(LoginRequiredMixin, SellerRequiredMixin, CreateView):
+class _PreDesignedLabelsMixin:
+    """Etiquetas en español para los campos que el modelo deja en inglés."""
+    LABELS = {'size': 'Tamaño', 'is_active': 'Visible en la tienda'}
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        for name, label in self.LABELS.items():
+            if name in form.fields:
+                form.fields[name].label = label
+        return form
+
+
+class PreDesignedBouquetCreateView(_PreDesignedLabelsMixin, TagPickerMixin, LoginRequiredMixin, SellerRequiredMixin, CreateView):
     model = PreDesignedBouquet
     fields = ['name', 'description', 'price', 'image', 'stock', 'size', 'is_active']
     template_name = 'catalog/predesigned_form.html'
     success_url = reverse_lazy('catalog:predesigned_list')
 
-class PreDesignedBouquetUpdateView(LoginRequiredMixin, SellerRequiredMixin, UpdateView):
+class PreDesignedBouquetUpdateView(_PreDesignedLabelsMixin, TagPickerMixin, LoginRequiredMixin, SellerRequiredMixin, UpdateView):
     model = PreDesignedBouquet
     fields = ['name', 'description', 'price', 'image', 'stock', 'size', 'is_active']
     template_name = 'catalog/predesigned_form.html'

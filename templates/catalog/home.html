@@ -10,6 +10,8 @@
 <script>document.documentElement.classList.add('js');</script>
 <link rel="preload" as="image" href="{% static 'img/hero/envoltura.webp' %}" type="image/webp">
 <link rel="stylesheet" href="{% static 'css/home.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'css/product-sheet.css' %}?v={{ ASSET_V }}">
 {% endblock %}
 
 {% block content %}
@@ -65,7 +67,7 @@
         <a href="{% url 'bouquet:design' %}" class="sis-btn sis-btn--primary sis-btn--lg">
           <i data-lucide="flower-2"></i> Diseñar mi ramo
         </a>
-        <a href="#ramos-catalog" class="sis-btn sis-btn--light sis-btn--lg">Ver catálogo <span class="sis-arrow" aria-hidden="true">→</span></a>
+        <a href="{% url 'shop' %}" class="sis-btn sis-btn--light sis-btn--lg"><i data-lucide="storefront"></i> Ver la tienda</a>
       </div>
       <ul class="hero-facts hero-in" style="--i:5">
         <li><i data-lucide="truck"></i> Envío a domicilio</li>
@@ -116,50 +118,6 @@
   </div>
 </section>
 
-<!-- ═══ DETALLE DE PRODUCTO (se abre desde las tarjetas) ═══ -->
-<section id="pdSection" aria-labelledby="pdInfoName">
-  <div class="pd-shell">
-    <nav class="pd-breadcrumb" aria-label="Migas de pan">
-      <button type="button" class="pd-breadcrumb-link" onclick="closePdSection()">Inicio</button>
-      <span class="sep" id="pdSep2" style="display:none">›</span>
-      <button type="button" class="pd-breadcrumb-link" id="pdBreadcrumbMid" style="display:none" onclick="goToServices()"></button>
-      <span class="sep">›</span>
-      <span id="pdBreadcrumbLabel" aria-current="page">Producto</span>
-    </nav>
-    <div class="pd-layout">
-      <div class="pd-img-box" id="pdImgBox"></div>
-      <div class="pd-info">
-        <div class="sis-eyebrow" id="pdInfoLabel"></div>
-        <h2 class="pd-info-name" id="pdInfoName" tabindex="-1"></h2>
-        <div class="pd-info-stars" id="pdInfoStars" style="display:none"></div>
-        <div class="pd-info-price" id="pdInfoPrice"></div>
-        <p class="pd-info-desc" id="pdInfoDesc" style="display:none"></p>
-        <div class="pd-info-stock" id="pdInfoStock" style="display:none"><i data-lucide="package"></i> <span id="pdStockNum"></span> disponibles</div>
-
-        <div class="pd-qty-row" id="pdQtyRow">
-          <span class="pd-qty-label" id="pdQtyLabel">Cantidad</span>
-          <div class="pd-qty" role="group" aria-labelledby="pdQtyLabel">
-            <button type="button" class="pd-qty-btn" aria-label="Reducir cantidad" onclick="pdChangeQty(-1)"><i data-lucide="minus"></i></button>
-            <span class="pd-qty-num" id="pdQtyNum" aria-live="polite">1</span>
-            <button type="button" class="pd-qty-btn" aria-label="Aumentar cantidad" onclick="pdChangeQty(1)"><i data-lucide="plus"></i></button>
-          </div>
-        </div>
-
-        <button type="button" class="sis-btn sis-btn--primary sis-btn--lg pd-buy-btn" id="pdBuyBtn">Comprar ahora</button>
-
-        <div class="pd-flow-panel" id="pdFlowPanel" hidden>
-          <p class="pd-flow-title">¿Cómo quieres continuar?</p>
-          <button type="button" class="sis-btn sis-btn--primary" id="pdFlowGuest"><i data-lucide="shopping-bag"></i> Continuar como invitado</button>
-          <a href="{% url 'accounts:login' %}?next=/" class="sis-btn sis-btn--light"><i data-lucide="user"></i> Iniciar sesión</a>
-          <button type="button" class="pd-flow-cancel" onclick="hidePdFlowPanel()">Cancelar</button>
-        </div>
-
-        <button type="button" class="pd-back-btn sis-link" onclick="closePdSection()">← Volver al inicio</button>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ═══ OFERTAS ═══ -->
 {% if promotions %}
 <section class="section" id="wrap-promo-wrap" aria-labelledby="promoTitle">
@@ -173,9 +131,10 @@
     <div class="card-grid">
       {% for promo in promotions|slice:":4" %}
       {% get_discount_info promo as disc %}
-      <button type="button" class="product-card" onclick="openProductModal('promotion', '{{ promo.id }}', '{{ promo.name|escapejs }}', '{{ promo.label|escapejs }}', '{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ promo.price|floatformat:2 }}{% endif %}', '{% if promo.image %}{{ promo.image.url }}{% endif %}', '', '{{ promo.stars }}', '')">
-        <span class="card-img">
+      <button type="button" class="product-card" data-product-key="oferta-{{ promo.id }}" aria-haspopup="dialog" aria-label="Ver {{ promo.name }}">
+        <span class="card-img" data-sheet-media>
           {% if disc.has_discount %}<span class="discount-badge">{{ disc.discount_label }}</span>{% endif %}
+          <span class="card-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
           {% if promo.image %}<img src="{{ promo.image.url }}" alt="{{ promo.name }}" loading="lazy" decoding="async">{% else %}<span class="card-img-empty"><i data-lucide="flower-2"></i></span>{% endif %}
         </span>
         <span class="card-body">
@@ -219,9 +178,10 @@
       <div class="carousel-track" id="track-ramos" tabindex="0" aria-label="Ramos del catálogo">
         {% for bouquet in predesigned_bouquets %}
         {% get_discount_info bouquet as disc %}
-        <button type="button" class="product-card" data-size="{{ bouquet.size.code|default:'none' }}" aria-label="Ver detalles de {{ bouquet.name }}" onclick="openProductModal('predesigned',{{ bouquet.id }},'{{ bouquet.name|escapejs }}','{{ bouquet.size.name|default:'Ramo'|escapejs }}','{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ bouquet.price|floatformat:2 }}{% endif %}','{% if bouquet.image %}{{ bouquet.image.url }}{% endif %}','{{ bouquet.description|escapejs }}','','{{ bouquet.stock }}')">
-          <span class="card-img">
+        <button type="button" class="product-card" data-size="{{ bouquet.size.code|default:'none' }}" data-product-key="ramo-{{ bouquet.id }}" aria-haspopup="dialog" aria-label="Ver {{ bouquet.name }}">
+          <span class="card-img" data-sheet-media>
             {% if disc.has_discount %}<span class="discount-badge">{{ disc.discount_label }}</span>{% endif %}
+            <span class="card-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
             {% if bouquet.image %}<img src="{{ bouquet.image.url }}" alt="{{ bouquet.name }}" loading="lazy" decoding="async">{% else %}<span class="card-img-empty"><i data-lucide="flower-2"></i></span>{% endif %}
           </span>
           <span class="card-body">
@@ -230,7 +190,6 @@
             <span class="card-price">
               {% if disc.has_discount %}<span class="price-old">${{ bouquet.price|floatformat:2 }}</span> ${{ disc.final_price|floatformat:2 }}{% else %}${{ bouquet.price|floatformat:2 }}{% endif %}
             </span>
-            <span class="card-cta">Ver detalles <span class="sis-arrow" aria-hidden="true">→</span></span>
           </span>
         </button>
         {% empty %}
@@ -314,10 +273,11 @@
     <div class="card-grid card-grid--flowers flip-reveal" data-flip-reveal>
       {% for flower in featured_flowers|slice:":4" %}
       {% get_discount_info flower as disc %}
-      <button type="button" class="product-card product-card--flower" style="--fd: {% cycle '0ms' '70ms' '160ms' '220ms' %}" onclick="openProductModal('flower', '{{ flower.id }}', '{{ flower.name|escapejs }}', '{{ flower.get_tier_display|escapejs }}', '{% if disc.has_discount %}${{ disc.final_price|floatformat:2 }}{% else %}${{ flower.price|floatformat:2 }}{% endif %}', '{% if flower.image %}{{ flower.image.url }}{% endif %}', '', null, '')">
+      <button type="button" class="product-card product-card--flower" style="--fd: {% cycle '0ms' '70ms' '160ms' '220ms' %}" data-product-key="flor-{{ flower.id }}" aria-haspopup="dialog" aria-label="Ver {{ flower.name }}">
         <span class="card-back" aria-hidden="true"><i data-lucide="flower-2"></i><span class="card-back-logo">Sis<span>art</span></span></span>
-        <span class="card-img">
+        <span class="card-img" data-sheet-media>
           {% if disc.has_discount %}<span class="discount-badge">{{ disc.discount_label }}</span>{% endif %}
+          <span class="card-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
           {% if flower.image %}<img src="{{ flower.image.url }}" alt="{{ flower.name }}" loading="lazy" decoding="async">{% else %}<span class="card-img-empty"><i data-lucide="flower"></i></span>{% endif %}
         </span>
         <span class="card-body">
@@ -381,7 +341,7 @@
           <span class="service-title">{{ service.title }}</span>
           <span class="service-desc">{{ service.description|truncatewords:18 }}</span>
         </span>
-        <i data-lucide="arrow-right" class="service-go"></i>
+        <span class="card-plus service-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
       </button>
       {% endfor %}
     </div>
@@ -412,28 +372,12 @@
   </div>
 </div>
 
-<!-- ═══ MODAL DE COMPRA COMO INVITADO ═══ -->
-<div class="sis-modal" id="gcOverlay" role="dialog" aria-modal="true" aria-labelledby="gcTitle" hidden>
-  <div class="sis-modal-box">
-    <button type="button" class="sis-modal-close" onclick="closeGc()" aria-label="Cerrar"><i data-lucide="x"></i></button>
-    <h2 id="gcTitle">Completar pedido</h2>
-    <p class="gc-sub">Escribe tu nombre y te llevamos a WhatsApp con el pedido listo para enviar.</p>
-    <div class="gc-product-bar">
-      <span class="gc-product-name" id="gcProductName"></span>
-      <span class="gc-product-price" id="gcProductPrice"></span>
-    </div>
-    <label class="gc-field" for="gcName">
-      <span>Tu nombre</span>
-      <input type="text" id="gcName" class="gc-input" placeholder="Ej. María García" autocomplete="name" required>
-      <span class="gc-error" id="gcNameError" hidden>Escribe tu nombre para continuar.</span>
-    </label>
-    <button type="button" class="sis-btn sis-btn--primary sis-btn--lg gc-btn-wa" id="gcBtnWa"><i data-lucide="whatsapp-logo"></i> <span>Enviar pedido por WhatsApp</span></button>
-    <p class="gc-account">¿Quieres guardar tus pedidos? <a class="sis-link" href="{% url 'accounts:login' %}">Inicia sesión</a> o <a class="sis-link" href="{% url 'accounts:signup' %}">crea una cuenta</a>.</p>
-  </div>
-</div>
+{{ sheet_products|json_script:"sheetProducts" }}
+{% include 'partials/product_sheet.html' %}
 
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'js/home.js' %}?v={{ ASSET_V }}" defer></script>
+<script src="{% static 'js/product-sheet.js' %}?v={{ ASSET_V }}" defer></script>
 {% endblock %}

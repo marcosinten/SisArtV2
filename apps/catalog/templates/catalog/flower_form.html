@@ -197,6 +197,8 @@
                 </section>
             </div>
 
+            <div class="flower-tag-picker">{% include 'catalog/partials/tag_picker.html' %}</div>
+
             <section class="flower-color-preview" data-color-preview aria-labelledby="colorPreviewTitle">
                 <div class="flower-color-preview-head">
                     <div>
@@ -224,8 +226,10 @@
 </div>
 
 <link rel="stylesheet" href="{% static 'css/flower_form.css' %}?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">
 
 {{ flower_colors|json_script:"flowerColorsData" }}
 <script src="{% static 'bouquet/js/flower-color.js' %}?v={{ ASSET_V }}"></script>
 <script src="{% static 'js/flower_form.js' %}?v={{ ASSET_V }}"></script>
+<script src="{% static 'js/shop-admin.js' %}?v={{ ASSET_V }}" defer></script>
 {% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static sisart_tags discount_tags %}
+
+{% block title %}Creaciones — Sisart{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">{% endblock %}
+
+{% block dash_content %}
+<div class="sa-page">
+  <header class="sa-head">
+    <div>
+      <h1 class="sa-title">Creaciones</h1>
+      <p class="sa-sub">Peluches, muñequitos, manualidades y todo lo que vendes además de los ramos.</p>
+    </div>
+    <a class="sis-btn sis-btn--primary" href="{% url 'catalog:creation_create' %}{% if current_kind %}?tipo={{ current_kind }}{% endif %}"><i data-lucide="plus"></i> Nueva creación</a>
+  </header>
+
+  <nav class="sa-chips" aria-label="Filtrar por tipo">
+    <a class="tag-chip tag-chip--filter{% if not current_kind %} is-active{% endif %}" href="?" {% if not current_kind %}aria-current="page"{% endif %}>Todas</a>
+    {% for kind in kinds %}
+    <a class="tag-chip tag-chip--filter{% if current_kind == kind.slug %} is-active{% endif %}" href="?tipo={{ kind.slug }}" {% if current_kind == kind.slug %}aria-current="page"{% endif %}>{% tag_icon kind.icon %}<span>{{ kind.name }}</span></a>
+    {% endfor %}
+    <a class="sa-chips-manage sis-link" href="{% url 'catalog:tag_hub' %}">Gestionar tipos</a>
+  </nav>
+
+  <div class="sa-grid">
+    {% for item in creations %}
+    {% get_discount_info item as disc %}
+    <article class="sa-card{% if not item.is_active %} is-off{% endif %}">
+      <div class="sa-card-img">
+        <img src="{{ item.image.url|cld:'f_auto,q_auto,w_500' }}" alt="{{ item.name }}" loading="lazy" decoding="async">
+        {% if not item.is_active %}<span class="sa-badge">Oculta</span>{% endif %}
+      </div>
+      <div class="sa-card-body">
+        <span class="sa-card-kind">{% tag_icon item.kind.icon %} {{ item.kind.name }}</span>
+        <h2 class="sa-card-name">{{ item.name }}</h2>
+        <p class="sa-card-price">${{ disc.final_price|floatformat:2 }}{% if disc.has_discount %} <s>${{ item.price|floatformat:2 }}</s>{% endif %} <span>· {{ item.stock }} disponible{{ item.stock|pluralize }}</span></p>
+        {% if item.tags.all %}
+        <ul class="sa-card-tags">
+          {% for t in item.tags.all|slice:":3" %}<li class="tag-chip tag-chip--sm">{% tag_icon t.tag.icon %}<span>{% if t.value %}{{ t.value }}{% else %}{{ t.tag.name }}{% endif %}</span></li>{% endfor %}
+        </ul>
+        {% endif %}
+        <div class="sa-card-actions">
+          <a class="sis-btn sis-btn--light" href="{% url 'catalog:creation_update' item.pk %}"><i data-lucide="edit-2"></i> Editar</a>
+          <form method="post" action="{% url 'catalog:creation_delete' item.pk %}" data-confirm="¿Eliminar «{{ item.name }}» de la tienda?">
+            {% csrf_token %}
+            <button class="sa-icon-btn sa-icon-btn--danger" type="submit" aria-label="Eliminar {{ item.name }}"><i data-lucide="trash-2"></i></button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% empty %}
+    <div class="sa-empty sa-empty--block">
+      <h2>Aún no hay creaciones{% if current_kind %} de este tipo{% endif %}</h2>
+      <p>Sube tu primera creación y aparecerá en la tienda.</p>
+      <a class="sis-btn sis-btn--primary" href="{% url 'catalog:creation_create' %}"><i data-lucide="plus"></i> Nueva creación</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block dash_external_js %}<script src="{% static 'js/shop-admin.js' %}?v={{ ASSET_V }}" defer></script>{% endblock %}

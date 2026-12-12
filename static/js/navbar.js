@@ -12,8 +12,8 @@
     var path = location.pathname, hash = location.hash;
     items.forEach(function (a) {
       var key = a.getAttribute('data-nav'), on = false;
-      if (key === 'home') on = path === '/' && !hash;
-      else if (key === 'catalog') on = path === '/' && hash === '#ramos-catalog';
+      if (key === 'home') on = path === '/' && hash !== '#servicios-adicionales';
+      else if (key === 'shop') on = path.indexOf('/tienda') === 0;
       else if (key === 'services') on = path === '/' && hash === '#servicios-adicionales';
       else if (key === 'designer') on = path.indexOf('/bouquet/') === 0;
       else if (key === 'track') on = path.indexOf('/orders/track') === 0;

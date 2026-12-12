@@ -1,4 +1,9 @@
+from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.contrib.contenttypes.models import ContentType
 from django.db import models
+from django.utils.text import slugify
+
+from .icons import DEFAULT_ICON, TAG_ICON_CHOICES
 
 class BouquetSize(models.Model):
     name = models.CharField(max_length=50) # Grande, Mediano, Pequeño, Personalizado
@@ -28,6 +33,7 @@ class Flower(models.Model):
     is_featured = models.BooleanField(default=False)
     # El vendedor decide, viendo la vista previa, si el color se ve bien al pintarla
     allows_color = models.BooleanField('permite cambiar de color', default=True)
+    tags = GenericRelation('catalog.TaggedItem')
 
     def __str__(self):
         return f"{self.name} ({self.get_tier_display()})"
@@ -78,6 +84,7 @@ class PreDesignedBouquet(models.Model):
     size = models.ForeignKey(BouquetSize, on_delete=models.SET_NULL, null=True, blank=True, related_name='predesigned_bouquets')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    tags = GenericRelation('catalog.TaggedItem')
 
     def __str__(self):
         return self.name
@@ -163,3 +170,95 @@ class Wrapper(models.Model):
         y = round(y1 - nh + float(offset_y or 0) / 100 * cls.CANVAS[1])
         canvas.paste(img, (x, y), img)  # admite desplazamientos fuera del lienzo
         return canvas
+
+
+# ─────────────────────────────────────────────────────────────
+# Tienda: creaciones (peluches, muñequitos, manualidades…) y etiquetas
+# ─────────────────────────────────────────────────────────────
+
+class _NamedWithIcon(models.Model):
+    """Nombre único sin importar mayúsculas ni tildes («Colores» = «colores»),
+    con un icono propio del sistema."""
+    name = models.CharField('nombre', max_length=40)
+    slug = models.SlugField(unique=True, max_length=50, editable=False)
+    icon = models.CharField('icono', max_length=20, choices=TAG_ICON_CHOICES, default=DEFAULT_ICON)
+    order = models.PositiveIntegerField('orden', default=0)
+
+    class Meta:
+        abstract = True
+        ordering = ['order', 'name']
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        self.name = ' '.join((self.name or '').split())
+        slug = slugify(self.name)
+        if not slug:
+            raise ValidationError({'name': 'Escribe un nombre.'})
+        if type(self).objects.filter(slug=slug).exclude(pk=self.pk).exists():
+            raise ValidationError({'name': f'Ya existe «{self.name}».'})
+
+    def save(self, *args, **kwargs):
+        self.name = ' '.join((self.name or '').split())
+        self.slug = slugify(self.name)[:50]
+        super().save(*args, **kwargs)
+
+
+class CreationType(_NamedWithIcon):
+    """Tipo de creación que define el vendedor: Peluches, Muñequitos, Manualidades…"""
+
+    class Meta(_NamedWithIcon.Meta):
+        verbose_name = 'tipo de creación'
+        verbose_name_plural = 'tipos de creación'
+
+
+class Tag(_NamedWithIcon):
+    """Etiqueta reutilizable (Detalle, Colores, Tamaño, Popular…). Se guarda una
+    sola vez y se asigna a cualquier producto con TaggedItem."""
+
+    class Meta(_NamedWithIcon.Meta):
+        verbose_name = 'etiqueta'
+        verbose_name_plural = 'etiquetas'
+
+
+class Creation(models.Model):
+    """Cualquier otra cosa hecha a mano que se vende en la tienda."""
+    name = models.CharField('nombre', max_length=100)
+    kind = models.ForeignKey(CreationType, on_delete=models.PROTECT, related_name='creations', verbose_name='tipo')
+    description = models.TextField('descripción', blank=True)
+    price = models.DecimalField('precio', max_digits=10, decimal_places=2)
+    stock = models.PositiveIntegerField('disponibles', default=1)
+    image = models.ImageField('foto', upload_to='creaciones/')
+    is_active = models.BooleanField('visible en la tienda', default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    tags = GenericRelation('catalog.TaggedItem')
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'creación'
+        verbose_name_plural = 'creaciones'
+
+    def __str__(self):
+        return self.name
+
+
+class TaggedItem(models.Model):
+    """Una etiqueta puesta en un producto (ramo, flor o creación), con un valor
+    opcional: «Tamaño» → «30 cm». Sin valor funciona como etiqueta suelta."""
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name='items')
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveIntegerField()
+    product = GenericForeignKey('content_type', 'object_id')
+    value = models.CharField('valor', max_length=60, blank=True)
+
+    class Meta:
+        ordering = ['tag__order', 'tag__name']
+        constraints = [
+            models.UniqueConstraint(fields=['tag', 'content_type', 'object_id'], name='unique_tag_per_product'),
+        ]
+        indexes = [models.Index(fields=['content_type', 'object_id'])]
+
+    def __str__(self):
+        return f'{self.tag.name}: {self.value}' if self.value else self.tag.name

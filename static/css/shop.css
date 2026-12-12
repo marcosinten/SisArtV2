@@ -1,0 +1,115 @@
+/* Tienda · una sola pantalla con todo lo que vende Sisart */
+
+.shop {
+  width: 100%; max-width: var(--max-w);
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) var(--gutter) clamp(48px, 8vw, 96px);
+}
+body.authenticated .shop { padding-inline: clamp(16px, 3vw, 40px); }
+
+.shop-head { margin-bottom: 24px; }
+.shop-title { margin: 0; font-family: var(--serif); font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 500; line-height: 1.05; color: var(--text); }
+.shop-sub { margin: 10px 0 0; max-width: 56ch; color: var(--muted); font-size: 1.02rem; line-height: 1.55; }
+
+/* ── Filtros ── */
+.shop-filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.shop-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag-chip--filter { cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.tag-chip--filter:active { transform: scale(.96); }
+.tag-chip--filter:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.tag-chip--soft { min-height: 36px; padding: 6px 12px; font-size: .8rem; background: transparent; }
+.shop-count { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+
+/* ── Tarjetas ── */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 22px; }
+.shop-card {
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: #fff; color: inherit; text-align: left; font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), border-color var(--t-base) var(--ease);
+}
+.shop-card[hidden] { display: none; }
+.shop-card:active { transform: scale(.985); transition-duration: 80ms; }
+.shop-card:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+
+.shop-card-media {
+  position: relative; display: block;
+  aspect-ratio: 4 / 5; overflow: hidden;
+  background: linear-gradient(180deg, var(--rose-lt), var(--surface));
+}
+.shop-card-media img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .7s var(--ease); }
+.shop-card-media.is-cutout img { object-fit: contain; padding: 12%; }
+.shop-card-badge {
+  position: absolute; top: 12px; left: 12px; z-index: 2;
+  padding: 5px 11px; border-radius: var(--r-pill);
+  background: var(--rose); color: #fff; font-size: .75rem; font-weight: 700;
+}
+/* El «+» de la esquina: en la ficha se convierte en la X de cerrar */
+.shop-card-plus {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255, 255, 255, .92); color: var(--rose);
+  box-shadow: 0 6px 16px -8px rgba(110, 50, 56, .45);
+  transition: transform var(--t-base) var(--ease), background-color var(--t-base) var(--ease), color var(--t-base) var(--ease);
+}
+.shop-card-plus svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.shop-card-body { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 18px; flex: 1; }
+.shop-card-label { color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.shop-card-name { font-family: var(--serif); font-size: 1.15rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.shop-card-price { margin-top: 2px; font-weight: 700; color: var(--rose-dk); }
+.shop-card-price s { margin-left: 4px; color: var(--muted); font-weight: 500; font-size: .85rem; }
+.shop-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* Escritorio: la tarjeta responde al puntero */
+@media (hover: hover) and (pointer: fine) {
+  .shop-card:hover { transform: translateY(-2px); border-color: var(--blush); box-shadow: var(--shadow-md); }
+  .shop-card:hover .shop-card-media img { transform: scale(1.03); }
+  .shop-card:hover .shop-card-plus { transform: rotate(90deg); background: var(--rose); color: #fff; }
+}
+
+/* ── Vacío ── */
+.shop-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 20px; text-align: center; border: 1px dashed var(--blush); border-radius: var(--r-lg); background: #fff; }
+.shop-empty[hidden] { display: none; }
+.shop-empty .tg-icon { width: 44px; height: 44px; color: var(--rose); }
+.shop-empty h2 { margin: 4px 0 0; font-family: var(--serif); font-size: 1.35rem; font-weight: 500; }
+.shop-empty p { margin: 0 0 10px; color: var(--muted); }
+.shop-empty-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ── Móvil ── */
+@media (max-width: 760px) {
+  .shop { padding-top: 22px; }
+  body.authenticated .shop { padding: 18px 12px 48px; }
+  .shop-head { margin-bottom: 16px; }
+  .shop-sub { font-size: .95rem; }
+  /* Los filtros se deslizan de lado en una sola fila: no empujan los productos */
+  .shop-filters { gap: 8px; margin-bottom: 16px; }
+  .shop-chips {
+    flex-wrap: nowrap; overflow-x: auto;
+    margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter) 4px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    scroll-padding-inline: var(--gutter);
+  }
+  body.authenticated .shop-chips { margin-inline: -12px; padding-inline: 12px; }
+  .shop-chips::-webkit-scrollbar { display: none; }
+  .shop-chips .tag-chip { flex: 0 0 auto; }
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .shop-card { border-radius: 18px; }
+  .shop-card-plus { width: 34px; height: 34px; right: 8px; bottom: 8px; }
+  .shop-card-plus svg { width: 18px; height: 18px; }
+  .shop-card-badge { top: 8px; left: 8px; padding: 4px 9px; font-size: .7rem; }
+  .shop-card-body { padding: 10px 12px 14px; gap: 2px; }
+  .shop-card-label { font-size: .64rem; letter-spacing: .08em; }
+  .shop-card-name { font-size: 1rem; }
+  .shop-card-price { font-size: .95rem; }
+  .shop-card-tags { display: none; }
+}
+@media (max-width: 340px) {
+  .shop-grid { gap: 8px; }
+  .shop-card-name { font-size: .92rem; }
+}

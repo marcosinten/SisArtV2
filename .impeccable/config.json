@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "templates/partials/product_sheet.html"
+        ],
+        "createdAt": "2026-12-12T09:37:47.969Z",
+        "reason": "Claude: the img sits inside a hidden dialog template; product-sheet.js sets its src before the dialog is shown"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "apps/catalog/templates/catalog/creations/form.html"
+        ],
+        "createdAt": "2026-12-12T10:30:00.000Z",
+        "reason": "Claude: photo preview is hidden until the seller picks a file; shop-admin.js sets its src then"
+      }
+    ]
+  }
+}

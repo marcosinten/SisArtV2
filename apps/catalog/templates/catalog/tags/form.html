@@ -1,0 +1,51 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static sisart_tags %}
+
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} {{ noun }} — Sisart{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop-admin.css' %}?v={{ ASSET_V }}">{% endblock %}
+
+{% block dash_content %}
+<div class="sa-page sa-page--narrow">
+  <a class="sa-back" href="{% url 'catalog:tag_hub' %}"><i data-lucide="chevron-left"></i> Etiquetas y tipos</a>
+  <header class="sa-head">
+    <h1 class="sa-title">{% if object %}Editar {{ noun }}{% elif noun == 'etiqueta' %}Nueva etiqueta{% else %}Nuevo tipo de creación{% endif %}</h1>
+  </header>
+
+  <form method="post" class="sa-panel sa-form" novalidate>
+    {% csrf_token %}
+    <div class="sa-field">
+      <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+      {{ form.name }}
+      {% for e in form.name.errors %}<p class="sa-error" role="alert">{{ e }}</p>{% endfor %}
+    </div>
+
+    <fieldset class="sa-field">
+      <legend>{{ form.icon.label }}</legend>
+      <div class="sa-icon-grid" role="radiogroup">
+        {% for key, label in form.icon_list %}
+        <label class="sa-icon-option">
+          <input type="radio" name="{{ form.icon.html_name }}" value="{{ key }}" {% if form.icon.value == key %}checked{% endif %} data-icon-label="{{ label }}">
+          <span class="sa-icon-tile">{% tag_icon key %}<span>{{ label }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+      {% for e in form.icon.errors %}<p class="sa-error" role="alert">{{ e }}</p>{% endfor %}
+    </fieldset>
+
+    <div class="sa-preview" aria-live="polite">
+      <span class="sa-preview-label">Así se verá</span>
+      <span class="tag-chip" data-preview-chip>
+        <svg class="tg-icon" aria-hidden="true"><use data-preview-use href="{% static 'img/tag-icons.svg' %}#tg-{{ form.icon.value|default:'lazo' }}"></use></svg>
+        <span data-preview-name>{{ form.name.value|default:"Nombre" }}</span>
+      </span>
+    </div>
+
+    <div class="sa-actions">
+      <button type="submit" class="sis-btn sis-btn--primary sis-btn--lg"><i data-lucide="check"></i> Guardar</button>
+      <a class="sis-btn sis-btn--light sis-btn--lg" href="{% url 'catalog:tag_hub' %}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block dash_external_js %}<script src="{% static 'js/shop-admin.js' %}?v={{ ASSET_V }}" defer></script>{% endblock %}

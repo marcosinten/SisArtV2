@@ -1,0 +1,21 @@
+{% load sisart_tags %}
+{# Selector de etiquetas para cualquier producto. Requiere tag_rows en el contexto. #}
+<fieldset class="tag-picker">
+  <legend class="tag-picker-title">Etiquetas</legend>
+  <p class="tag-picker-help">Marca las que describen este producto. El valor es opcional: por ejemplo «Tamaño: 30 cm».
+    <a class="sis-link" href="{% url 'catalog:tag_hub' %}">Gestionar etiquetas</a></p>
+  <div class="tag-picker-list">
+    {% for row in tag_rows %}
+    <div class="tag-picker-row{% if row.checked %} is-on{% endif %}" data-tag-row>
+      <label class="tag-picker-toggle">
+        <input type="checkbox" name="tag_{{ row.tag.id }}" value="1" {% if row.checked %}checked{% endif %}>
+        <span class="tag-chip tag-chip--toggle">{% tag_icon row.tag.icon %}<span>{{ row.tag.name }}</span></span>
+      </label>
+      <input class="tag-picker-value" type="text" name="tagval_{{ row.tag.id }}" value="{{ row.value }}" maxlength="60"
+             placeholder="Valor (opcional)" aria-label="Valor de {{ row.tag.name }}" {% if not row.checked %}hidden{% endif %}>
+    </div>
+    {% empty %}
+    <p class="tag-picker-help">Aún no hay etiquetas. <a class="sis-link" href="{% url 'catalog:tag_create' %}">Crea la primera</a>.</p>
+    {% endfor %}
+  </div>
+</fieldset>

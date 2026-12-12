@@ -91,7 +91,7 @@
     }
 
     .btn-back {
-        display: block;
+        display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px;
         text-align: center;
         margin-top: 25px;
         color: var(--muted);

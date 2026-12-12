@@ -17,6 +17,8 @@ def get_menu_for_user(user):
             {'name': 'Gestión de Pedidos', 'url': reverse('orders:management_list'), 'icon': 'shopping-bag'},
             {'name': 'Inventario Flores', 'url': reverse('catalog:flower_list'), 'icon': 'flower-2'},
             {'name': 'Ramos Catálogo', 'url': reverse('catalog:predesigned_list'), 'icon': 'image'},
+            {'name': 'Creaciones', 'url': reverse('catalog:creation_list'), 'icon': 'scissors'},
+            {'name': 'Etiquetas', 'url': reverse('catalog:tag_hub'), 'icon': 'tag'},
             {'name': 'Envolturas', 'url': reverse('catalog:wrapper_list'), 'icon': 'gift'},
             {'name': 'Otros Servicios', 'url': reverse('catalog:service_list'), 'icon': 'settings'},
             {'name': 'Portafolio', 'url': reverse('catalog:portfolio_list'), 'icon': 'camera'},
@@ -26,6 +28,7 @@ def get_menu_for_user(user):
     
     # Default is Customer
     return [
+        {'name': 'Tienda', 'url': reverse('shop'), 'icon': 'storefront'},
         {'name': 'Ver Catálogo', 'url': reverse('dahsboard:client_catalog'), 'icon': 'grid'},
         {'name': 'Resumen', 'url': reverse('dahsboard:client_dashboard'), 'icon': 'layout-dashboard'},
         {'name': 'Mis Pedidos', 'url': reverse('orders:history'), 'icon': 'history'},

@@ -106,42 +106,6 @@
 .js.is-loaded .h-flower { animation: flowerIn .95s var(--ease-spring) both; animation-delay: calc(var(--d) * 110ms + 520ms); }
 
 /* ═══ DETALLE DE PRODUCTO ═══ */
-#pdSection { display: none; padding: clamp(32px, 6vw, 72px) 0; background: #fff; border-bottom: 1px solid var(--line); }
-#pdSection.visible { display: block; animation: heroFade .5s var(--ease) both; }
-.pd-shell { max-width: var(--max-w); margin: 0 auto; padding: 0 var(--gutter); }
-.pd-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: .88rem; color: var(--muted); margin-bottom: 24px; }
-.pd-breadcrumb-link { background: none; border: 0; padding: 6px 0; color: var(--rose); font-weight: 600; cursor: pointer; }
-#pdBreadcrumbLabel { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
-.pd-layout { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 64px); align-items: start; }
-.pd-img-box {
-  aspect-ratio: 1; border-radius: var(--r-lg); overflow: hidden;
-  background: var(--surface); display: grid; place-items: center;
-}
-.pd-img-box img { width: 100%; height: 100%; object-fit: contain; }
-.pd-img-placeholder { color: var(--rose); }
-.pd-img-placeholder .sis-icon { width: 72px; height: 72px; }
-.pd-info { display: flex; flex-direction: column; gap: 14px; }
-.pd-info-name { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.1; overflow-wrap: anywhere; }
-.pd-info-price { font-size: 1.6rem; font-weight: 700; color: var(--rose); font-variant-numeric: tabular-nums; }
-.pd-info-desc { color: var(--muted); line-height: 1.7; }
-.pd-info-stock { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--leaf); }
-.pd-qty-row { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
-.pd-qty-label { font-weight: 600; font-size: .92rem; }
-.pd-qty { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: var(--r-pill); background: #fff; }
-.pd-qty-btn {
-  width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer;
-  color: var(--text); border-radius: var(--r-pill); transition: transform var(--t-fast) var(--ease), background-color var(--t-base) var(--ease);
-}
-.pd-qty-btn:active { transform: scale(.9); }
-@media (hover: hover) { .pd-qty-btn:hover { background: var(--rose-lt); color: var(--rose); } }
-.pd-qty-num { min-width: 32px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.pd-buy-btn { align-self: flex-start; margin-top: 8px; }
-.pd-flow-panel { display: grid; gap: 10px; padding: 20px; border-radius: var(--radius); background: var(--cream); border: 1px solid var(--line); animation: heroFade .35s var(--ease) both; }
-.pd-flow-panel[hidden] { display: none; }
-.pd-flow-title { font-weight: 600; }
-.pd-flow-cancel { background: none; border: 0; color: var(--muted); padding: 10px; cursor: pointer; font-weight: 600; }
-.pd-back-btn { align-self: flex-start; background-color: transparent; border: 0; cursor: pointer; padding: 8px 0; margin-top: 6px; }
-body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px); }
 
 /* ═══ TARJETAS DE PRODUCTO ═══ */
 .card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
@@ -161,6 +125,22 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
   transition: transform .7s var(--ease);
 }
 .product-card--flower .card-img img { object-fit: contain; padding: 12%; }
+/* El «+» de la esquina: en la ficha se convierte en la X de cerrar */
+.card-plus {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255, 255, 255, .92); color: var(--rose);
+  box-shadow: 0 6px 16px -8px rgba(110, 50, 56, .45);
+  transition: transform var(--t-base) var(--ease), background-color var(--t-base) var(--ease), color var(--t-base) var(--ease);
+}
+.card-plus svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover .card-plus { transform: rotate(90deg); background: var(--rose); color: #fff; }
+}
+@media (max-width: 560px) {
+  .card-plus { width: 34px; height: 34px; right: 8px; bottom: 8px; }
+  .card-plus svg { width: 18px; height: 18px; }
+}
 .card-img-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--rose); }
 .card-img-empty .sis-icon { width: 56px; height: 56px; opacity: .6; }
 .discount-badge {
@@ -173,15 +153,11 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
 .card-name { font-family: var(--serif); font-size: 1.2rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 .card-price { font-weight: 700; color: var(--rose); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .price-old { color: var(--muted); font-weight: 500; text-decoration: line-through; margin-right: 6px; font-size: .9em; }
-.card-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .88rem; font-weight: 600; color: var(--text); }
-.card-cta .sis-arrow { transition: transform var(--t-base) var(--ease); }
 
 @media (hover: hover) and (pointer: fine) {
   .product-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--blush); }
   .product-card:hover .card-img img { transform: scale(1.03); }
-  .product-card:hover .card-cta { color: var(--rose); }
-  .product-card:hover .card-cta .sis-arrow { transform: translateX(3px); }
-}
+  .product-card:hover   .product-card:hover }
 
 /* Pestañas */
 .tabs-wrap { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: #fff; border: 1px solid var(--line); }
@@ -293,10 +269,10 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
 .service-content { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .service-title { font-family: var(--serif); font-size: 1.2rem; font-weight: 500; }
 .service-desc { color: var(--muted); font-size: .92rem; line-height: 1.5; }
-.service-go { width: 20px; height: 20px; color: var(--muted); transition: transform var(--t-base) var(--ease), color var(--t-base) var(--ease); }
+.service-go { position: static; flex: 0 0 auto; width: 36px; height: 36px; box-shadow: none; background: var(--rose-lt); }
 @media (hover: hover) and (pointer: fine) {
   .service-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--blush); }
-  .service-card:hover .service-go { transform: translateX(3px); color: var(--rose); }
+  .service-card:hover .service-go { transform: rotate(90deg); background: var(--rose); color: #fff; }
 }
 
 /* ═══ HISTORIA: frase que se entinta al pasar ═══ */
@@ -341,22 +317,6 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
 .sis-modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .sis-modal-actions .sis-btn { flex: 1 1 180px; }
 
-.gc-sub { color: var(--muted); margin: 8px 0 18px; }
-.gc-product-bar { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--cream); margin-bottom: 18px; }
-.gc-product-name { font-weight: 600; overflow-wrap: anywhere; }
-.gc-product-price { font-weight: 700; color: var(--rose); white-space: nowrap; }
-.gc-field { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; margin-bottom: 18px; }
-.gc-input {
-  min-height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: var(--r-sm);
-  background: #fff; font-size: 16px; font-weight: 400;
-  transition: border-color var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease);
-}
-.gc-input:focus { border-color: var(--rose); box-shadow: 0 0 0 4px rgba(169, 84, 92, .12); outline: none; }
-.gc-input[aria-invalid="true"] { border-color: #B3261E; }
-.gc-error { color: #B3261E; font-weight: 500; font-size: .85rem; }
-.gc-btn-wa { width: 100%; background: #1F8F4E !important; border-color: #1F8F4E !important; box-shadow: none; }
-@media (hover: hover) and (pointer: fine) { .gc-btn-wa:hover { background: #18773F !important; border-color: #18773F !important; } }
-.gc-account { margin-top: 16px; text-align: center; font-size: .88rem; color: var(--muted); }
 
 /* ═══ RESPONSIVE ═══ */
 @media (max-width: 1100px) {
@@ -379,7 +339,6 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
   .step-visual { grid-row: span 3; height: 120px; margin: 0; padding: 8px 8px 0; }
   .step-num { display: none; }
   .services-grid { grid-template-columns: 1fr; }
-  .pd-layout { grid-template-columns: 1fr; }
   .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .carousel-track { grid-auto-columns: calc((100% - 14px) / 2); gap: 14px; }
   .carousel > .carousel-btn { display: none; }
@@ -402,7 +361,6 @@ body.product-detail-open .section--catalog { padding-top: clamp(48px, 7vw, 88px)
   .step-visual { height: 112px; }
   .step-visual--sizes img { width: calc(40% * var(--s)); }
   .step-visual--wraps img { width: 74%; }
-  .pd-buy-btn { align-self: stretch; }
 }
 
 /* ==========================================================================

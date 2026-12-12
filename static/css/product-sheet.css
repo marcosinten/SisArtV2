@@ -1,0 +1,197 @@
+/* Ficha de producto que se abre desde la tarjeta (tienda y portada).
+   Escritorio: ventana centrada; la foto viaja desde la tarjeta.
+   Móvil (iOS y Android): pantalla completa, barra de compra fija abajo,
+   se cierra con la X, deslizando hacia abajo o con el botón Atrás. */
+
+.psheet {
+  position: fixed; inset: 0; z-index: 1200;
+  display: grid; place-items: center;
+  padding: 24px;
+}
+.psheet[hidden], .psheet [hidden] { display: none !important; }
+
+.psheet-scrim {
+  position: absolute; inset: 0;
+  background: rgba(45, 35, 35, .46);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.low-power .psheet-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(45, 35, 35, .58); }
+
+.psheet-panel {
+  --ps-media-w: min(420px, calc((min(88vh, 740px) - 28px) * .8));
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ps-media-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "media info" "media bar";
+  width: min(980px, 100%);
+  max-height: min(88vh, 740px);
+  outline: none;
+}
+.psheet-surface {
+  position: absolute; inset: 0; z-index: 0;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: var(--shadow-lg);
+  transform-origin: center;
+}
+
+/* Foto: misma proporción que la tarjeta (4:5), para que el viaje no deforme nada */
+.psheet-media {
+  grid-area: media;
+  position: relative; z-index: 1;
+  align-self: start;
+  width: calc(var(--ps-media-w) - 28px);
+  aspect-ratio: 4 / 5;
+  margin: 14px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--rose-lt), var(--surface));
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.psheet-img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.psheet-media.is-cutout .psheet-img { object-fit: contain; padding: 12%; }
+.psheet-media.is-empty .psheet-img { visibility: hidden; }
+.psheet-badge {
+  position: absolute; top: 12px; left: 12px;
+  padding: 5px 11px; border-radius: var(--r-pill);
+  background: var(--rose); color: #fff; font-size: .75rem; font-weight: 700;
+}
+
+/* La X es el «+» de la tarjeta girado */
+.psheet-close {
+  position: absolute; top: 14px; right: 14px; z-index: 3;
+  display: grid; place-items: center;
+  width: 44px; height: 44px;
+  border: 0; border-radius: 50%;
+  background: var(--cream); color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.psheet-close svg {
+  width: 22px; height: 22px; transform: rotate(45deg);
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+}
+.psheet-close:active { transform: scale(.92); }
+@media (hover: hover) and (pointer: fine) { .psheet-close:hover { background: var(--rose-lt); color: var(--rose); } }
+.psheet-close:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+
+.psheet-info {
+  grid-area: info;
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; gap: 14px;
+  min-height: 0;
+  padding: 44px 40px 12px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.psheet-grab { display: none; }
+.psheet-label { margin: 0; color: var(--rose); font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.psheet-name { margin: -6px 0 0; padding-right: 40px; font-family: var(--serif); font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 500; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+.psheet-price { margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 1.35rem; font-weight: 700; color: var(--text); }
+.psheet-price s { color: var(--muted); font-size: .95rem; font-weight: 500; }
+.psheet-desc { margin: 0; color: var(--muted); line-height: 1.6; white-space: pre-line; }
+
+/* Etiquetas con valor: filas con su icono · sin valor: chips */
+.psheet-specs { margin: 0; display: grid; gap: 2px; border-top: 1px solid var(--line); }
+.psheet-spec { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.psheet-spec dt { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: .88rem; font-weight: 600; }
+.psheet-spec dt .tg-icon { width: 22px; height: 22px; color: var(--rose); }
+.psheet-spec dd { margin: 0 0 0 auto; font-weight: 700; text-align: right; }
+.psheet-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.psheet-stock { margin: 0; color: var(--leaf); font-size: .88rem; font-weight: 600; }
+.psheet-stock.is-out { color: #b42318; }
+
+.psheet-order { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.psheet-order[hidden] { display: none; }
+.psheet-qty { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.psheet-qty-label { font-weight: 600; font-size: .9rem; }
+.psheet-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; }
+.psheet-stepper button {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--rose); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.psheet-stepper button:active { transform: scale(.9); }
+.psheet-stepper button:disabled { color: var(--line); cursor: default; }
+.psheet-stepper svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.psheet-stepper output { min-width: 28px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (pointer: fine) { .psheet-stepper button:not(:disabled):hover { background: var(--rose-lt); } }
+.psheet-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .88rem; }
+.psheet-field input {
+  min-height: 48px; padding: 10px 14px;
+  border: 1px solid var(--blush); border-radius: 14px; background: #fff;
+  font: inherit; font-size: 16px; font-weight: 400; color: var(--text);
+  -webkit-appearance: none; appearance: none;
+}
+.psheet-field input:focus { outline: none; border-color: var(--rose); box-shadow: 0 0 0 3px rgba(169, 84, 92, .15); }
+.psheet-field input[aria-invalid="true"] { border-color: #b42318; }
+.psheet-error { margin: 0; color: #b42318; font-size: .82rem; font-weight: 500; }
+.psheet-note { margin: 0; color: var(--muted); font-size: .84rem; }
+
+.psheet-bar {
+  grid-area: bar;
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 40px 28px 26px;
+}
+.psheet-bar-price { display: none; }
+.psheet-cta { flex: 1; }
+.psheet-cta[hidden] { display: none; }
+
+/* Bloqueo del fondo sin saltos (también en iOS) */
+html.psheet-lock, html.psheet-lock body { overflow: hidden; }
+html.psheet-lock body { position: fixed; left: 0; right: 0; width: 100%; }
+
+/* ── Móvil: pantalla completa ── */
+@media (max-width: 760px) {
+  .psheet { padding: 0; place-items: stretch; }
+  .psheet-panel {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    width: 100%; height: 100vh; height: 100dvh; max-height: none;
+    overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .psheet-panel::-webkit-scrollbar { display: none; }
+  .psheet-surface { position: fixed; border-radius: 0; background: var(--cream); box-shadow: none; }
+  .psheet-media {
+    width: min(100%, calc(62vh * .8));
+    width: min(100%, calc(62dvh * .8));
+    margin: 0 auto;
+    border-radius: 0 0 28px 28px;
+  }
+  .psheet-close {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top)); right: 12px;
+    background: rgba(255, 255, 255, .88);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px -6px rgba(45, 35, 35, .35);
+  }
+  .psheet-grab {
+    display: block;
+    position: absolute; top: 8px; left: 50%; z-index: 2;
+    width: 40px; height: 5px; margin-left: -20px;
+    border-radius: 99px; background: rgba(45, 35, 35, .16);
+  }
+  .psheet-media { flex: 0 0 auto; }
+  .psheet-info { flex: 1 0 auto; padding: 20px 20px 24px; gap: 12px; overflow: visible; }
+  .psheet-name { padding-right: 0; font-size: 1.65rem; }
+  .psheet-price { display: none; } /* el precio va en la barra de abajo */
+  .psheet-bar {
+    position: sticky; bottom: 0;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: rgba(251, 247, 244, .94);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  .psheet-bar-price { display: flex; flex-direction: column; font-size: 1.2rem; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .psheet-bar-price s { color: var(--muted); font-size: .8rem; font-weight: 500; }
+  .psheet-cta { min-height: 52px; padding-inline: 16px; font-size: .95rem; }
+}

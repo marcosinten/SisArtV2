@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import tag_views, views
 
 app_name = 'catalog'
 
@@ -31,6 +31,19 @@ urlpatterns = [
     path('wrappers/add/', views.WrapperCreateView.as_view(), name='wrapper_create'),
     path('wrappers/<int:pk>/edit/', views.WrapperUpdateView.as_view(), name='wrapper_update'),
     path('wrappers/<int:pk>/delete/', views.WrapperDeleteView.as_view(), name='wrapper_delete'),
+    # Tienda: etiquetas, tipos de creación y creaciones
+    path('etiquetas/', tag_views.TagHubView.as_view(), name='tag_hub'),
+    path('etiquetas/nueva/', tag_views.TagCreateView.as_view(), name='tag_create'),
+    path('etiquetas/<int:pk>/editar/', tag_views.TagUpdateView.as_view(), name='tag_update'),
+    path('etiquetas/<int:pk>/eliminar/', tag_views.TagDeleteView.as_view(), name='tag_delete'),
+    path('tipos/nuevo/', tag_views.CreationTypeCreateView.as_view(), name='kind_create'),
+    path('tipos/<int:pk>/editar/', tag_views.CreationTypeUpdateView.as_view(), name='kind_update'),
+    path('tipos/<int:pk>/eliminar/', tag_views.CreationTypeDeleteView.as_view(), name='kind_delete'),
+    path('creaciones/', tag_views.CreationListView.as_view(), name='creation_list'),
+    path('creaciones/nueva/', tag_views.CreationCreateView.as_view(), name='creation_create'),
+    path('creaciones/<int:pk>/editar/', tag_views.CreationUpdateView.as_view(), name='creation_update'),
+    path('creaciones/<int:pk>/eliminar/', tag_views.CreationDeleteView.as_view(), name='creation_delete'),
+
     path('portfolio/', views.PortfolioItemListView.as_view(), name='portfolio_list'),
     path('portfolio/add/', views.PortfolioItemCreateView.as_view(), name='portfolio_create'),
     path('portfolio/<int:pk>/edit/', views.PortfolioItemUpdateView.as_view(), name='portfolio_update'),
