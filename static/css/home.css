@@ -247,9 +247,18 @@
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px;
 }
 .portfolio-track::-webkit-scrollbar { display: none; }
-.portfolio-card { margin: 0; scroll-snap-align: start; aspect-ratio: 4 / 5; border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
-.portfolio-card img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--ease); }
-@media (hover: hover) { .portfolio-card:hover img { transform: scale(1.03); } }
+.portfolio-card {
+  display: block; margin: 0; padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: left;
+  scroll-snap-align: start; aspect-ratio: 4 / 5; border-radius: var(--r-lg); overflow: hidden; background: var(--surface);
+  -webkit-tap-highlight-color: transparent;
+}
+.portfolio-media { position: relative; display: block; width: 100%; height: 100%; }
+.portfolio-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .7s var(--ease); }
+.portfolio-card:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .portfolio-card:hover img { transform: scale(1.03); }
+  .portfolio-card:hover .card-plus { transform: rotate(90deg); background: var(--rose); color: #fff; }
+}
 
 /* ═══ SERVICIOS ═══ */
 .services-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }

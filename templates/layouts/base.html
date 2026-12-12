@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="{% static 'css/styles.css' %}?v={{ ASSET_V }}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}?v={{ ASSET_V }}">
     <link rel="stylesheet" href="{% static 'css/sisart.css' %}?v={{ ASSET_V }}">
+    <link rel="stylesheet" href="{% static 'css/sis-confirm.css' %}?v={{ ASSET_V }}">
 
     <!-- Modo ligero: equipos con poca memoria, pocos núcleos o ahorro de datos
          reciben menos partículas y sin desenfoques (ver sisart.css / home.css) -->
@@ -70,6 +71,7 @@
     {% block extra_js %}{% endblock %}
 
     <script src="{% static 'js/base.js' %}?v={{ ASSET_V }}"></script>
+    <script src="{% static 'js/sis-confirm.js' %}?v={{ ASSET_V }}" defer></script>
     {% if user.is_authenticated %}<script src="{% static 'js/card-deck.js' %}?v={{ ASSET_V }}" defer></script>{% endif %}
 
 </body>

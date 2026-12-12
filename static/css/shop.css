@@ -106,3 +106,6 @@ body.authenticated .shop { padding-inline: clamp(16px, 3vw, 40px); }
   .shop-grid { gap: 8px; }
   .shop-card-name { font-size: .92rem; }
 }
+
+/* Encargos: sin precio fijo */
+.shop-card-ask { color: var(--muted); font-weight: 600; font-size: .86rem; }

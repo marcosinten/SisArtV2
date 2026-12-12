@@ -30,7 +30,7 @@
           <span class="sa-row-meta">{{ kind.uses }} creaci{{ kind.uses|pluralize:"ón,ones" }}</span>
         </span>
         <a class="sa-icon-btn" href="{% url 'catalog:kind_update' kind.pk %}" aria-label="Editar {{ kind.name }}"><i data-lucide="edit-2"></i></a>
-        <form method="post" action="{% url 'catalog:kind_delete' kind.pk %}" data-confirm="¿Eliminar el tipo «{{ kind.name }}»?">
+        <form method="post" action="{% url 'catalog:kind_delete' kind.pk %}" data-confirm-title="¿Eliminar el tipo «{{ kind.name }}»?" data-confirm="Solo se puede si no tiene creaciones. No se puede deshacer." data-confirm-ok="Eliminar">
           {% csrf_token %}
           <button class="sa-icon-btn sa-icon-btn--danger" type="submit" aria-label="Eliminar {{ kind.name }}"><i data-lucide="trash-2"></i></button>
         </form>
@@ -58,7 +58,7 @@
           <span class="sa-row-meta">{{ tag.uses }} producto{{ tag.uses|pluralize }}</span>
         </span>
         <a class="sa-icon-btn" href="{% url 'catalog:tag_update' tag.pk %}" aria-label="Editar {{ tag.name }}"><i data-lucide="edit-2"></i></a>
-        <form method="post" action="{% url 'catalog:tag_delete' tag.pk %}" data-confirm="¿Eliminar la etiqueta «{{ tag.name }}»? Se quitará de {{ tag.uses }} producto{{ tag.uses|pluralize }}.">
+        <form method="post" action="{% url 'catalog:tag_delete' tag.pk %}" data-confirm-title="¿Eliminar la etiqueta «{{ tag.name }}»?" data-confirm="Se quitará de {{ tag.uses }} producto{{ tag.uses|pluralize }}." data-confirm-ok="Eliminar">
           {% csrf_token %}
           <button class="sa-icon-btn sa-icon-btn--danger" type="submit" aria-label="Eliminar {{ tag.name }}"><i data-lucide="trash-2"></i></button>
         </form>

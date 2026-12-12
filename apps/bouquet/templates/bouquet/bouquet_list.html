@@ -10,7 +10,7 @@
 {% block dash_content %}
 <header class="designs-head">
     <h1>Diseños de clientes</h1>
-    <p>Los ramos que tus clientes armaron en el diseñador. Marca cuáles ya entregaste y elimina los que no necesites.</p>
+    <p>Los ramos que tus clientes armaron en el diseñador. Marca cuáles ya entregaste y elimina los que ya no necesites.</p>
 </header>
 
 <form method="GET" class="designs-search" role="search">
@@ -50,6 +50,8 @@
 
 {% if bouquets %}
 <form id="bulkForm" method="post" action="{% url 'bouquet:bouquet_bulk_delete' %}" class="designs-bulk" data-bulk
+      data-confirm-tone="danger" data-confirm-ok="Eliminar" data-confirm-title="¿Eliminar los ramos elegidos?"
+      data-confirm="Se borran con sus pedidos y fotos. No se puede deshacer."
       data-total="{{ total_matching }}" data-page-size="{{ bouquets|length }}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -109,7 +111,9 @@
             <div class="design-actions">
                 {% if order and order.status != 'delivered' and order.status != 'cancelled' %}
                 <form method="post" action="{% url 'orders:update_status' order.pk %}"
-                      onsubmit="return confirm('¿Ya entregaste el ramo #{{ bouquet.id }}{% if order.guest_name %} a {{ order.guest_name|escapejs }}{% endif %}?');">
+                      data-confirm-tone="success" data-confirm-title="¿Ya entregaste este ramo?"
+                      data-confirm="El ramo #{{ bouquet.id }}{% if order.guest_name %} de {{ order.guest_name }}{% elif bouquet.user %} de {{ bouquet.user.get_full_name|default:bouquet.user.username }}{% endif %} pasará a «Entregado»."
+                      data-confirm-ok="Sí, ya lo entregué" data-confirm-cancel="Todavía no">
                     {% csrf_token %}
                     <input type="hidden" name="status" value="delivered">
                     <button type="submit" class="design-deliver"><i data-lucide="check-circle" aria-hidden="true"></i> Marcar entregado</button>
@@ -117,22 +121,21 @@
                 {% endif %}
                 <div class="design-tools">
                     <a href="{% url 'bouquet:bouquet_detail' bouquet.pk %}" class="design-btn">Ver</a>
-                    {% if order.bouquet_image %}
-                    <form method="post" action="{% url 'bouquet:bouquet_photo_delete' bouquet.pk %}" onsubmit="return confirm('¿Quitar la foto del ramo #{{ bouquet.id }}? Se borra del sistema. El pedido se conserva.');">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <button type="submit" class="design-btn">Quitar foto</button>
-                    </form>
-                    {% endif %}
                     {% if order and order.status != 'delivered' and order.status != 'cancelled' %}
-                    <form method="post" action="{% url 'orders:update_status' order.pk %}" onsubmit="return confirm('¿Cancelar el pedido del ramo #{{ bouquet.id }}?');">
+                    <form method="post" action="{% url 'orders:update_status' order.pk %}"
+                          data-confirm-tone="warning" data-confirm-title="¿Cancelar este pedido?"
+                          data-confirm="El ramo #{{ bouquet.id }}{% if order.guest_name %} de {{ order.guest_name }}{% elif bouquet.user %} de {{ bouquet.user.get_full_name|default:bouquet.user.username }}{% endif %} pasará a «Cancelado». Si ya lo habías confirmado, sus flores vuelven al inventario."
+                          data-confirm-ok="Cancelar pedido" data-confirm-cancel="Volver">
                         {% csrf_token %}
                         <input type="hidden" name="status" value="cancelled">
                         <button type="submit" class="design-btn">Cancelar</button>
                     </form>
                     {% endif %}
                     {% if not order or order.status in deletable_states %}
-                    <form method="post" action="{% url 'bouquet:bouquet_delete' bouquet.pk %}" onsubmit="return confirm('¿Eliminar el ramo #{{ bouquet.id }}{% if order %} y su pedido{% endif %}? No se puede deshacer.');">
+                    <form method="post" action="{% url 'bouquet:bouquet_delete' bouquet.pk %}"
+                          data-confirm-tone="danger" data-confirm-title="¿Eliminar el ramo #{{ bouquet.id }}?"
+                          data-confirm="Se borra{% if order %} junto con su pedido{% endif %} y su foto. No se puede deshacer."
+                          data-confirm-ok="Eliminar">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                         <button type="submit" class="design-btn design-btn--danger" aria-label="Eliminar el ramo #{{ bouquet.id }}">Eliminar</button>

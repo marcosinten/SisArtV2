@@ -8,7 +8,7 @@ from django.views.generic import TemplateView
 
 from apps.discounts.services import get_discounted_price_info
 
-from .models import Creation, CreationType, Flower, PreDesignedBouquet, Promotion, Tag
+from .models import Creation, CreationType, Flower, PortfolioItem, PreDesignedBouquet, Promotion, Tag
 from .tagging import tags_payload
 
 
@@ -39,6 +39,23 @@ def product_entry(obj, *, kind, group, label, order_type, desc='', stock=None, c
     }
 
 
+def encargo_entry(item):
+    """Manualidad del portafolio: no tiene precio fijo, se consulta por WhatsApp."""
+    return {
+        'key': f'encargo-{item.pk}', 'id': item.pk, 'kind': 'encargo', 'group': 'encargos',
+        'label': 'Por encargo', 'order_type': '', 'cta': 'ask',
+        'name': 'Creación con limpiapipas',
+        'ref': item.title or f'#{item.pk}',   # el título del portafolio es interno: solo va en el WhatsApp
+        'desc': 'La hacemos por encargo, a tu gusto. Escríbenos por WhatsApp y te contamos el precio y cuándo estaría lista.',
+        'price': '', 'old_price': '', 'discount': '',
+        'image': item.image.url if item.image else '', 'stock': None, 'tags': [],
+    }
+
+
+def encargo_products():
+    return [encargo_entry(i) for i in PortfolioItem.objects.filter(is_active=True) if i.image]
+
+
 def shop_products():
     products = []
     for b in PreDesignedBouquet.objects.filter(is_active=True).select_related('size').prefetch_related('tags__tag').order_by('-id'):
@@ -55,6 +72,7 @@ def shop_products():
         products.append(product_entry(
             f, kind='flor', group='flores', label=f'Flor {f.get_tier_display().lower()}', order_type='flower',
             desc='Hecha a mano con limpiapipas. Úsala en tu ramo desde el diseñador.', cta='design'))
+    products += encargo_products()
     return products
 
 
@@ -69,7 +87,8 @@ class ShopView(TemplateView):
         groups = [{'slug': 'ramos', 'name': 'Ramos', 'icon': 'ramo'}]
         groups += [{'slug': k.slug, 'name': k.name, 'icon': k.icon} for k in CreationType.objects.all()]
         groups += [{'slug': 'ofertas', 'name': 'Ofertas', 'icon': 'etiqueta'},
-                   {'slug': 'flores', 'name': 'Flores', 'icon': 'flor'}]
+                   {'slug': 'flores', 'name': 'Flores', 'icon': 'flor'},
+                   {'slug': 'encargos', 'name': 'Por encargo', 'icon': 'brillo'}]
         context['groups'] = [g for g in groups if g['slug'] in present]
 
         used = {t['slug'] for p in products for t in p['tags']}

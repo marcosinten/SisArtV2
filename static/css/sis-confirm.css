@@ -1,0 +1,58 @@
+/* Sisart · ventana de confirmación (ver static/js/sis-confirm.js) */
+html.sconfirm-lock, html.sconfirm-lock body { overflow: hidden; }
+
+.sconfirm { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 20px; }
+.sconfirm-scrim {
+  position: absolute; inset: 0; background: rgba(43, 28, 31, .42);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.sconfirm-box {
+  position: relative; width: min(100%, 400px); padding: 28px 26px 22px;
+  background: #fff; border-radius: 24px; text-align: center;
+  box-shadow: 0 30px 70px -28px rgba(60, 25, 30, .55), 0 0 0 1px rgba(169, 84, 92, .08);
+  font-family: var(--sans); color: var(--text);
+}
+.sconfirm-icon {
+  display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 14px;
+  border-radius: 50%; background: var(--sc-soft); color: var(--sc-strong);
+}
+.sconfirm-icon .sis-icon, .sconfirm-icon svg { width: 28px; height: 28px; }
+.sconfirm-title { margin: 0 0 8px; font-family: var(--serif); font-weight: 500; font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
+.sconfirm-msg { margin: 0 auto; max-width: 34ch; color: var(--muted); font-size: .95rem; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
+
+.sconfirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.sconfirm-btn {
+  min-height: 48px; padding: 0 16px; border-radius: 14px; border: 0;
+  font: 600 .95rem var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--t-fast, 160ms) ease, transform var(--t-fast, 160ms) ease;
+}
+.sconfirm-btn:active { transform: scale(.97); }
+.sconfirm-btn:focus-visible { outline: 3px solid var(--sc-strong); outline-offset: 2px; }
+.sconfirm-btn--cancel { background: #F4EEEF; color: var(--text); }
+.sconfirm-btn--ok { background: var(--sc-strong); color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .sconfirm-btn--cancel:hover { background: #EBE2E4; }
+  .sconfirm-btn--ok:hover { background: var(--sc-hover); }
+}
+
+/* Tonos: el color dice qué va a pasar */
+.sconfirm--danger  { --sc-strong: #B3261E; --sc-hover: #931E18; --sc-soft: #FDECEA; }
+.sconfirm--success { --sc-strong: #2E7D4F; --sc-hover: #256841; --sc-soft: #E6F4EA; }
+.sconfirm--warning { --sc-strong: #A0620A; --sc-hover: #86520A; --sc-soft: #FDF1DC; }
+.sconfirm--neutral { --sc-strong: var(--rose, #A9545C); --sc-hover: var(--rose-dk, #8C424A); --sc-soft: var(--rose-lt, #F6E9EA); }
+
+/* Móvil: hoja inferior a todo el ancho, botones grandes y apilados */
+@media (max-width: 560px) {
+  .sconfirm { place-items: end stretch; padding: 0; }
+  .sconfirm-box {
+    width: 100%; border-radius: 26px 26px 0 0;
+    padding: 12px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .sconfirm-box::before {   /* asa de la hoja */
+    content: ''; display: block; width: 40px; height: 5px; margin: 0 auto 18px;
+    border-radius: 3px; background: rgba(43, 28, 31, .16);
+  }
+  .sconfirm-actions { grid-template-columns: 1fr; gap: 8px; margin-top: 20px; }
+  .sconfirm-btn { min-height: 52px; font-size: 1rem; }
+  .sconfirm-btn--ok { order: -1; }   /* la acción arriba, «Cancelar» abajo, como en iOS y Android */
+}

@@ -301,7 +301,7 @@
     <header class="section-head">
       <div>
         <h2 class="section-title" id="portfolioTitle">Más creaciones con limpiapipas</h2>
-        <p class="section-sub">Manualidades que también hacemos por encargo.</p>
+        <p class="section-sub">Manualidades que hacemos por encargo. Toca una para pedirla por WhatsApp.</p>
       </div>
       <div class="carousel-arrows">
         <button class="carousel-btn" id="prev-portfolio" aria-label="Creaciones anteriores"><i data-lucide="chevron-left"></i></button>
@@ -310,7 +310,12 @@
     </header>
     <div class="portfolio-track" id="track-portfolio" tabindex="0" aria-label="Creaciones con limpiapipas">
       {% for item in portfolio_items %}{% if item.image %}
-      <figure class="portfolio-card"><img src="{{ item.image.url }}" alt="{{ item.title|default:'Manualidad de limpiapipas hecha por Sisart' }}" loading="lazy" decoding="async"></figure>
+      <button type="button" class="portfolio-card" data-product-key="encargo-{{ item.pk }}" aria-haspopup="dialog" aria-label="Ver esta creación y pedirla por WhatsApp">
+        <span class="portfolio-media" data-sheet-media>
+          <img src="{{ item.image.url }}" alt="Manualidad de limpiapipas hecha por Sisart" loading="lazy" decoding="async">
+          <span class="card-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>
+        </span>
+      </button>
       {% endif %}{% endfor %}
     </div>
   </div>

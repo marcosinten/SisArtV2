@@ -42,6 +42,8 @@ class HomeView(TemplateView):
                   for f in context['featured_flowers']]
         sheet += [product_entry(p, kind='oferta', group='ofertas', label=p.label or 'Oferta', order_type='promotion')
                   for p in context['promotions'][:4]]
+        from .shop import encargo_products
+        sheet += encargo_products()
         context['sheet_products'] = sheet
 
         # Ramo del hero con las flores reales del inventario (destacadas primero).

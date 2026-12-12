@@ -61,7 +61,8 @@
   function fill(p) {
     $('label').textContent = p.label;
     $('name').textContent = p.name;
-    $('price').textContent = money(p.price);
+    $('price').textContent = p.price ? money(p.price) : 'Precio a convenir';
+    $('price').classList.toggle('is-ask', !p.price);
     var old = $('old');
     old.textContent = p.old_price ? money(p.old_price) : '';
     old.hidden = !p.old_price;
@@ -104,17 +105,19 @@
     stock.classList.toggle('is-out', out);
 
     var orderable = p.cta === 'order';
+    var ask = p.cta === 'ask';
     form.hidden = !orderable || out;
     var note = $('note');
     if (note) note.hidden = !orderable || out;
-    cta.hidden = !orderable;
+    cta.hidden = !orderable && !ask;
     cta.disabled = out;
-    ctaText.textContent = out ? 'Agotado' : 'Pedir por WhatsApp';
-    designLink.hidden = orderable;
+    ctaText.textContent = out ? 'Agotado' : (ask ? 'Consultar por WhatsApp' : 'Pedir por WhatsApp');
+    designLink.hidden = orderable || ask;
     designLink.href = root.dataset.designer;
 
     var bp = $('bar-price');
-    bp.replaceChildren(document.createTextNode(money(p.price)));
+    bp.replaceChildren(document.createTextNode(p.price ? money(p.price) : 'A convenir'));
+    bp.classList.toggle('is-ask', !p.price);
     if (p.old_price) { var s = document.createElement('s'); s.textContent = money(p.old_price); bp.appendChild(s); }
 
     media.classList.toggle('is-cutout', p.kind === 'flor');
@@ -301,9 +304,19 @@
     last.finished.then(finish, finish);
   }
 
+  /* ── Encargo: sin precio fijo, se consulta directo por WhatsApp ── */
+  function ask(p) {
+    var cfg = window.SISART_CONFIG || {};
+    var pic = p.image && p.image.charAt(0) === '/' ? location.origin + p.image : p.image;
+    var text = 'Hola Sisart, me interesa esta creación por encargo' + (p.ref ? ' (ref. ' + p.ref + ')' : '') + '.' +
+      (pic ? '\n' + pic : '') + '\n¿Me cuentan el precio y cuándo estaría lista?';
+    window.open('https://wa.me/' + cfg.whatsappNumber + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+
   /* ── Pedido rápido ── */
   function order() {
     var p = st.p;
+    if (p && p.cta === 'ask') { ask(p); return; }
     if (!p || p.cta !== 'order' || cta.disabled) return;
     var err = $('order-error');
     err.hidden = true;

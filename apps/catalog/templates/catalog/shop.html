@@ -38,7 +38,7 @@
   <div class="shop-grid" data-shop-grid>
     {% for p in products %}
     <button type="button" class="shop-card" data-product-key="{{ p.key }}" data-group="{{ p.group }}"
-            data-tags="{% for t in p.tags %}{{ t.slug }} {% endfor %}" aria-haspopup="dialog" aria-label="Ver {{ p.name }}, {{ p.price }} dólares">
+            data-tags="{% for t in p.tags %}{{ t.slug }} {% endfor %}" aria-haspopup="dialog" aria-label="Ver {{ p.name }}{% if p.price %}, {{ p.price }} dólares{% else %}, por encargo{% endif %}">
       <span class="shop-card-media{% if p.kind == 'flor' %} is-cutout{% endif %}" data-sheet-media>
         {% if p.discount %}<span class="shop-card-badge">{{ p.discount }}</span>{% endif %}
         {% if p.image %}<img src="{{ p.image|cld:'f_auto,q_auto,w_600' }}" alt="" loading="{% if forloop.counter <= 8 %}eager{% else %}lazy{% endif %}" decoding="async">{% endif %}
@@ -47,7 +47,7 @@
       <span class="shop-card-body">
         <span class="shop-card-label">{{ p.label }}</span>
         <span class="shop-card-name">{{ p.name }}</span>
-        <span class="shop-card-price">${{ p.price }}{% if p.old_price %} <s>${{ p.old_price }}</s>{% endif %}</span>
+        <span class="shop-card-price">{% if p.price %}${{ p.price }}{% if p.old_price %} <s>${{ p.old_price }}</s>{% endif %}{% else %}<span class="shop-card-ask">Precio a convenir</span>{% endif %}</span>
         {% if p.tags %}
         <span class="shop-card-tags">
           {% for t in p.tags|slice:":2" %}<span class="tag-chip tag-chip--sm">{% tag_icon t.icon %}<span>{% if t.value %}{{ t.value }}{% else %}{{ t.name }}{% endif %}</span></span>{% endfor %}

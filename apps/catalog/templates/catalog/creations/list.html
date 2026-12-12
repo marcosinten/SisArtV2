@@ -41,7 +41,7 @@
         {% endif %}
         <div class="sa-card-actions">
           <a class="sis-btn sis-btn--light" href="{% url 'catalog:creation_update' item.pk %}"><i data-lucide="edit-2"></i> Editar</a>
-          <form method="post" action="{% url 'catalog:creation_delete' item.pk %}" data-confirm="¿Eliminar «{{ item.name }}» de la tienda?">
+          <form method="post" action="{% url 'catalog:creation_delete' item.pk %}" data-confirm-title="¿Eliminar «{{ item.name }}»?" data-confirm="Desaparece de la tienda. No se puede deshacer." data-confirm-ok="Eliminar">
             {% csrf_token %}
             <button class="sa-icon-btn sa-icon-btn--danger" type="submit" aria-label="Eliminar {{ item.name }}"><i data-lucide="trash-2"></i></button>
           </form>

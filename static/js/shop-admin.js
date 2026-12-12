@@ -1,14 +1,9 @@
-/* Panel del vendedor · Tienda: confirmaciones, vista previa de etiqueta,
+/* Panel del vendedor · Tienda: vista previa de etiqueta,
    selector de etiquetas y foto de la creación. */
 (function () {
   'use strict';
 
-  // Borrar: pide confirmación antes de enviar
-  document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-    form.addEventListener('submit', function (e) {
-      if (!window.confirm(form.dataset.confirm)) e.preventDefault();
-    });
-  });
+  // Las confirmaciones de borrado (form[data-confirm]) las muestra sis-confirm.js
 
   // Formulario de etiqueta/tipo: el chip de muestra sigue al nombre y al icono
   var nameInput = document.querySelector('.sa-form input[name="name"]');

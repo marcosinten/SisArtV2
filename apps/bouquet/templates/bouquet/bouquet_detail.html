@@ -34,11 +34,6 @@
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px;">
             <a href="{{ bouquet.order.bouquet_image.url }}" target="_blank" rel="noopener" style="flex: 1; text-align: center; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; text-decoration: none; font-weight: 600; font-size: .85rem;">Abrir foto</a>
-            <form method="post" action="{% url 'bouquet:bouquet_photo_delete' bouquet.pk %}" style="flex: 1; margin: 0;" onsubmit="return confirm('¿Eliminar la foto de este ramo? Se borrará del sistema y no se puede deshacer. El pedido se conserva.');">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{% url 'bouquet:bouquet_detail' bouquet.pk %}">
-                <button type="submit" style="width: 100%; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #F6CDD2; font-weight: 600; font-size: .85rem; cursor: pointer;">Eliminar foto</button>
-            </form>
         </div>
         {% else %}
         <p style="margin-bottom: 24px; opacity: .7; font-size: .88rem;">Este ramo no tiene foto guardada.</p>

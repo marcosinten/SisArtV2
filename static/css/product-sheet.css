@@ -195,3 +195,7 @@ html.psheet-lock body { position: fixed; left: 0; right: 0; width: 100%; }
   .psheet-bar-price s { color: var(--muted); font-size: .8rem; font-weight: 500; }
   .psheet-cta { min-height: 52px; padding-inline: 16px; font-size: .95rem; }
 }
+
+/* Encargos: el precio se acuerda por WhatsApp */
+.psheet-price .is-ask { font-size: 1rem; color: var(--muted); font-weight: 600; }
+.psheet-bar-price.is-ask { font-size: .95rem; color: var(--muted); font-weight: 600; }

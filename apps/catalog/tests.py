@@ -213,3 +213,21 @@ class ShopAndTagsTests(TestCase):
         order.status = 'confirmed'; order.save()
         c.refresh_from_db()
         self.assertEqual(c.stock, 0)
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA, STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
+class EncargoTests(TestCase):
+    """Las manualidades del portafolio se consultan por WhatsApp desde la portada y la tienda."""
+
+    def test_portfolio_items_open_as_encargos(self):
+        from apps.catalog.models import PortfolioItem
+        item = PortfolioItem.objects.create(title='ref interna', image=png_upload(transparent=False, name='p.jpg'))
+        for url, ctx_key in (('/', 'sheet_products'), ('/tienda/', 'products')):
+            resp = self.client.get(url)
+            entry = next(p for p in resp.context[ctx_key] if p['key'] == f'encargo-{item.pk}')
+            self.assertEqual((entry['cta'], entry['price']), ('ask', ''))
+            self.assertEqual(entry['name'], 'Creación con limpiapipas')   # el título es interno
+            self.assertEqual(entry['ref'], 'ref interna')

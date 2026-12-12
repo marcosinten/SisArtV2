@@ -33,6 +33,10 @@
     // Solo tiene sentido ofrecer «todos los del filtro» si hay ramos fuera de esta página
     matchingBtn.hidden = everything || !all.checked || total <= boxes.length;
     del.disabled = n === 0 && !everything;
+    var count = everything ? total : n;
+    form.dataset.confirmTitle = count === 1 ? '¿Eliminar este ramo?' : '¿Eliminar ' + count + ' ramos?';
+    form.dataset.confirm = (count === 1 ? 'Se borra con su pedido y su foto.' : 'Se borran con sus pedidos y fotos.') +
+      ' No se puede deshacer.' + (everything ? ' Los pedidos en marcha no se tocan.' : '');
     form.classList.toggle('has-selection', n > 0 || everything);
   }
 
@@ -50,13 +54,6 @@
   matchingBtn.addEventListener('click', function () {
     allMatching.value = '1';
     render();
-  });
-
-  form.addEventListener('submit', function (e) {
-    var n = allMatching.value === '1' ? total : chosen();
-    var msg = '¿Eliminar ' + (n === 1 ? 'este ramo y su pedido' : 'estos ' + n + ' ramos y sus pedidos') +
-      '? No se puede deshacer.\nLos pedidos en marcha (confirmados, en preparación o listos) no se tocan.';
-    if (!n || !window.confirm(msg)) e.preventDefault();
   });
 
   render();
