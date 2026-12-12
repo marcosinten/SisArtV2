@@ -24,18 +24,14 @@ def handle_stock_on_status_change(sender, instance, created, **kwargs):
     # Statuses that imply stock is consumed
     ACTIVE_STATUSES = ['confirmed', 'preparing', 'ready', 'delivered']
     
+    # Pendiente → Entregado (sin pasar por Confirmado) también consume stock;
+    # volver a Pendiente o Cancelado desde un estado activo lo devuelve.
+    was_used = old_status in ACTIVE_STATUSES
+    is_used = new_status in ACTIVE_STATUSES
+    if was_used == is_used:
+        return
     with transaction.atomic():
-        # 1. Transition to Confirmed (Stock becomes reserved/consumed)
-        if old_status == 'pending' and new_status == 'confirmed':
-            _update_stock(instance, decrement=True)
-            
-        # 2. Transition from Active to Cancelled (Stock restored)
-        elif old_status in ACTIVE_STATUSES and new_status == 'cancelled':
-            _update_stock(instance, decrement=False)
-            
-        # 3. Transition from Cancelled back to Confirmed (Stock consumed again)
-        elif old_status == 'cancelled' and new_status == 'confirmed':
-            _update_stock(instance, decrement=True)
+        _update_stock(instance, decrement=is_used)
 
 def _update_stock(order, decrement=True):
     """

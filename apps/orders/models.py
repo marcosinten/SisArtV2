@@ -54,7 +54,13 @@ class Order(models.Model):
         self.__original_status = self.status
 
     def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
+        super().save(*args, **kwargs)   # aquí corre la señal de stock, que compara con el estado anterior
+        # El estado guardado pasa a ser el de referencia: un segundo save() no vuelve a mover el stock
+        self.__original_status = self.status
+
+    def refresh_from_db(self, *args, **kwargs):
+        super().refresh_from_db(*args, **kwargs)
+        self.__original_status = self.status   # lo recargado es lo que hay guardado
 
     @property
     def original_status(self):

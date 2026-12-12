@@ -299,6 +299,7 @@ class DesignDeleteTests(TestCase):
     """El vendedor elimina un diseño con su pedido, salvo si el pedido está en marcha."""
 
     def setUp(self):
+        cache.clear()   # el límite de pedidos seguidos no debe cruzarse entre pruebas
         BusinessRulesTests.setUp(self)
         User.objects.create_user('vend', password='x-pass-123', role=User.SELLER)
         self.order = Order.objects.get(pk=BusinessRulesTests.quick(self, 1).json()['id'])
@@ -320,3 +321,47 @@ class DesignDeleteTests(TestCase):
     def test_shop_orders_are_not_listed_as_customer_designs(self):
         resp = self.client.get('/bouquet/list/')
         self.assertNotIn(self.order.bouquet, list(resp.context['bouquets']))
+
+    def _design_order(self):
+        """Un pedido hecho en el diseñador (sin item_type), como los de «Diseños de clientes»."""
+        body = {'size_id': 'personalizado', 'guest_data': {'name': 'Luz'},
+                'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30}]}
+        self.client.logout(); cache.clear()
+        resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
+        self.client.login(username='vend', password='x-pass-123')
+        return Order.objects.get(pk=resp.json()['id'])
+
+    def test_bulk_delete_skips_orders_in_progress(self):
+        done, busy = self._design_order(), self._design_order()
+        done.status = 'delivered'; done.save()
+        busy.status = 'confirmed'; busy.save()
+        self.client.post('/bouquet/list/delete/', {'ids': [done.bouquet_id, busy.bouquet_id], 'next': '/bouquet/list/'})
+        self.assertFalse(Order.objects.filter(pk=done.pk).exists())
+        self.assertTrue(Order.objects.filter(pk=busy.pk).exists())
+
+    def test_bulk_delete_all_matching_respects_state_filter(self):
+        a, b = self._design_order(), self._design_order()
+        a.status = 'cancelled'; a.save()
+        self.client.post('/bouquet/list/delete/', {'all_matching': '1', 'estado': 'cancelado'})
+        self.assertFalse(Order.objects.filter(pk=a.pk).exists())
+        self.assertTrue(Order.objects.filter(pk=b.pk).exists())   # pendiente: otro filtro
+        self.assertTrue(Order.objects.filter(pk=self.order.pk).exists())   # pedido de la tienda: no es diseño
+
+    def test_list_shows_only_designer_orders_and_counts_states(self):
+        d = self._design_order()
+        resp = self.client.get('/bouquet/list/')
+        ids = [b.pk for b in resp.context['bouquets']]
+        self.assertIn(d.bouquet_id, ids)
+        self.assertNotIn(self.order.bouquet_id, ids)
+        tabs = {k: n for k, _, n in resp.context['state_tabs']}
+        self.assertEqual(tabs['no-entregado'], 1)
+
+    def test_marking_pending_order_delivered_consumes_stock_once(self):
+        d = self._design_order()
+        self.flower.refresh_from_db(); before = self.flower.stock
+        self.client.post(f'/orders/management/{d.pk}/status/', {'status': 'delivered'})
+        self.flower.refresh_from_db()
+        self.assertEqual(self.flower.stock, before - 1)
+        d.refresh_from_db(); d.save()   # un segundo guardado no vuelve a descontar
+        self.flower.refresh_from_db()
+        self.assertEqual(self.flower.stock, before - 1)
