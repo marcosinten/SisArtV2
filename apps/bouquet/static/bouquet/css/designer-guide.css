@@ -28,14 +28,10 @@
 .size-recipe-word { grid-column: 1 / -1; text-align: center; font-size: .84rem; color: var(--muted); margin-top: 3px; }
 .size-recipe-base { grid-column: 1 / -1; text-align: center; margin-top: 4px; }
 .size-recipe-item.is-zero { opacity: .45; }
-.size-recipe-dot {
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #E7A9AE, var(--rose, #A9545C));
-}
-.size-recipe-item--l .size-recipe-dot { width: 18px; height: 18px; }
-.size-recipe-item--m .size-recipe-dot { width: 13px; height: 13px; }
-.size-recipe-item--s .size-recipe-dot { width: 9px; height: 9px; }
+.size-recipe-flower { flex-shrink: 0; color: var(--rose, #A9545C); fill: currentColor; }
+.size-recipe-item--l .size-recipe-flower { width: 26px; height: 26px; }
+.size-recipe-item--m .size-recipe-flower { width: 21px; height: 21px; }
+.size-recipe-item--s .size-recipe-flower { width: 16px; height: 16px; }
 .size-recipe-base { color: var(--muted); font-size: .86rem; }
 
 /* ── Confirmación al completar una capa (escritorio) ── */
@@ -174,4 +170,19 @@
   .mob-nav-action.is-pulse { animation: none; }
   .dguide-card.is-in { animation: none; }
   .dguide-toast { transition: none; }
+}
+
+/* «+» en la flor de «Añadir»: deja claro que ese botón agrega flores */
+.mob-add-plus { display: none; }
+@media (max-width: 768px) {
+  #mobFabFlower { position: relative; }
+  .mob-add-plus {
+    position: absolute; top: 7px; left: calc(50% + 3px);
+    width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--mob-action, #A9545C); color: #fff; border: 2px solid #fff;
+    box-sizing: border-box; pointer-events: none;
+  }
+  .mob-add-plus svg { width: 10px; height: 10px; }
+  /* Con «Añadir» relleno en rosa, el «+» se invierte */
+  .mob-nav-action.is-cta .mob-add-plus { background: #fff; color: var(--mob-action, #A9545C); border-color: var(--mob-action, #A9545C); }
 }

@@ -198,8 +198,8 @@
       var n = Number(preset[t] || 0);
       var item = document.createElement('span');
       item.className = 'size-recipe-item size-recipe-item--' + t + (n ? '' : ' is-zero');
-      var dot = document.createElement('span');
-      dot.className = 'size-recipe-dot';
+      // La misma flor del botón «Añadir», más grande o más chica según el tamaño
+      var dot = window.SisIcons ? window.SisIcons.make('flower-2', 'size-recipe-flower') : document.createElement('span');
       dot.setAttribute('aria-hidden', 'true');
       var num = document.createElement('strong');
       num.textContent = n;
