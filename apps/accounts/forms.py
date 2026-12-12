@@ -6,6 +6,8 @@ from django.contrib.auth.forms import (
     UsernameField,
 )
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.mail import EmailMultiAlternatives
+from django.template import loader
 
 from .models import User
 
@@ -127,3 +129,15 @@ class CustomPasswordResetForm(PasswordResetForm):
         if not User.objects.filter(email__iexact=email, is_active=True).exists():
             raise forms.ValidationError("No hay ninguna cuenta activa registrada con este correo electrónico.")
         return email
+
+    def send_mail(self, subject_template_name, email_template_name, context,
+                  from_email, to_email, html_email_template_name=None):
+        """Como el de Django, pero sin tragarse el error: si el correo no sale,
+        la vista se lo dice a la persona en vez de mostrar «te lo enviamos»."""
+        subject = ''.join(loader.render_to_string(subject_template_name, context).splitlines())
+        body = loader.render_to_string(email_template_name, context)
+        message = EmailMultiAlternatives(subject, body, from_email, [to_email])
+        if html_email_template_name is not None:
+            message.attach_alternative(
+                loader.render_to_string(html_email_template_name, context), 'text/html')
+        message.send()

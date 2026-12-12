@@ -1,7 +1,6 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from .views import SignUpView, UserProfileUpdateView, check_username, check_email, AjaxLoginView, VerifyEmailView
-from .forms import CustomPasswordResetForm
+from .views import SignUpView, UserProfileUpdateView, check_username, check_email, AjaxLoginView, VerifyEmailView, SisartPasswordResetView
 
 app_name = 'accounts'
 
@@ -14,13 +13,7 @@ urlpatterns = [
     path('check-email/', check_email, name='check_email'),
 
     # Password Reset
-    path('password-reset/', 
-         auth_views.PasswordResetView.as_view(template_name='registration/password_reset_form.html', 
-                                              email_template_name='registration/password_reset_email.html',
-                                              subject_template_name='registration/password_reset_subject.txt',
-                                              success_url='/accounts/password-reset/done/',
-                                              form_class=CustomPasswordResetForm), 
-         name='password_reset'),
+    path('password-reset/', SisartPasswordResetView.as_view(), name='password_reset'),
     path('password-reset/done/', 
          auth_views.PasswordResetDoneView.as_view(template_name='registration/password_reset_done.html'), 
          name='password_reset_done'),

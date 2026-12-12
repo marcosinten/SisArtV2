@@ -211,3 +211,41 @@ class LoginAndLogoutFlowTests(TestCase):
 
         self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
         self.assertNotIn(SESSION_KEY, self.client.session)
+
+
+class PasswordResetEmailTests(TestCase):
+    """El enlace para cambiar la contraseña sale por correo; si el servicio
+    falla se avisa en pantalla en vez de decir «te lo enviamos»."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        get_user_model().objects.create_user(
+            username='vendedor', email='tienda@example.com', password='clave-larga-123')
+
+    def _ask(self, email='tienda@example.com'):
+        return self.client.post(reverse('accounts:password_reset'), {'email': email})
+
+    def test_envia_el_enlace(self):
+        from django.core import mail
+        response = self._ask('TIENDA@example.com')
+        self.assertRedirects(response, reverse('accounts:password_reset_done'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('/accounts/password-reset-confirm/', mail.outbox[0].body)
+
+    def test_si_el_correo_falla_lo_dice(self):
+        from unittest import mock
+        with mock.patch('django.core.mail.EmailMultiAlternatives.send', side_effect=OSError('sin clave')), \
+                self.assertLogs('apps.accounts', level='ERROR'):
+            response = self._ask()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No pudimos enviar el correo')
+
+    def test_limita_los_envios_por_correo(self):
+        from django.core import mail
+        for _ in range(3):
+            self._ask()
+        response = self._ask()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Ya pediste varios enlaces')
+        self.assertEqual(len(mail.outbox), 3)

@@ -144,6 +144,24 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='sisarte8@gmail.com')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = f'Sisart <{EMAIL_HOST_USER}>'
+# En local sin contraseña de correo los mensajes se imprimen en la consola
+if not EMAIL_HOST_PASSWORD:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+# Registros: los errores (correo que no sale, fallos del servidor) se escriben
+# en la consola también con DEBUG apagado, así aparecen en los logs de Render
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'simple': {'format': '{levelname} {name}: {message}', 'style': '{'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'}},
+    'loggers': {
+        'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+        'django.contrib.auth': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'anymail': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+        'apps': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+    },
+}
 
 # Límites de subida: peticiones JSON/formulario de hasta 3 MB en memoria y
 # como mucho 300 campos (evita peticiones gigantes contra el servidor)

@@ -1,9 +1,11 @@
+import logging
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.tokens import default_token_generator
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -18,7 +20,7 @@ from django.views import View
 from django.views.generic import CreateView, UpdateView
 
 from config import ratelimit
-from .forms import UserLoginForm, UserProfileUpdateForm, UserSignUpForm
+from .forms import CustomPasswordResetForm, UserLoginForm, UserProfileUpdateForm, UserSignUpForm
 from .models import User
 
 # Fuerza bruta: por cuenta+IP y por IP sola, en ventanas de 15 minutos
@@ -26,6 +28,16 @@ LOGIN_WINDOW = 15 * 60
 LOGIN_LIMIT_PER_ACCOUNT = 8
 LOGIN_LIMIT_PER_IP = 30
 LOGIN_LOCKED_MESSAGE = 'Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.'
+
+# Recuperar contraseña: cada envío gasta cupo del servicio de correo
+RESET_WINDOW = 60 * 60
+RESET_LIMIT_PER_EMAIL = 3
+RESET_LIMIT_PER_IP = 10
+RESET_LIMIT_MESSAGE = 'Ya pediste varios enlaces. Revisa tu bandeja (y la carpeta de spam) o inténtalo dentro de una hora.'
+RESET_SEND_FAILED = ('No pudimos enviar el correo en este momento. Inténtalo en unos minutos '
+                     'o escríbenos por WhatsApp y te ayudamos.')
+
+logger = logging.getLogger(__name__)
 
 
 class AjaxLoginView(LoginView):
@@ -240,3 +252,29 @@ def check_email(request):
         return JsonResponse({'is_taken': False})
     data = {'is_taken': User.objects.filter(email__iexact=email).exists()}
     return JsonResponse(data)
+
+
+class SisartPasswordResetView(PasswordResetView):
+    """Envía el enlace para cambiar la contraseña. Si el servicio de correo
+    falla lo dice (y queda en los registros); además limita los envíos."""
+    template_name = 'registration/password_reset_form.html'
+    email_template_name = 'registration/password_reset_email.html'
+    subject_template_name = 'registration/password_reset_subject.txt'
+    success_url = reverse_lazy('accounts:password_reset_done')
+    form_class = CustomPasswordResetForm
+
+    def form_valid(self, form):
+        email = form.cleaned_data['email'].lower()
+        ip = ratelimit.client_ip(self.request)
+        if ratelimit.is_limited('reset', email, RESET_LIMIT_PER_EMAIL, RESET_WINDOW) \
+                or ratelimit.is_limited('reset-ip', ip, RESET_LIMIT_PER_IP, RESET_WINDOW):
+            form.add_error('email', RESET_LIMIT_MESSAGE)
+            return self.form_invalid(form)
+        ratelimit.hit('reset', email, RESET_WINDOW)
+        ratelimit.hit('reset-ip', ip, RESET_WINDOW)
+        try:
+            return super().form_valid(form)
+        except Exception:
+            logger.exception('No se pudo enviar el correo para cambiar la contraseña')
+            form.add_error('email', RESET_SEND_FAILED)
+            return self.form_invalid(form)
