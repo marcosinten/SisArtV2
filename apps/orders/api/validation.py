@@ -58,6 +58,15 @@ def clean_float(value, field, minimum, maximum, default=None):
     return max(minimum, min(maximum, number))
 
 
+def clean_color(value):
+    from apps.bouquet.colors import FLOWER_COLORS
+    if value in (None, ''):
+        return ''
+    if not isinstance(value, str) or value not in FLOWER_COLORS:
+        raise BadRequest('Ese color de flor no está disponible.')
+    return value
+
+
 def clean_flowers(flowers):
     if not isinstance(flowers, list) or not flowers:
         raise BadRequest('Tu ramo no tiene flores.')
@@ -73,6 +82,7 @@ def clean_flowers(flowers):
             'y': clean_float(item.get('y'), 'posición', -50, 150),
             'scale': clean_float(item.get('scale'), 'tamaño', 0.1, 5, default=1.0),
             'rotation': clean_float(item.get('rotation'), 'giro', -720, 720, default=0.0),
+            'color': clean_color(item.get('color')),
         })
     return cleaned
 

@@ -191,6 +191,15 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M19 12a7 7 0 1 0-2.05 4.95"/></svg>
                 <span>Girar</span>
               </button>
+              <button class="mob-edit-tab" id="mobEditColorTab" type="button" role="tab" aria-selected="false" onclick="setMobileEditMode('color')">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H16a5 5 0 0 0 5-5c0-4.4-4-9-9-9z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
+                <span>Color</span>
+              </button>
+            </div>
+
+            <div class="mob-edit-panel" id="mobEditColor" role="tabpanel" hidden>
+              <div class="flower-color-swatches" data-color-swatches role="radiogroup" aria-label="Color de la flor"></div>
+              <p class="flower-color-note" data-color-note>Elige el color del limpiapipas para esta flor.</p>
             </div>
 
             <div class="mob-edit-panel active" id="mobEditMove" role="tabpanel">
@@ -230,6 +239,10 @@
           </div>
 
           <div class="desktop-flower-controls">
+          <div class="flower-color-box">
+            <div class="scale-row"><span>Color</span><span data-color-current>Original</span></div>
+            <div class="flower-color-swatches" data-color-swatches role="radiogroup" aria-label="Color de la flor"></div>
+          </div>
           <div class="arc-container">
             <svg class="arc-svg" id="arcSvg" viewBox="-70 -10 140 90">
               <path d="M -60 70 A 70 70 0 0 1 60 70" fill="none" stroke="rgba(242, 122, 133, 0.15)" stroke-width="2"/>
@@ -489,5 +502,7 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ flower_colors|json_script:"flowerColorsData" }}
+<script src="{% static 'bouquet/js/flower-color.js' %}?v={{ ASSET_V }}"></script>
 <script src="{% static 'bouquet/js/designer.js' %}?v={% now "U" %}"></script>
 {% endblock %}

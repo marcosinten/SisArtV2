@@ -811,6 +811,7 @@ function select(container, showControls = true) {
                 : `Flor: ${state.data.name}`;
         }
         syncSelectedControls(state);
+        renderColorSwatches(state);
         if (isMobileDesigner()) setMobileEditMode(mobileEditMode);
     }
 
@@ -1949,12 +1950,13 @@ function closeCompletedOrder() {
 }
 
 function setMobileEditMode(mode) {
-    if (!['move', 'rotate', 'scale'].includes(mode)) return;
+    if (!['move', 'rotate', 'scale', 'color'].includes(mode)) return;
     mobileEditMode = mode;
     const definitions = {
         move: ['mobEditMoveTab', 'mobEditMove'],
         rotate: ['mobEditRotateTab', 'mobEditRotate'],
-        scale: ['mobEditScaleTab', 'mobEditScale']
+        scale: ['mobEditScaleTab', 'mobEditScale'],
+        color: ['mobEditColorTab', 'mobEditColor']
     };
     Object.entries(definitions).forEach(([key, [tabId, panelId]]) => {
         const active = key === mode;
@@ -2066,7 +2068,7 @@ function saveDraft() {
             wrapperId: selectedWrapper ? selectedWrapper.id : null,
             tier,
             flowers: flowers.map(f => ({
-                id: f.data.id, tier: f.tier, x: f.x, y: f.y, s: f.s, r: f.r, baseR: f.baseR,
+                id: f.data.id, tier: f.tier, x: f.x, y: f.y, s: f.s, r: f.r, baseR: f.baseR, color: f.color || '',
                 left: f.el.style.left, top: f.el.style.top
             }))
         }));
@@ -2114,6 +2116,7 @@ function restoreDraft(draft) {
         if (saved.left) state.el.style.left = saved.left;
         if (saved.top) state.el.style.top = saved.top;
         transform(state);
+        if (saved.color) setFlowerColor(state, saved.color, { silent: true });
     });
     restoringDraft = false;
     switchStep(draft.tier || 'l');
@@ -2215,7 +2218,8 @@ async function processOrder(isGuest, viaWhatsapp = false) {
             x: Math.round((((rect.left + rect.width / 2) - stageRect.left) / stageRect.width * 100) * 10) / 10,
             y: Math.round((((rect.top + rect.height / 2) - stageRect.top) / stageRect.height * 100) * 10) / 10,
             scale: flower.s,
-            rotation: flower.r
+            rotation: flower.r,
+            color: flower.color || ''
         };
     });
 
@@ -2653,3 +2657,72 @@ Object.assign(window, {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 })();
+
+
+/* ── Color de cada flor (prototipo) ─────────────────────────────────────────
+   Las muestras salen de apps/bouquet/colors.py. La flor se pinta en el
+   navegador (flower-color.js) y el color viaja en el borrador y en el pedido. */
+const FLOWER_COLOR_LIST = (() => {
+    try { return JSON.parse(document.getElementById('flowerColorsData')?.textContent || '[]'); }
+    catch (e) { return []; }
+})();
+
+function flowerColorEntry(key) {
+    return FLOWER_COLOR_LIST.find(c => c.key === key) || null;
+}
+
+function renderColorSwatches(state) {
+    if (!state) return;
+    const current = state.color || '';
+    const options = [{ key: '', name: 'Original', hex: '' }, ...FLOWER_COLOR_LIST];
+    document.querySelectorAll('[data-color-swatches]').forEach(box => {
+        box.replaceChildren();
+        options.forEach(opt => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'flower-swatch' + (opt.key ? '' : ' flower-swatch--original');
+            b.setAttribute('role', 'radio');
+            b.setAttribute('aria-checked', String(opt.key === current));
+            b.setAttribute('aria-label', opt.key ? opt.name : 'Color original de la foto');
+            b.title = opt.name;
+            if (opt.hex) b.style.setProperty('--sw', opt.hex);
+            else if (state.data.thumb || state.data.img) b.style.setProperty('--sw-img', `url("${state.data.thumb || state.data.img}")`);
+            const label = document.createElement('span');
+            label.className = 'flower-swatch-name';
+            label.textContent = opt.name;
+            b.appendChild(label);
+            b.addEventListener('click', () => setFlowerColor(state, opt.key));
+            box.appendChild(b);
+        });
+    });
+    document.querySelectorAll('[data-color-current]').forEach(el => {
+        el.textContent = flowerColorEntry(current)?.name || 'Original';
+    });
+}
+
+function setFlowerColor(state, key, opts = {}) {
+    if (!state) return;
+    const entry = flowerColorEntry(key);
+    state.color = entry ? entry.key : '';
+    const img = state.el.querySelector('img.pfl');
+    if (!img) return;
+    if (!entry) {
+        img.src = state.data.img;
+        state.el.classList.remove('is-painting');
+    } else {
+        state.el.classList.add('is-painting');
+        window.FlowerColor.url(state.data.img, entry.hex).then(url => {
+            if (state.color !== entry.key) return; // el cliente ya eligió otro
+            img.src = url;
+        }).catch(() => {
+            state.color = '';
+            const msg = 'No se pudo pintar esta flor. Inténtalo de nuevo.';
+            if (isMobileDesigner()) showMobToast(msg); else setDesktopInspectorNotice(msg);
+            if (selected === state.el) renderColorSwatches(state);
+        }).finally(() => state.el.classList.remove('is-painting'));
+    }
+    if (!opts.silent) {
+        if (selected === state.el) renderColorSwatches(state);
+        saveDraft();
+    }
+}

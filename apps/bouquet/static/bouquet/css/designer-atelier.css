@@ -521,3 +521,35 @@ body.page-designer { font-family: var(--sans); color: var(--text); }
   .mob-delete-drawer .mob-drawer-close { width: 36px; height: 36px; flex: 0 0 36px; }
 }
 .mob-select-scroll-row.no-scroll .mob-select-arrow { visibility: hidden; pointer-events: none; }
+
+/* ── Color de la flor (prototipo) ── */
+.flower-color-swatches {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px;
+  padding: 4px 2px;
+}
+.flower-swatch {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  min-width: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--sans); color: var(--text);
+}
+.flower-swatch::before {
+  content: ""; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--sw, #fff) var(--sw-img, none) center / 135% no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(45, 35, 35, .14);
+  transition: transform .16s var(--ease), box-shadow .16s var(--ease);
+}
+.flower-swatch--original::before { background-color: var(--cream); }
+.flower-swatch[aria-checked="true"]::before {
+  box-shadow: inset 0 0 0 1px rgba(45, 35, 35, .14), 0 0 0 2px #fff, 0 0 0 4px var(--rose);
+}
+.flower-swatch:active::before { transform: scale(.92); }
+.flower-swatch:focus-visible { outline: none; }
+.flower-swatch:focus-visible::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--rose-dk); }
+.flower-swatch-name { font-size: .7rem; font-weight: 500; line-height: 1.1; white-space: nowrap; }
+.flower-swatch[aria-checked="true"] .flower-swatch-name { color: var(--rose); font-weight: 700; }
+.flower-color-note { margin: 6px 0 0; text-align: center; font-size: .75rem; color: var(--muted); }
+.flower-color-box { margin-bottom: 14px; }
+.flower-color-box .flower-color-swatches { margin-top: 8px; }
+@media (hover: hover) { .flower-swatch:hover::before { transform: scale(1.06); } }
+/* Mientras se calcula el color: la flor se atenúa apenas (≈20 ms, casi nunca se ve) */
+.pfl-container.is-painting .pfl { opacity: .7; transition: opacity .15s; }

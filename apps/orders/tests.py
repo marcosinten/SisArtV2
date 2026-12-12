@@ -155,6 +155,37 @@ class DesignPhotoTests(TestCase):
         self.assertIn('Foto de mi diseño: http://testserver/', data['whatsapp_message'])
         self.assertIn(order.bouquet_image.name.split('/')[-1], data['whatsapp_message'])
 
+    def test_flower_color_is_saved_and_listed_in_whatsapp(self):
+        body = {'size_id': 's', 'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30, 'color': 'rojo'}],
+                'guest_data': {'name': 'Ana'}}
+        resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
+        self.assertEqual(resp.status_code, 201, resp.content)
+        from apps.orders.models import Order
+        order = Order.objects.get(pk=resp.json()['id'])
+        self.assertEqual(order.bouquet.items.get().color, 'rojo')
+        self.assertIn('Rosa (rojo): 1', resp.json()['whatsapp_message'])
+
+    def test_unknown_flower_color_is_rejected(self):
+        body = {'size_id': 's', 'flowers': [{'flower_id': self.flower.id, 'x': 50, 'y': 30, 'color': 'verde-neon'}],
+                'guest_data': {'name': 'Ana'}}
+        resp = self.client.post('/orders/create/', json.dumps(body), content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+
+    def test_recolor_paints_petals_and_keeps_green_stem(self):
+        from PIL import Image
+        from apps.bouquet.recolor import recolor
+        img = Image.new('RGBA', (20, 40), (0, 0, 0, 0))
+        for y in range(20):
+            for x in range(20):
+                img.putpixel((x, y), (250, 200, 40, 255))   # pétalo amarillo
+        for y in range(20, 40):
+            for x in range(8, 12):
+                img.putpixel((x, y), (40, 140, 50, 255))    # tallo verde
+        out = recolor(img, 'azul')
+        r, g, b, _ = out.getpixel((10, 5))
+        self.assertGreater(b, r)                             # el pétalo pasó a azul
+        self.assertEqual(out.getpixel((10, 35)), (40, 140, 50, 255))  # el tallo no cambia
+
     def test_seller_deletes_photo_and_keeps_order(self):
         import os
         order, _ = self.create_order()

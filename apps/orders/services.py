@@ -93,6 +93,7 @@ def create_order(request, *, user=None, guest_data=None, size_code, flowers_data
                 y=f_data['y'],
                 scale=f_data.get('scale', 1.0),
                 rotation=f_data.get('rotation', 0.0),
+                color=f_data.get('color', ''),
                 price_snapshot=flower.price
             )
             total_flowers_price += flower.price
@@ -196,9 +197,13 @@ def _generate_whatsapp_message(request, order):
     client_name = order.user.get_full_name() if order.user else (order.guest_name or "Invitado")
     size_name = order.bouquet.size.name if order.bouquet and order.bouquet.size else "Estándar"
 
-    flower_counts = Counter(item.flower.name for item in order.bouquet.items.all())
+    from apps.bouquet.colors import color_name
+    flower_counts = Counter(
+        (item.flower.name, color_name(item.color)) for item in order.bouquet.items.all()
+    )
     flower_lines = "\n".join(
-        f"  - {name}: {count}" for name, count in flower_counts.items()
+        f"  - {name}{f' ({color.lower()})' if color else ''}: {count}"
+        for (name, color), count in flower_counts.items()
     )
 
     wrapper_line = ''
@@ -379,6 +384,9 @@ def _generate_bouquet_image_pillow(bouquet, tracking_token, wrap_data=None):
                             
                 if not image_data: continue
                 f_img = Image.open(io.BytesIO(image_data)).convert('RGBA')
+                if getattr(item, 'color', ''):
+                    from apps.bouquet.recolor import recolor
+                    f_img = recolor(f_img, item.color)
             except Exception as e:
                 print(f"Error loading flower image {flower.name}: {e}")
                 continue

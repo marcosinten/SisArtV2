@@ -1,3 +1,4 @@
+from apps.bouquet.colors import palette_for_js
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
@@ -16,6 +17,7 @@ class BouquetDesignView(TemplateView):
         context['flowers'] = Flower.objects.filter(is_active=True).order_by('id')
         context['sizes'] = BouquetSize.objects.all()
         context['wrappers'] = Wrapper.objects.filter(is_active=True)
+        context['flower_colors'] = palette_for_js()
         # Pasar whatsapp_number si existe en settings
         from django.conf import settings
         context['whatsapp_number'] = getattr(settings, 'WHATSAPP_NUMBER', '')

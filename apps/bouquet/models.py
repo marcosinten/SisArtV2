@@ -24,6 +24,8 @@ class BouquetItem(models.Model):
     y = models.FloatField()
     scale = models.FloatField(default=1.0)
     rotation = models.FloatField(default=0.0)
+    # Color elegido en el diseñador (clave de apps/bouquet/colors.py); vacío = el de la foto
+    color = models.CharField(max_length=20, blank=True, default='')
     
     # Price snapshotted at time of order
     price_snapshot = models.DecimalField(max_digits=10, decimal_places=2)
