@@ -1,6 +1,6 @@
 {% load static %}
-{# Ficha de producto: se abre desde cualquier tarjeta con data-product-key.
-   Necesita {{ sheet_products|json_script:"sheetProducts" }} en la página. #}
+{% comment %}Ficha de producto: se abre desde cualquier tarjeta con data-product-key.
+   Necesita el json_script "sheetProducts" en la página.{% endcomment %}
 <div class="psheet" id="productSheet" hidden data-guest="{% if user.is_authenticated %}0{% else %}1{% endif %}"
      data-icons="{% static 'img/tag-icons.svg' %}" data-designer="{% url 'bouquet:design' %}" data-login="{% url 'accounts:login' %}">
   <div class="psheet-scrim" data-sheet-close></div>
