@@ -316,3 +316,7 @@ class DesignDeleteTests(TestCase):
         self.order.status = 'confirmed'; self.order.save()
         self.delete()
         self.assertTrue(Order.objects.filter(pk=self.order.pk).exists())
+
+    def test_shop_orders_are_not_listed_as_customer_designs(self):
+        resp = self.client.get('/bouquet/list/')
+        self.assertNotIn(self.order.bouquet, list(resp.context['bouquets']))

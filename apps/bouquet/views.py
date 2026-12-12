@@ -1,5 +1,6 @@
 from apps.bouquet.colors import palette_for_js
 from django.contrib import messages
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import TemplateView, ListView, DetailView, DeleteView
@@ -30,7 +31,12 @@ class BouquetListView(LoginRequiredMixin, SellerRequiredMixin, ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        queryset = Bouquet.objects.select_related('size', 'user', 'order').order_by('-created_at')
+        # Solo los ramos armados en el diseñador. Los pedidos rápidos de la tienda
+        # (ramos del catálogo, ofertas, creaciones) guardan su tipo en item_type
+        # y se gestionan en Gestión de Pedidos, no aquí.
+        queryset = (Bouquet.objects.select_related('size', 'user', 'order')
+                    .filter(Q(order__item_type__isnull=True) | Q(order__item_type=''))
+                    .order_by('-created_at'))
         
         search_query = self.request.GET.get('q', '').strip()
         if search_query:
