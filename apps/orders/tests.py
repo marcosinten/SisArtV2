@@ -456,3 +456,28 @@ class TrackingTimelineTests(TestCase):
         self.assertContains(resp, 'Solicitud enviada')
         self.assertContains(resp, 'aria-current="step"')
         self.assertContains(resp, 'Anticipo pagado')
+
+
+class PagesDoNotCrashTests(TestCase):
+    """Fallas encontradas en producción: no deben volver."""
+
+    def test_seller_can_open_guest_order_tracking(self):
+        from apps.bouquet.models import Bouquet
+        size = BouquetSize.objects.create(name='T', code='crash-t', max_large=1, max_medium=0, max_small=0)
+        order = Order.objects.create(bouquet=Bouquet.objects.create(size=size),
+                                     total_amount=10, final_amount=10)   # sin cuenta y sin nombre
+        seller = User.objects.create_user('v1', 'v1@x.com', 'x', role='seller', is_staff=True)
+        self.client.force_login(seller)
+        resp = self.client.get(f'/orders/track/{order.tracking_token}/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Cliente')
+
+    def test_portfolio_delete_asks_first(self):
+        from apps.catalog.models import PortfolioItem
+        item = PortfolioItem.objects.create(title='Prueba', image='x.jpg')
+        seller = User.objects.create_user('v2', 'v2@x.com', 'x', role='seller', is_staff=True)
+        self.client.force_login(seller)
+        resp = self.client.get(f'/catalog/portfolio/{item.pk}/delete/')
+        self.assertContains(resp, '¿Eliminar «Prueba»?')
+        self.client.post(f'/catalog/portfolio/{item.pk}/delete/')
+        self.assertFalse(PortfolioItem.objects.filter(pk=item.pk).exists())

@@ -47,7 +47,7 @@
         <div class="customer-contact">
             <div class="contact-h">Cliente</div>
             <div class="contact-val">
-                {{ order.guest_name|default:order.user.get_full_name }}
+                {% firstof order.guest_name order.user.get_full_name "Cliente" %}
                 {% if order.guest_phone and order.guest_phone != "N/A" %}
                 <a href="https://wa.me/{{ order.guest_phone|cut:' ' }}" class="wa-btn" target="_blank">Chat WA</a>
                 {% endif %}

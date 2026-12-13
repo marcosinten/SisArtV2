@@ -1,0 +1,23 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Eliminar del portafolio — Sisart{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/wrappers.css' %}?v={{ ASSET_V }}">
+{% endblock %}
+
+{% block dash_content %}
+<div class="wr-page wr-page--narrow">
+  <div class="wr-panel wr-confirm">
+    <span class="wr-confirm-icon"><i data-lucide="trash-2"></i></span>
+    <h1>¿Eliminar «{{ object.title|default:object }}»?</h1>
+    <p>Dejará de verse en el portafolio de la página de inicio.</p>
+    <form method="post" class="wr-confirm-actions">
+      {% csrf_token %}
+      <a href="{% url 'catalog:portfolio_list' %}" class="sis-btn sis-btn--light">Cancelar</a>
+      <button type="submit" class="sis-btn sis-btn--primary">Eliminar del portafolio</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

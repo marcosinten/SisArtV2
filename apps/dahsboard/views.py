@@ -147,10 +147,6 @@ def promotions_view(request):
     return render(request, 'dahsboard/promotions.html', context)
 
 @login_required
-def placeholder(request):
-    return render(request, 'dahsboard/placeholder.html')
-
-@login_required
 def client_catalog_view(request):
     if not request.user.is_customer:
         return redirect('dahsboard:index')
